@@ -1,0 +1,37 @@
+# Re-key Workflow（修改主密碼）
+
+Rotate the user master password and re-encrypt all diary entries. 原理與交易原子性見 [tech/cryptography.md](../tech/cryptography.md)；不可退化條件見 [AGENTS.md](../../AGENTS.md) 的 Key Rotation。
+
+會把現有 entries 全部用舊密碼解密後，再用新密碼重加密並更新 DB 的 KDF salt。
+
+## UI Flow
+
+- Open `/app`
+- Click `執筆人證`
+- Fill `舊主密碼` + `新主密碼`
+- Submit `執行重加密與金鑰重構`
+
+## API Flow
+
+`POST /api/rekey`（完整規格見 [specs/api-spec.md](../specs/api-spec.md)）
+
+```json
+{
+  "old_password": "old",
+  "new_password": "new"
+}
+```
+
+On success:
+
+- updates user `kdf_salt` and password check ciphertext
+- re-encrypts all entries for that user
+- refreshes the session key
+
+## CLI
+
+```bash
+python -m vellichor cli change-password --db vellichor.db
+```
+
+> 目前 `cmd_change_password` 仍直接 `raise SystemExit("not supported")`；補完前請用 UI 或 API 流程（待辦見 `TODO.md`）。

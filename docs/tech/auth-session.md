@@ -2,7 +2,7 @@
 
 本篇解說 Vellichor 的使用者認證架構、Cookie Session 生命週期、記憶體金鑰持有機制以及當前的安全限制與強化藍圖。
 
-相關實作位於 [vellichor/web.py](file:///Users/ludwigchao/Desktop/Ludwig/Projects/Vellichor/vellichor/web.py)。
+相關實作位於 [vellichor/web.py](../../vellichor/web.py)。
 
 ---
 
@@ -50,7 +50,7 @@
 
 ## 3. 安全邊界與現存限制分析
 
-在最近的深度安全審計中，識別出以下待強化項目（已登載於 [TODO.md](file:///Users/ludwigchao/Desktop/Ludwig/Projects/Vellichor/TODO.md)）：
+在最近的深度安全審計中，識別出以下待強化項目（已登載於 [TODO.md](../../TODO.md)）：
 
 ### 3.1 Cookie 安全性
 - **現狀**：`response.set_cookie("sid", session_id, httponly=True, samesite="lax")`

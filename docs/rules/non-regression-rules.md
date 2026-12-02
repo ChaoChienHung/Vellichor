@@ -1,6 +1,6 @@
-# Guardrails（不可退化守則）
+# Non-regression Rules（不可退化守則）
 
-本文件把 `AGENTS.md` 的硬契約落成更可操作的「守門規則」。任何功能新增、重構或 UI 調整，都必須滿足以下條件。
+本文件把 [AGENTS.md](../../AGENTS.md) 的硬契約（Repo-wide non-regression invariants）落成更可操作的「守門規則」。任何功能新增、重構或 UI 調整，都必須滿足以下條件。
 
 ## Data & Crypto
 
@@ -26,8 +26,4 @@
 
 ## Documentation Consistency
 
-以下任一項變更，都必須同步更新對應文件，避免規格漂移：
-
-- 加密/解密流程、KDF 參數、資料格式：`docs/architecture.md` + `AGENTS.md`
-- 工作流（run/build/rekey/匯入匯出）：`docs/workflows.md` + `skills/`
-- 不可退化約束新增/調整：`AGENTS.md` + `docs/guardrails.md` + `docs/checklist.md`
+規格變更時需同步更新哪些文件，見 [documentation-rules.md](documentation-rules.md)。

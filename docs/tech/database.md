@@ -21,7 +21,7 @@
 
 ## 2. SQLite 引擎配置與並行機制
 
-SQLite 在預設模式下採用 Rollback Journal，讀寫會互相鎖定。為了在 FastAPI 非同步並行環境中發揮最大效能，我們在連線初始化時啟用了以下 PRAGMA 配置（詳見 [conn.py](file:///Users/ludwigchao/Desktop/Ludwig/Projects/Vellichor/vellichor/infra/sqlite/conn.py)）：
+SQLite 在預設模式下採用 Rollback Journal，讀寫會互相鎖定。為了在 FastAPI 非同步並行環境中發揮最大效能，我們在連線初始化時啟用了以下 PRAGMA 配置（詳見 [conn.py](../../vellichor/infra/sqlite/conn.py)）：
 
 ```python
 conn.execute("PRAGMA journal_mode=WAL;")
@@ -112,7 +112,7 @@ Vellichor 在設計資料表時，明確劃分了**敏感資料**與**檢索中�
 ## 5. 資料庫遷移策略 (Migration Strategy)
 
 ### 當前現狀
-目前採用輕量級的啟動期 Schema 檢查（見 [conn.py](file:///Users/ludwigchao/Desktop/Ludwig/Projects/Vellichor/vellichor/infra/sqlite/conn.py)）：
+目前採用輕量級的啟動期 Schema 檢查（見 [conn.py](../../vellichor/infra/sqlite/conn.py)）：
 1. 透過 `PRAGMA table_info(entries)` 檢查各欄位是否存在。
 2. 若缺少 `user_id`、`signed_by_pen_name`、`signed_at` 等後續新增欄位，透過動態 `ALTER TABLE entries ADD COLUMN ...` 進行就地補齊。
 

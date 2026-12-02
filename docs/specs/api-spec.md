@@ -2,7 +2,7 @@
 
 本篇列出 Vellichor 後端提供的所有 HTTP 路由、伺服端渲染頁面（SSR）、靜態資源掛載與 RESTful API 端點規範。
 
-所有 API 實作位於 [vellichor/web.py](file:///Users/ludwigchao/Desktop/Ludwig/Projects/Vellichor/vellichor/web.py)。
+所有 API 實作位於 [vellichor/web.py](../../vellichor/web.py)。
 
 ---
 
@@ -114,7 +114,7 @@
   }
 ]
 ```
-> ⚠️ **安全性提醒**：目前此端點需修正避免將原始 `ciphertext` / `nonce` 同時回傳前端（見 [TODO.md](file:///Users/ludwigchao/Desktop/Ludwig/Projects/Vellichor/TODO.md) P0）。
+> ⚠️ **安全性提醒**：目前此端點需修正避免將原始 `ciphertext` / `nonce` 同時回傳前端（見 [TODO.md](../../TODO.md) P0）。
 
 ### 3.3 取得心緒與標籤統計資料
 - **Method**: `GET`

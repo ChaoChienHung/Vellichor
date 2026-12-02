@@ -1,4 +1,4 @@
-# Architecture
+# Architecture Spec
 
 Vellichor 是 offline-first 的加密日記本：SQLite 是唯一真相來源（SSOT），所有 entry 內容在落盤前以 AES‑GCM 加密。
 

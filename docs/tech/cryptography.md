@@ -2,7 +2,7 @@
 
 本篇詳細解說 Vellichor 的密碼學原語選擇、威脅模型、金鑰衍生（KDF）、資料對稱加密、零知識密碼驗證以及主金鑰輪替（Re-key）機制。
 
-相關核心實作位於 [vellichor/crypto.py](file:///Users/ludwigchao/Desktop/Ludwig/Projects/Vellichor/vellichor/crypto.py) 與 [vellichor/core.py](file:///Users/ludwigchao/Desktop/Ludwig/Projects/Vellichor/vellichor/core.py)。
+相關核心實作位於 [vellichor/crypto.py](../../vellichor/crypto.py) 與 [vellichor/core.py](../../vellichor/core.py)。
 
 ---
 
@@ -115,7 +115,7 @@ except InvalidTag:
 
 ### 交易原子性保證流程
 
-整個輪替過程由 [core.py:rekey_user_entries](file:///Users/ludwigchao/Desktop/Ludwig/Projects/Vellichor/vellichor/core.py) 在單一 SQLite 交易內完成：
+整個輪替過程由 [core.py:rekey_user_entries](../../vellichor/core.py) 在單一 SQLite 交易內完成：
 
 ```
 [使用者請求換密碼]

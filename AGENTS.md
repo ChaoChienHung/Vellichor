@@ -1,79 +1,69 @@
 # AGENTS（Vellichor 協作契約）
 
-本文件是 Vellichor 的「硬契約」（non‑negotiables）。任何功能新增、重構、UI/UX 調整，都必須以「不讓這些約束退化」為第一優先。
+Vellichor（Python 3.12 + FastAPI + SQLite + AES-GCM 後端，Vite + React 19 前端）的根指引與 **repo-wide 不可退化契約**（non‑negotiables）。任何功能新增、重構、UI/UX 調整，都必須以「不讓這些約束退化」為第一優先。術語、Repository Map、日常工作流與唯一完整的文件分工表在 `README.md`；`docs/` 的分類與功能導覽在 `docs/README.md`。
 
-本文件只放「必須永遠成立」的規則；具體操作教學與日常工作流請看 `skills/`；更完整的專案說明請看 `docs/`。
+## 常用指令（Commands）
 
-## Key Paths
+先跑最小相關檢查；交付或跨模組變更前跑完整關卡：
 
-- `vellichor/`: Python backend（FastAPI + SQLite + AES‑GCM）
-- `frontend/`: Vite + React frontend source
-- `vellichor/static/app/`: Build 後 SPA 靜態產物（服務在 `/app`）
-- `tech/`: 技術全景參考（tech stack、DB schema、加密方案、API、選型理由）
-- `skills/`: 可操作工作流（run-local / frontend-build / rekey）
-- `docs/`: 專案文件（架構/守則/清單）
+```bash
+python3 -m pytest -q tests/test_crypto.py     # 單一模組測試（依變更替換）
+python3 -m pytest -q                          # 後端完整測試
+cd frontend && npm run lint                   # 前端型別檢查（tsc --noEmit）
+cd frontend && npm run build                  # 重建 vellichor/static/app/
+```
 
-## Roles & Ownership
+人工 smoke test 與完整交付清單見 `docs/rules/verification-rules.md`。
 
-Vellichor 預設是小團隊/個人也能維運的結構，但仍需要清楚的「誰負責什麼」來避免規格漂移：
+## 邊界（Boundaries）
 
-- **Core Contract Owner**：維護本文件（AGENTS）與 `docs/guardrails.md`，對不可退化約束負責。
-- **Backend Owner**：負責 DB schema、加密/解密契約、登入/session、key rotation、import/export、CLI 相容性。
-- **Frontend Owner**：負責 `/app` 體驗、交互動畫、可用性與跑版修正；不得引入與安全契約衝突的本地儲存策略。
-- **Release/Build Owner**：負責 frontend build → `vellichor/static/app/` 的產物一致性，避免「本機可跑、部署不可跑」。
-- **Security Reviewer（可兼任）**：新增任何與密碼、金鑰、匯出/匯入、檔案 IO 相關能力時，做一次「最小安全審視」。
+### Always
 
-## Module Boundaries（模組邊界）
+- 動手前讀 `README.md`（術語、Repository Map、文件分工）與 `docs/README.md`（功能導覽）；接手工作時讀 `HANDOFF.md` 並核對 `git status --short`。
+- 修改某區前，先讀 `docs/README.md` 路由到的契約（尤其 `docs/rules/ownership-rules.md` 的模組邊界）；業務邏輯收斂在 `core.py`／service 層，不散在 web handler。
+- 編輯文件時讀上下文保持整體一致；完成任何 repo 變更後依 `docs/workflows/documentation-sync-workflow.md` 只更新受影響文件。
+- 小步提交：每次改動都能被 lint/build/test 驗證，並保持回滾容易；交付前檢查 diff、測試與（UI 變更時）桌面與行動版畫面，回報驗證與未驗證項目。
+- 狀態改變或沒有剩餘工作時更新 `HANDOFF.md`（目標 <= 2,000 tokens，上限 6 KiB UTF-8）；不要把 `TODO.md` 的 backlog 抄進去。
 
-- **Domain（核心規格）**
-  - `vellichor/crypto.py`：加密原語（derive/encrypt/decrypt）是所有資料安全的底座。
-  - `vellichor/core.py`：業務層（entries、re-key、讀寫策略）應在此收斂，而非散在 web handler。
-- **Infra（落地實作）**
-  - `vellichor/infra/sqlite/`：SQLite 連線、repo、資料存取細節。
-- **Interface（入口）**
-  - `vellichor/web.py`：HTTP/Session/SPA routing；不在此放業務核心邏輯。
-  - `vellichor/cli.py`：CLI 入口；作為本機自動化/批次操作第一公民（匯出/匯入也應納入）。
-- **Frontend（呈現層）**
-  - `frontend/src/`：UI、動畫與 API client；不得把資料安全責任搬到瀏覽器儲存（例如 localStorage 存密文/金鑰）。
-- **Build Artifacts（生成物）**
-  - 只允許在 `vellichor/static/app/`（SPA build）出現可再生的前端產物。
-  - 其他核心目錄不應混入生成物、下載檔、或手動導出的資料。
+### Ask first
 
-## Non‑Negotiables（不可退化）
+- 安裝新相依、刪除資料、push 或部署（除非任務已授權）。
+- 契約不明確，或修正會跨越模組邊界變成大型重構時：先回報已驗證的事實與最小可行選項，再請求決定。
 
-- **SQLite 是唯一真相來源（SSOT）**：所有 entries 與帳號資訊以 SQLite 為準。
+### Never
+
+- 在 repo 提交任何 token、API key、憑證、真實密碼（`secret.txt` 必須留在 `.gitignore`）或包含敏感參數的連結。
+- 在 logs / console / response 中輸出密碼、衍生 key、nonce、ciphertext（除非明確 debug 且不會進版本控制）。
+- 手改 `vellichor/static/app/` 的 build 產物，或在其他核心目錄混入生成物、下載檔、手動導出的資料。
+- 把未指派的 `TODO.md` 或 `REVIEW.md` 項目當作要接續的進行中工作。
+- 把資料安全責任搬到瀏覽器儲存（例如 localStorage 存密文/金鑰）。
+
+## 文件與 Skills（Documentation & Skills）
+
+`docs/` 包含：
+
+- 規格與架構（`specs/`）、必須遵守的契約與守則（`rules/`）
+- 本 repo 的逐步流程（`workflows/`）
+- 技術現況（`tech/`）、封存紀錄（`miscellaneous/`）與可攜 Agent 套組（`agents/`）
+
+修改前用 `docs/README.md` 找到相關文件與子系統契約。
+
+`skills/`：本 repo 目前沒有可攜 skills。若新增，放在根目錄 `skills/<name>/SKILL.md` 並建立 `skills/README.md`；本 repo 專屬流程一律放 `docs/workflows/`（放置規則見 `docs/README.md`）。
+
+## Repo-wide 不可退化契約（Repo-wide non-regression invariants）
+
+- **SQLite 是唯一真相來源（SSOT）**：所有 entries 與帳號資訊以 SQLite 為準；不得引入第二份資料真相（例如 localStorage 作為持久資料庫）。
 - **At‑rest 必須加密**：entries 永遠 encrypt‑before‑save（AES‑GCM）後才落盤。
 - **Key Rotation 必須全量重加密**：換主密碼必須重加密該 user 的所有 entries，且重啟/重新登入後仍可讀。
 - **Web session 不洩漏密鑰**：任何 logs/exception/response 不得輸出密碼、衍生 key、nonce、ciphertext。
 - **`/app` 必須獨立可服務**：SPA build 產物放在 `vellichor/static/app/`，後端可直接服務，不依賴額外前端 server。
+- **匯出/匯入區分明文與加密**：必須明確區分兩種格式，並預設選擇更安全的路徑（加密導出）。
 
-## Collaboration（協同機制）
+逐項守門規則見 `docs/rules/non-regression-rules.md`；角色與模組邊界見 `docs/rules/ownership-rules.md`。
 
-- **小步提交**：每次改動能被 lint/build/test 驗證，並保持回滾容易。
-- **規格不漂移**：若改動會影響不可退化約束或日常工作流，必須同步更新：
-  - `AGENTS.md`
-  - `docs/`（至少 architecture/guardrails/checklist 中相對應的一份）
-  - `skills/`（若牽涉操作步驟）
-- **TODO 的噪音控制**：討論確認的新任務記到 `TODO.md`，採用 P0/P1/P2/P3；完成後直接移除，不保留已完成勾勾清單。
+## 工程紀律與追蹤（Engineering discipline & tracking）
 
-## Doc Map（文件更新流程）
-
-本模塊的目標是降低協作成本：在完成 feature/refactor/任何 repo 變更之後，不必每次把所有文檔全量重讀，而是以 `docs/doc-map.md` 作為索引，僅更新「受影響」的文檔並保持一致性。
-
-### 觸發時機
-
-- 當完成任何 repo 變更（feature/refactor/bugfix/文檔調整）後，需主動評估是否要同步更新文檔
-- 當使用者提出「請協助更新項目的相關文檔」類需求時，需按下列流程處理
-
-### 流程
-
-- 變更盤點：先看此次變更影響到哪些面向（CLI/訓練輸出/評估輸出/dataset pipeline/benchmark recipe/目錄結構/檔名）
-- 以 `docs/doc-map.md` 作為入口：根據 doc-map 的職責邊界，定位需要更新的最小文件集合
-- 分段交付：允許分多輪完成，不要求一次性調整完所有文檔
-- 索引同步：每次有文檔新增/遷移/更名/職責變更，必須同步更新 `docs/doc-map.md` 與本文件的 `Doc Map` 模塊
-
-## Security（安全基線）
-
-- 不在 repo 提交任何 token、API key、憑證、或包含敏感參數的連結
-- 不在 logs / console / response 中輸出密碼、衍生 key、nonce、ciphertext（除非明確 debug 且不會進版本控制）
-- 新增匯出/匯入時，必須明確區分「明文」與「加密」兩種格式，並預設選擇更安全的路徑（例如加密導出）
+- **把重複錯誤變成可執行的約束**：遇到反覆出現的回歸或審查意見，先重現並收緊模組邊界，再補上針對性的 pytest；只有無法可靠檢查的判斷才寫成文字規則。
+- **文件分工（Documentation ownership）**：`README.md` 的「文件分工」是唯一完整的文件職責表；其他地方用一句話連過去。不複製逐檔清單或 backlog；路由改變時更新 `docs/README.md`，資料夾職責改變時才更新 `README.md` 的 Repository Map。
+- **規格不漂移**：改動影響不可退化約束或日常工作流時，同步更新本文件、`docs/` 對應文件（範圍見 `docs/rules/documentation-rules.md`）。
+- **任務生命週期**：討論確認的新任務記到 `TODO.md`（P0–P3）；完成、待驗收的移到 `REVIEW.md`；作者確認後直接移除，不保留已完成勾勾清單（歷史封存見 `docs/miscellaneous/changelog-archive.md`）。

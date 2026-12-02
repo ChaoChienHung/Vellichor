@@ -2,7 +2,7 @@
 
 本篇說明 Vellichor 前端的技術選型、擬物化（Skeuomorphic）視覺哲學、Motion 動效狀態機、元件樹階層與建置整合流程。
 
-相關原始碼位於 [frontend/src/](file:///Users/ludwigchao/Desktop/Ludwig/Projects/Vellichor/frontend/src/)，建置產物輸出至 [vellichor/static/app/](file:///Users/ludwigchao/Desktop/Ludwig/Projects/Vellichor/vellichor/static/app/)。
+相關原始碼位於 [frontend/src/](../../frontend/src/)，建置產物輸出至 [vellichor/static/app/](../../vellichor/static/app/)。
 
 ---
 
@@ -59,7 +59,7 @@ frontend/src/
 
 ### 書本視圖模式 (BookViewMode)
 
-在 [types.ts](file:///Users/ludwigchao/Desktop/Ludwig/Projects/Vellichor/frontend/src/types.ts) 中，核心狀態機透過 `BookViewMode` 控制書本展開形式：
+在 [types.ts](../../frontend/src/types.ts) 中，核心狀態機透過 `BookViewMode` 控制書本展開形式：
 
 ```typescript
 export type BookViewMode = 
@@ -89,7 +89,7 @@ export default defineConfig({
 
 ### 後端靜態資源託管與 SPA Fallback
 
-在 [vellichor/web.py](file:///Users/ludwigchao/Desktop/Ludwig/Projects/Vellichor/vellichor/web.py) 中，FastAPI 配置了對應的靜態檔案服務：
+在 [vellichor/web.py](../../vellichor/web.py) 中，FastAPI 配置了對應的靜態檔案服務：
 - 當使用者訪問 `/app` 或 `/app/{path:path}` 時，若檔案存在則返回靜態檔案；若為路由路徑，則回傳 `index.html`（HTML5 Client-side Routing Fallback）。
 
 ---
@@ -315,7 +315,7 @@ export default defineConfig({
 
 #### 3. 狀態轉移演算法（State Transitions）
 
-在 [frontend/src/components/DiarySearch.tsx](file:///Users/ludwigchao/Desktop/Ludwig/Projects/Vellichor/frontend/src/components/DiarySearch.tsx) 中，統一依據三種跳轉觸發源進行精準狀態轉移：
+在 [frontend/src/components/DiarySearch.tsx](../../frontend/src/components/DiarySearch.tsx) 中，統一依據三種跳轉觸發源進行精準狀態轉移：
 
 ```typescript
 // (A) 目錄選取（Catalog Jump）：根層級，無父節點
