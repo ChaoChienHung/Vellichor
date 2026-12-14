@@ -17,3 +17,15 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 
+
+/* Dark leather inputs (unlock modal): keep browser autofill from painting
+   a bright yellow box over the warm dark theme. */
+.leather-input:-webkit-autofill,
+.leather-input:-webkit-autofill:hover,
+.leather-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ede2d4;
+  caret-color: #ede2d4;
+  -webkit-box-shadow: 0 0 0 1000px #1f1611 inset;
+  box-shadow: 0 0 0 1000px #1f1611 inset;
+  transition: background-color 9999s ease-out 0s;
+}
