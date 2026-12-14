@@ -32,7 +32,7 @@ cd frontend && npm run build                  # 重建 vellichor/static/app/
 
 ### Never
 
-- 在 repo 提交任何 token、API key、憑證、真實密碼（`secret.txt` 必須留在 `.gitignore`）或包含敏感參數的連結。
+- 在 repo 提交任何 token、API key、憑證、真實密碼（`secret.txt` 與 `.env` 必須留在 `.gitignore`）、真實個人資料庫（`*.db`／`*.db-*`）或包含敏感參數的連結。
 - 在 logs / console / response 中輸出密碼、衍生 key、nonce、ciphertext（除非明確 debug 且不會進版本控制）。
 - 手改 `vellichor/static/app/` 的 build 產物，或在其他核心目錄混入生成物、下載檔、手動導出的資料。
 - 把未指派的 `TODO.md` 或 `REVIEW.md` 項目當作要接續的進行中工作。
@@ -58,6 +58,7 @@ cd frontend && npm run build                  # 重建 vellichor/static/app/
 - **Web session 不洩漏密鑰**：任何 logs/exception/response 不得輸出密碼、衍生 key、nonce、ciphertext。
 - **`/app` 必須獨立可服務**：SPA build 產物放在 `vellichor/static/app/`，後端可直接服務，不依賴額外前端 server。
 - **匯出/匯入區分明文與加密**：必須明確區分兩種格式，並預設選擇更安全的路徑（加密導出）。
+- **引擎與私有資料倉庫分離（`Vellichor-Vault`）**：`Vellichor` 必須保持不設定 Vault 時也能以本機 `vellichor.db` 獨立運作；掛載外部私有倉庫 `../Vellichor-Vault`（`VELLICHOR_VAULT_DIR`）時，明確的 `--db` 或 `VELLICHOR_DB` 必須優先於 `VELLICHOR_VAULT_DIR`（確保測試與單機指令隔離），且真實 `*.db`、`.env`、`secret.txt` 不得進入本公開 repo；Vault 側操作守則見 [../Vellichor-Vault/AGENTS.md](../Vellichor-Vault/AGENTS.md)。
 
 逐項守門規則見 `docs/rules/non-regression-rules.md`；角色與模組邊界見 `docs/rules/ownership-rules.md`。
 

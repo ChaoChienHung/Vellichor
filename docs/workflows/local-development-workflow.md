@@ -13,10 +13,14 @@ pip install -r requirements.txt
 ## 2. Run Web（本機啟動）
 
 ```bash
+python -m vellichor web --port 8000
+# 或明確指定 DB（覆蓋 VELLICHOR_DB 與 VELLICHOR_VAULT_DIR）
 python -m vellichor web --db vellichor.db --port 8000
 # 或
 python3 -m vellichor.run_web --port 8000
 ```
+
+DB 路徑解析優先序為 `--db` > `VELLICHOR_DB` > `VELLICHOR_VAULT_DIR`（讀取環境變數或根目錄 `.env`）> 預設 `vellichor.db`。若要掛載私有資料倉庫 `../Vellichor-Vault`，請見根目錄 [README.md](../../README.md#私有資料倉庫vellichor-vault)。
 
 打開：
 

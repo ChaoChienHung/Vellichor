@@ -16,6 +16,8 @@ Offline-first 日記（本機 SQLite + 內容 AES-256 加密）：local-first di
 
 3. 打開 `http://127.0.0.1:8000/`（導向 `/app`）。
 
+**私有資料倉庫（可選）：** `Vellichor` 預設使用本機 `vellichor.db`（已被 `.gitignore` 忽略）獨立運作；也可以在 `.env` 設定 `VELLICHOR_VAULT_DIR=../Vellichor-Vault` 掛載獨立的 **Private** 資料倉庫 [Vellichor-Vault](https://github.com/ChaoChienHung/Vellichor-Vault)，在不污染本公開 repo 的前提下用 Git 備份與跨機同步 `vellichor.db`。詳見下方 [私有資料倉庫（Vellichor-Vault）](#私有資料倉庫vellichor-vault)。
+
 完整步驟（前端 build、重啟時機、測試）見 [docs/workflows/local-development-workflow.md](docs/workflows/local-development-workflow.md)。
 
 ## 專案術語（Terminology）
@@ -33,6 +35,7 @@ Offline-first 日記（本機 SQLite + 內容 AES-256 加密）：local-first di
 ```text
 Vellichor/
 ├── vellichor/                 # Python backend（FastAPI + SQLite + AES-GCM）
+│   ├── config.py              # DB 路徑解析（--db > VELLICHOR_DB > VELLICHOR_VAULT_DIR > vellichor.db）
 │   ├── crypto.py              # PBKDF2 key derivation + AES-GCM encrypt/decrypt
 │   ├── core.py                # Domain API（create/update/list/get/search + re-key）
 │   ├── domain/ app/           # 領域模型與應用服務（ports & services）
@@ -46,6 +49,7 @@ Vellichor/
 │   └── README.md              # docs/ 分類、放置規則與功能導覽
 ├── tests/                     # pytest 測試（`python3 -m pytest -q`）
 ├── scratch/                   # 手動匯出／備份測試資料（非核心目錄）
+├── .env.example               # 本機設定範本（複製為 .env 掛載 Vellichor-Vault；.env 已 gitignore）
 ├── AGENTS.md                  # Agent 指引與 repo-wide 不可退化契約
 ├── HANDOFF.md                 # 最近停點
 ├── TODO.md                    # 未完成與長期待辦
@@ -62,13 +66,16 @@ Vellichor/
 
 ### 常用指令（Common commands）
 
+省略 `--db` 時會依序讀取 `VELLICHOR_DB`、`VELLICHOR_VAULT_DIR`（環境變數或根目錄 `.env`），否則回退到本機 `vellichor.db`：
+
 ```bash
-python -m vellichor web --db vellichor.db --port 8000      # 本機 Web
+python -m vellichor web --port 8000                          # 本機 Web（自動解析 DB 路徑）
+python -m vellichor web --db vellichor.db --port 8000      # 明確指定 DB 路徑（覆蓋 .env / Vault）
 python3 -m pytest -q                                       # 後端測試
 cd frontend && npm run lint && npm run build               # 前端型別檢查與建置
 python -m vellichor cli init --db vellichor.db             # 初始化 DB
-python -m vellichor cli list --db vellichor.db             # 列出 entries
-python -m vellichor cli search 日記 --db vellichor.db      # 搜尋
+python -m vellichor cli list --username ludwigchao         # 列出 entries（走預設／Vault DB）
+python -m vellichor cli search 日記 --db vellichor.db      # 搜尋指定 DB
 ```
 
 新增一篇：
@@ -89,6 +96,50 @@ EOF
 export VELLICHOR_PASSWORD="$(cat secret.txt)"
 python -m vellichor cli init --db vellichor.db --username ludwigchao --pen-name Ludwig
 ```
+
+## 私有資料倉庫（Vellichor-Vault）
+
+### `Vellichor` 與 `Vellichor-Vault` 的關係
+
+- **`Vellichor`（本公開引擎倉庫）** 負責後端、前端 SPA、加密演算法、CLI 與規格文件。`.gitignore` 忽略 `*.db`、`*.db-*`、`.env` 與 `secret.txt`，確保真實日記與密碼永遠不進入公開歷史。
+- **`Vellichor-Vault`（可選私有倉庫，並列目錄 `../Vellichor-Vault`）** 專門追蹤加密後的 `vellichor.db`（僅忽略 `.DS_Store`、`*.db-shm`、`*.db-wal`、`*.db-journal`、`secret.txt`、`.env`），提供私有 Git 版本歷史與跨機備份（見 [../Vellichor-Vault/README.md](../Vellichor-Vault/README.md) 與 [../Vellichor-Vault/AGENTS.md](../Vellichor-Vault/AGENTS.md)）。
+- **路徑優先序與可選性**：未設定時仍以本機 `./vellichor.db` 獨立運作；完整解析順序為 `--db` > `VELLICHOR_DB` > `VELLICHOR_VAULT_DIR`（`<VAULT_DIR>/vellichor.db`，可寫在環境變數或根目錄 `.env`）> `./vellichor.db`。
+
+### 建立與掛載步驟
+
+1. 在 GitHub 建立一個 **Private** repository（例如 `Vellichor-Vault`）。
+2. 在 `Vellichor` 旁建立並列目錄 `../Vellichor-Vault` 並配置 `.gitignore`：
+
+   ```bash
+   mkdir -p ../Vellichor-Vault
+   printf ".DS_Store\n*.db-shm\n*.db-wal\n*.db-journal\nsecret.txt\n.env\n" > ../Vellichor-Vault/.gitignore
+   ```
+
+3. 匯入既有的本機資料庫（或略過此步，啟動時會自動建新 DB）：
+
+   ```bash
+   sqlite3 vellichor.db ".backup '../Vellichor-Vault/vellichor.db'"
+   sqlite3 ../Vellichor-Vault/vellichor.db "PRAGMA wal_checkpoint(TRUNCATE);"
+   ```
+
+4. 初始化並推送私有倉庫：
+
+   ```bash
+   cd ../Vellichor-Vault
+   git init -b main
+   git add .gitignore vellichor.db README.md AGENTS.md HANDOFF.md
+   git commit -m "chore: initialize Vellichor-Vault private diary vault"
+   git remote add origin https://github.com/ChaoChienHung/Vellichor-Vault.git
+   git push -u origin main
+   ```
+
+5. 在 `Vellichor/.env`（複製自 [`.env.example`](.env.example)，已 gitignore）設定掛載路徑：
+
+   ```env
+   VELLICHOR_VAULT_DIR=../Vellichor-Vault
+   ```
+
+6. 重啟 Web 或執行 CLI（省略 `--db`）即會自動讀寫 `../Vellichor-Vault/vellichor.db`。因 SQLite 採用 WAL 模式且二進位檔無法 merge，請遵守單一寫入者（single-writer）流程：開寫前先在 `../Vellichor-Vault` 執行 `git pull`，備份前先停掉 Web server 並確認 `PRAGMA wal_checkpoint(TRUNCATE);` 與 `PRAGMA integrity_check;` 通過後再 commit／push。
 
 ## 資料與安全（Data & security）
 

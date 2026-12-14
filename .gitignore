@@ -9,6 +9,7 @@ vellichor.db-*
 *.sqlite
 *.sqlite3
 secret.txt
+.env
 frontend/node_modules/
 frontend/.vite/
 npm-debug.log*

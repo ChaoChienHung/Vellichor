@@ -16,8 +16,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         print("  cli   run CLI commands")
         print()
         print("examples:")
+        print("  python -m vellichor web --port 8000")
         print("  python -m vellichor web --db vellichor.db --port 8000")
-        print("  python -m vellichor cli list --db vellichor.db")
+        print("  python -m vellichor cli list --username ludwigchao")
         return 0
 
     cmd, rest = argv[0], argv[1:]
