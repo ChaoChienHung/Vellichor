@@ -14,6 +14,7 @@ import {
 import { compressImage } from '../utils/imageCompressor';
 import MarkdownRenderer from './MarkdownRenderer';
 import VintageCalendar from './VintageCalendar';
+import { parseListItem } from '../utils/markdownList';
 
 interface DiaryWriterProps {
   currentUser: UserProfile;
@@ -277,6 +278,73 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
     setTimeout(() => {
       textarea.focus();
       textarea.setSelectionRange(start + before.length, start + before.length + selected.length);
+    }, 0);
+  };
+
+  const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent.isComposing) {
+      return;
+    }
+    e.preventDefault();
+
+    const textarea = e.currentTarget;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const current = textarea.value;
+
+    const outdentLine = (line: string): { nextLine: string; removedCount: number } => {
+      if (line.startsWith('\t')) return { nextLine: line.slice(1), removedCount: 1 };
+      if (line.startsWith('\u3000')) return { nextLine: line.slice(1), removedCount: 1 };
+      if (line.startsWith('  ')) return { nextLine: line.slice(2), removedCount: 2 };
+      if (line.startsWith(' ')) return { nextLine: line.slice(1), removedCount: 1 };
+      return { nextLine: line, removedCount: 0 };
+    };
+
+    let updated = current;
+    let newStart = start;
+    let newEnd = end;
+
+    if (start === end && !e.shiftKey) {
+      const lineStart = current.lastIndexOf('\n', start - 1) + 1;
+      const lineEndIdx = current.indexOf('\n', start);
+      const lineEnd = lineEndIdx === -1 ? current.length : lineEndIdx;
+      const currentLine = current.slice(lineStart, lineEnd);
+      const insertAt = parseListItem(currentLine) ? lineStart : start;
+      updated = current.slice(0, insertAt) + '  ' + current.slice(insertAt);
+      newStart = start + 2;
+      newEnd = start + 2;
+    } else {
+      const blockStart = current.lastIndexOf('\n', start - 1) + 1;
+      const effectiveEnd = end > start && current[end - 1] === '\n' ? end - 1 : end;
+      const blockEndIdx = current.indexOf('\n', effectiveEnd);
+      const blockEnd = blockEndIdx === -1 ? current.length : blockEndIdx;
+      const blockLines = current.slice(blockStart, blockEnd).split('\n');
+
+      if (e.shiftKey) {
+        let firstRemoved = 0;
+        let totalRemoved = 0;
+        const transformed = blockLines.map((ln, idx) => {
+          const { nextLine, removedCount } = outdentLine(ln);
+          if (idx === 0) firstRemoved = removedCount;
+          totalRemoved += removedCount;
+          return nextLine;
+        });
+        updated = current.slice(0, blockStart) + transformed.join('\n') + current.slice(blockEnd);
+        newStart = Math.max(blockStart, start - firstRemoved);
+        newEnd = Math.max(newStart, end - totalRemoved);
+      } else {
+        const transformed = blockLines.map((ln) => '  ' + ln);
+        updated = current.slice(0, blockStart) + transformed.join('\n') + current.slice(blockEnd);
+        newStart = start + 2;
+        newEnd = end + 2 * blockLines.length;
+      }
+    }
+
+    setContent(updated);
+    setValidationError(null);
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(newStart, newEnd);
     }, 0);
   };
 
@@ -1208,6 +1276,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                   ref={textareaRef}
                   value={content}
                   onChange={(e) => { setContent(e.target.value); setValidationError(null); }}
+                  onKeyDown={handleEditorKeyDown}
                   onPaste={handlePaste}
                   placeholder="在此寫下今天的點滴思緒、紙墨寄情... (支援 Markdown 標題、粗體、清單 - / * / 1.，以及直接貼上或拖曳照片)"
                   className="w-full flex-1 bg-transparent border-none text-base leading-relaxed resize-none p-0 focus:ring-0 focus:outline-none"

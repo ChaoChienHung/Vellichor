@@ -45,13 +45,14 @@ frontend/src/
 ├── utils/
 │   ├── api.ts                  # Fetch API 封裝（處理 Cookie、錯誤彈窗等）
 │   ├── entryParser.ts          # 隨筆心情札記與正文分解打包工具
-│   └── imageCompressor.ts      # 客戶端圖片等比規格化壓縮（保障 AES 加密容量與畫質）
+│   ├── imageCompressor.ts      # 客戶端圖片等比規格化壓縮（保障 AES 加密容量與畫質）
+│   └── markdownList.ts         # 多層巢狀 Markdown 清單解析與縮排樹狀建模（無序／有序／待辦混排）
 └── components/
     ├── SkeuomorphicDesk.tsx     # 書桌主場景（書桌材質、頂部 Navbar、文具擺設）
     ├── VellichorBook.tsx        # 日記本主體（封面閉合 / 內頁展開狀態機）
-    ├── DiaryWriter.tsx          # 執筆介面：Markdown 工具列、自訂心緒與圖示選擇器、寫作/預覽分頁、拖曳與剪貼簿貼圖
+    ├── DiaryWriter.tsx          # 執筆介面：Markdown 工具列、Tab/Shift+Tab 清單縮排、自訂心緒與圖示選擇器、寫作/預覽分頁、拖曳與剪貼簿貼圖
     ├── DiarySearch.tsx          # 歷史 Ledger：左頁目錄索引 + 右頁詳情閱覽
-    ├── MarkdownRenderer.tsx     # 古典手帳風 Markdown 解析與拍立得相框（支援燈箱放大）
+    ├── MarkdownRenderer.tsx     # 古典手帳風 Markdown 解析與拍立得相框（支援多層巢狀清單、燈箱放大）
     ├── DeskUnlockModal.tsx      # 擬物火漆印章解鎖/註冊彈窗（含帳號重疊保護引導）
     ├── UserAccountModal.tsx     # 執筆人帳號設定、主密碼輪替（Re-key）、安全證章
     └── PenScribbleAnimation.tsx # 落款簽名時的手寫動效回饋

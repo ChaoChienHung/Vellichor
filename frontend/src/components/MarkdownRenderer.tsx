@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ZoomIn, X, ExternalLink, CheckSquare, Square, BookOpen } from 'lucide-react';
+import { parseListItem, buildListBlocks, ListBlock, ParsedListItem } from '../utils/markdownList';
+
+const MAX_VISUAL_LIST_DEPTH = 4;
 
 interface MarkdownRendererProps {
   content: string;
@@ -383,118 +386,76 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
       continue;
     }
 
-    // Helper to check if a line is an unordered list item
-    const isUnorderedItem = (str: string): boolean => {
-      const s = str.trimEnd();
-      if (/^\s*[-*+]\s+/.test(s)) return true;
-      const t = s.trim();
-      // Allow CJK without space after - or +
-      if (/^[-+](?!\s)/.test(t)) return true;
-      // Allow * without space, but exclude italic (*italic*) and bold (**bold**) and divider (***)
-      if (/^\*(?!\*|\s)/.test(t) && !t.endsWith('*')) return true;
-      return false;
-    };
-
-    // Helper to extract unordered item content
-    const extractUnorderedContent = (str: string): string => {
-      const s = str.trimEnd();
-      if (/^\s*[-*+]\s+/.test(s)) {
-        return s.replace(/^\s*[-*+]\s+/, '');
-      }
-      return s.trim().replace(/^[-*+]/, '').trim();
-    };
-
-    // Helper to check if a line is an ordered list item
-    const matchOrderedItem = (str: string): { num: string; text: string } | null => {
-      const s = str.trimEnd();
-      const m = s.match(/^\s*(\d{1,3})(?:[.、)）]|\.\s+)\s*(.*)$/);
-      if (!m) return null;
-      return { num: m[1], text: m[2] };
-    };
-
-    // 5. Unordered list & Task list: - [ ] or - item or * item or + item
-    if (isUnorderedItem(line)) {
-      const listItems: { isTask: boolean; checked?: boolean; text: string }[] = [];
-      while (i < lines.length && isUnorderedItem(lines[i])) {
-        const itemLine = extractUnorderedContent(lines[i]);
-        const taskMatch = itemLine.match(/^\[([ xX])\]\s*(.*)$/);
-        if (taskMatch) {
-          listItems.push({
-            isTask: true,
-            checked: taskMatch[1].toLowerCase() === 'x',
-            text: taskMatch[2],
-          });
-        } else {
-          listItems.push({
-            isTask: false,
-            text: itemLine,
-          });
-        }
-        i++;
-      }
-      elements.push(
-        <ul 
-          key={`ul-${i}`} 
-          className="pl-0 text-base font-serif m-0 space-y-0.5 text-left" 
-          style={{ 
+    const renderListBlock = (block: ListBlock, depth: number, keyPrefix: string): React.ReactNode => {
+      const Tag = block.tag;
+      const shouldIndent = depth > 0 && depth <= MAX_VISUAL_LIST_DEPTH;
+      return (
+        <Tag
+          key={keyPrefix}
+          className="text-base font-serif m-0 p-0 text-left list-none"
+          style={{
             lineHeight: 'inherit',
-            ...(inkColor ? { color: inkColor } : {}),
-            ...(fontFamily ? { fontFamily } : {}),
+            paddingLeft: shouldIndent ? '1.35rem' : '0',
+            ...(depth === 0 && inkColor ? { color: inkColor } : {}),
+            ...(depth === 0 && fontFamily ? { fontFamily } : {}),
           }}
         >
-          {listItems.map((li, idx) => (
-            <li key={idx} className="flex items-start gap-1.5 text-left" style={{ lineHeight: 'inherit' }}>
-              {li.isTask ? (
-                <span className="text-[#8c6239] shrink-0 inline-flex items-center justify-center w-5 h-[2.2rem] select-none">
-                  {li.checked ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5 opacity-60" />}
+          {block.items.map((item, idx) => (
+            <li key={idx} className="m-0 p-0 text-left" style={{ lineHeight: 'inherit' }}>
+              <div
+                className={`flex ${item.kind === 'ol' ? 'items-baseline' : 'items-start'} gap-1.5 text-left`}
+                style={{ lineHeight: 'inherit' }}
+              >
+                {item.kind === 'ol' ? (
+                  <span className="text-base font-serif font-semibold text-[#8c6239] shrink-0 select-none tabular-nums text-left min-w-[1.25rem]">
+                    {item.marker}.
+                  </span>
+                ) : item.kind === 'task' ? (
+                  <span className="text-[#8c6239] shrink-0 inline-flex items-center justify-center w-5 h-[2.2rem] select-none">
+                    {item.checked ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5 opacity-60" />}
+                  </span>
+                ) : (
+                  <span className="shrink-0 inline-flex items-center justify-center w-5 h-[2.2rem] select-none">
+                    {depth % 3 === 0 ? (
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#8c6239]" />
+                    ) : depth % 3 === 1 ? (
+                      <span className="w-1.5 h-1.5 rounded-full border-[1.5px] border-[#8c6239] bg-transparent" />
+                    ) : (
+                      <span className="w-1.5 h-1.5 rounded-[1px] bg-[#8c6239]/75" />
+                    )}
+                  </span>
+                )}
+                <span
+                  className={`flex-1 text-base ${item.kind === 'task' && item.checked ? 'line-through opacity-50' : ''}`}
+                  style={{ lineHeight: 'inherit' }}
+                >
+                  {renderInline(item.text)}
                 </span>
-              ) : (
-                <span className="shrink-0 inline-flex items-center justify-center w-5 h-[2.2rem] select-none">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#8c6239]" />
-                </span>
+              </div>
+              {item.children.map((childBlock, cIdx) =>
+                renderListBlock(childBlock, depth + 1, `${keyPrefix}-${idx}-${cIdx}`)
               )}
-              <span className={`flex-1 text-base ${li.isTask && li.checked ? 'line-through opacity-50' : ''}`} style={{ lineHeight: 'inherit' }}>
-                {renderInline(li.text)}
-              </span>
             </li>
           ))}
-        </ul>
+        </Tag>
       );
-      continue;
-    }
+    };
 
-    // 6. Ordered list: 1. item, 1.item, 1、item, 1) item
-    const orderedFirst = matchOrderedItem(line);
-    if (orderedFirst) {
-      const listItems: { num: string; text: string }[] = [];
+    // 5. Nested Unordered / Ordered / Task lists
+    const firstListItem = parseListItem(line);
+    if (firstListItem) {
+      const parsedItems: ParsedListItem[] = [firstListItem];
+      i++;
       while (i < lines.length) {
-        const item = matchOrderedItem(lines[i]);
-        if (!item) break;
-        listItems.push(item);
+        const nextItem = parseListItem(lines[i]);
+        if (!nextItem) break;
+        parsedItems.push(nextItem);
         i++;
       }
-      elements.push(
-        <ol 
-          key={`ol-${i}`} 
-          className="pl-0 text-base font-serif m-0 space-y-0.5 text-left" 
-          style={{ 
-            lineHeight: 'inherit',
-            ...(inkColor ? { color: inkColor } : {}),
-            ...(fontFamily ? { fontFamily } : {}),
-          }}
-        >
-          {listItems.map((it, idx) => (
-            <li key={idx} className="flex items-baseline gap-1.5 text-left" style={{ lineHeight: 'inherit' }}>
-              <span className="text-base font-serif font-semibold text-[#8c6239] shrink-0 select-none tabular-nums text-left min-w-[1.25rem]">
-                {it.num}.
-              </span>
-              <span className="flex-1 text-base" style={{ lineHeight: 'inherit' }}>
-                {renderInline(it.text)}
-              </span>
-            </li>
-          ))}
-        </ol>
-      );
+      const listBlocks = buildListBlocks(parsedItems);
+      listBlocks.forEach((block, bIdx) => {
+        elements.push(renderListBlock(block, 0, `list-${i}-${bIdx}`));
+      });
       continue;
     }
 
