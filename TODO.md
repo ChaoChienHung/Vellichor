@@ -2,6 +2,12 @@
 
 本清單只放「尚未完成」事項；完成、待驗收的移到 `REVIEW.md`，作者確認後直接移除，避免 backlog 漂移。已完成紀錄封存於 `docs/miscellaneous/changelog-archive.md`。
 
+## Related
+
+- `REVIEW.md`：已完成、待作者驗收。
+- `HANDOFF.md`：上一位 Agent 的停點。
+- `AGENTS.md`：任務生命週期規則。
+
 ## Task rules
 
 - 一個 checkbox 一個任務，寫清楚預期結果與可驗收的條件。

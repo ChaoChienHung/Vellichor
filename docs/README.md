@@ -2,12 +2,22 @@
 
 這裡按功能指出「先讀什麼」與「實作大致在哪裡」。術語、資料夾責任與各份根文件（`AGENTS.md`、`HANDOFF.md`、`TODO.md`、`REVIEW.md` 等）負責什麼，見根目錄 [README.md](../README.md) 的「專案術語」「Repository Map」與「文件分工」。本頁只管 `docs/` 內部的分類與功能導覽，不是逐檔清單。
 
+## Related
+
+- [../README.md](../README.md)：術語、Repository Map 與唯一完整的文件分工表。
+- [../AGENTS.md](../AGENTS.md)：Agent 必要指引與 repo-wide 不可退化契約。
+- `../skills/`：可攜 skills（目前沒有）。
+
 ## 依任務查找（Find by task）
 
 - 修改專案文件前：讀 [rules/documentation-rules.md](rules/documentation-rules.md)，並閱讀受影響文件的上下文。
 - 完成涉及行為、介面、資料、工作流程或文件的變更時：依 [workflows/documentation-sync-workflow.md](workflows/documentation-sync-workflow.md) 檢查需要同步的文件。
 - 新加入或要理解規格：[tech/README.md](tech/README.md) → [specs/architecture-spec.md](specs/architecture-spec.md) → [rules/non-regression-rules.md](rules/non-regression-rules.md)。
 - 要改功能前確認不會退化：[rules/non-regression-rules.md](rules/non-regression-rules.md) → [rules/verification-rules.md](rules/verification-rules.md)。
+- 寫或改寫一篇有論證、有規劃的日記：[guide/diary-writing-guide.md](guide/diary-writing-guide.md)（主旨、骨架、段落地圖與連貫檢查）。
+- 修改功能或子系統前：依下方功能導覽閱讀對應契約與相鄰程式碼；模組邊界見 [rules/ownership-rules.md](rules/ownership-rules.md)。
+- 執行本 repo 的固定流程（本機啟動、build、re-key、文件同步）：讀對應的 `workflows/*-workflow.md`，逐步照做。
+- 交接、任務追蹤、自動化、批次工作與驗收：讀 `agents/`（[guardrails.md](agents/guardrails.md)、[workflows.md](agents/workflows.md)、[evals.md](agents/evals.md)、[provenance.md](agents/provenance.md)：過去踩過的坑）。
 - 要跑起來 / build / 測試：[workflows/local-development-workflow.md](workflows/local-development-workflow.md)。本 repo 目前沒有可攜 skills，操作流程都在 `workflows/`。
 
 ## 功能導覽（Feature navigation）
@@ -22,6 +32,7 @@
 | 前端 SPA（`/app`）、擬物化與動畫、心緒統計 | `frontend/`、`vellichor/static/app/` | [tech/frontend.md](tech/frontend.md)、[specs/architecture-spec.md](specs/architecture-spec.md)、[workflows/local-development-workflow.md](workflows/local-development-workflow.md) |
 | 建置、測試與交付 | `tests/`、`frontend/` | [tech/development.md](tech/development.md)、[rules/verification-rules.md](rules/verification-rules.md) |
 | Agent 工作交接、任務追蹤與自動化規範 | repo root、`docs/agents/` | 根文件分工見 `README.md`「文件分工」；`docs/agents/`（[guardrails.md](agents/guardrails.md)、[provenance.md](agents/provenance.md)、[evals.md](agents/evals.md)、[workflows.md](agents/workflows.md)） |
+| 日記內容寫法（主旨、骨架、段落地圖） | — | [guide/diary-writing-guide.md](guide/diary-writing-guide.md) |
 | 歷史已完成項目 | — | [miscellaneous/changelog-archive.md](miscellaneous/changelog-archive.md) |
 
 ## 文件分類與放置規則（Classification & placement rules）
@@ -33,7 +44,7 @@
 | `specs/` | 系統精確怎麼運作：架構、schema、資料流與行為 | 描述，以它為準 | 架構與資料流、API 規格 |
 | `rules/` | 什麼不能退化、交付前要檢查什麼 | 必須遵守 | 不可退化守則、驗收清單、角色與模組邊界、文件規則 |
 | `workflows/` | 本 repo 的一件事從頭到尾依序怎麼做 | 照步驟執行 | 本機啟動與 build、re-key、文件同步 |
-| `guide/` | 做判斷需要的知識：原則、影響範圍、維護與排查要點 | 照原則判斷 | （尚無） |
+| `guide/` | 做判斷需要的知識：原則、影響範圍、維護與排查要點 | 照原則判斷 | 日記寫作指南 |
 | `templates/` | 本 repo 自己用的填寫範本 | 選用，結果仍須符合契約 | （尚無） |
 | `design/` | 為什麼這樣設計：理念、取捨、決策與演進 | 解釋，不直接約束 | （尚無；選型理由目前寫在 `tech/` 各專題） |
 | `tech/` | 用了什麼技術、目前怎麼實作 | 描述現況 | 資料庫、加密、後端、前端、Session、開發與測試 |

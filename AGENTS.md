@@ -2,6 +2,12 @@
 
 Vellichor（Python 3.12 + FastAPI + SQLite + AES-GCM 後端，Vite + React 19 前端）的根指引與 **repo-wide 不可退化契約**（non‑negotiables）。任何功能新增、重構、UI/UX 調整，都必須以「不讓這些約束退化」為第一優先。術語、Repository Map、日常工作流與唯一完整的文件分工表在 `README.md`；`docs/` 的分類與功能導覽在 `docs/README.md`。
 
+## Related
+
+- [README.md](README.md)：術語、Repository Map、日常工作流與文件分工表。
+- [docs/](docs/README.md)：規格、契約、流程、指南與技術現況；從 `docs/README.md` 的功能導覽進入。
+- `skills/`：可攜任務流程（目前沒有）；新增後依下方「文件與 Skills」的方式檢查。
+
 ## 常用指令（Commands）
 
 先跑最小相關檢查；交付或跨模組變更前跑完整關卡：
@@ -19,7 +25,7 @@ cd frontend && npm run build                  # 重建 vellichor/static/app/
 
 ### Always
 
-- 動手前讀 `README.md`（術語、Repository Map、文件分工）與 `docs/README.md`（功能導覽）；接手工作時讀 `HANDOFF.md` 並核對 `git status --short`。
+- **先從索引進入（無條件）**：任何非瑣碎任務開始前，先做「文件與 Skills」的兩步（`docs/README.md` 路由、`skills/` 觸發條件），並讀 `README.md`（術語、Repository Map、文件分工）。接手工作時讀 `HANDOFF.md` 並核對 `git status --short`。
 - 修改某區前，先讀 `docs/README.md` 路由到的契約（尤其 `docs/rules/ownership-rules.md` 的模組邊界）；業務邏輯收斂在 `core.py`／service 層，不散在 web handler。
 - 編輯文件時讀上下文保持整體一致；完成任何 repo 變更後依 `docs/workflows/documentation-sync-workflow.md` 只更新受影響文件。
 - 小步提交：每次改動都能被 lint/build/test 驗證，並保持回滾容易；交付前檢查 diff、測試與（UI 變更時）桌面與行動版畫面，回報驗證與未驗證項目。
@@ -40,15 +46,12 @@ cd frontend && npm run build                  # 重建 vellichor/static/app/
 
 ## 文件與 Skills（Documentation & Skills）
 
-`docs/` 包含：
+本文件不放「任務 → 文件」的路由：路由集中在一處，才能持續增加而不讓本文件膨脹。沒有 Agent 會自動載入這兩個資料夾，所以任何非瑣碎任務開始前：
 
-- 規格與架構（`specs/`）、必須遵守的契約與守則（`rules/`）
-- 本 repo 的逐步流程（`workflows/`）
-- 技術現況（`tech/`）、封存紀錄（`miscellaneous/`）與可攜 Agent 套組（`agents/`）
+1. **`docs/`**：讀 `docs/README.md`，並打開它為這個任務指向的每份文件。新增路由時改 `docs/README.md`，不改本文件。
+2. **`skills/`**：本 repo 目前沒有。新增後用 `grep -H '^description:' skills/*/SKILL.md` 列出觸發條件；描述中的 `Use when ...` 符合任務時，完整讀該 `SKILL.md` 並照做。
 
-修改前用 `docs/README.md` 找到相關文件與子系統契約。
-
-`skills/`：本 repo 目前沒有可攜 skills。若新增，放在根目錄 `skills/<name>/SKILL.md` 並建立 `skills/README.md`；本 repo 專屬流程一律放 `docs/workflows/`（放置規則見 `docs/README.md`）。
+本 repo 專屬流程放 `docs/workflows/`；可攜、自足的流程放 `skills/`（放置規則見 `docs/README.md`）。
 
 ## Repo-wide 不可退化契約（Repo-wide non-regression invariants）
 

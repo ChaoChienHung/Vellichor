@@ -2,6 +2,12 @@
 
 Offline-first 日記（本機 SQLite + 內容 AES-256 加密）：local-first diary with encrypt-before-save。FastAPI 後端同時服務 Vite + React SPA（`/app`）與 CLI，SQLite 是唯一真相來源。
 
+## Related
+
+- [AGENTS.md](AGENTS.md)：Agent 必要指引與 repo-wide 不可退化契約。
+- [docs/](docs/README.md)：規格、規則、流程、指南與技術現況；從 `docs/README.md` 進入。
+- `skills/`：可攜 skills（目前沒有）。
+
 ## 快速開始（Quick start）
 
 1. 安裝 Python 3（建議 3.12）與 Node.js（只在需要重建前端時）。
@@ -44,7 +50,7 @@ Vellichor/
 │   ├── templates/             # 舊版 Jinja 模板
 │   └── static/app/            # SPA build 產物（由 `npm run build` 產生，入版控）
 ├── frontend/                  # Vite + React SPA source
-├── docs/                      # specs/、rules/、workflows/、tech/、agents/、miscellaneous/
+├── docs/                      # specs/、rules/、workflows/、guide/、tech/、agents/、miscellaneous/
 │   ├── agents/                # 可攜 Agent 套組：guardrails、provenance、Evals、workflows
 │   └── README.md              # docs/ 分類、放置規則與功能導覽
 ├── tests/                     # pytest 測試（`python3 -m pytest -q`）
@@ -161,7 +167,7 @@ python -m vellichor cli init --db vellichor.db --username ludwigchao --pen-name 
   - [AGENTS.md](AGENTS.md)：Agent 必要指引、repo-wide 不可退化契約與文件入口。
   - 子系統契約：[docs/rules/non-regression-rules.md](docs/rules/non-regression-rules.md)、[docs/rules/ownership-rules.md](docs/rules/ownership-rules.md)。
   - `docs/agents/`：工具無關的 Agent 工作流、護欄、Provenance 與 Eval 規範。
-  - `docs/specs/`、`docs/rules/`、`docs/workflows/`、`docs/tech/`、`docs/miscellaneous/`：分別承接精確規格、必須遵守的規則、依序執行的流程、技術現況與封存紀錄；分類與放置規則見 [docs/README.md](docs/README.md)。
+  - `docs/specs/`、`docs/rules/`、`docs/workflows/`、`docs/guide/`、`docs/tech/`、`docs/miscellaneous/`：分別承接精確規格、必須遵守的規則、依序執行的流程、判斷原則（如日記寫作指南）、技術現況與封存紀錄；分類與放置規則見 [docs/README.md](docs/README.md)。
 
 - **工作追蹤**
   - [HANDOFF.md](HANDOFF.md)：最近停點。
