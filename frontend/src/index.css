@@ -29,3 +29,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   box-shadow: 0 0 0 1000px #1f1611 inset;
   transition: background-color 9999s ease-out 0s;
 }
+
+/* Soft year field in the calendar: hide the boxy native number spinner. */
+.no-spinner::-webkit-outer-spin-button,
+.no-spinner::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.no-spinner {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}

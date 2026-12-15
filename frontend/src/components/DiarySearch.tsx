@@ -297,7 +297,7 @@ export default function DiarySearch({
       <span>
         {parts.map((part, i) => 
           part.toLowerCase() === highlight.toLowerCase() 
-            ? <mark key={i} className="bg-[#c4a484]/30 text-[#1a1a1a] px-0.5 rounded font-semibold underline decoration-[#c4a484]">{part}</mark> 
+            ? <mark key={i} className="bg-[#c4a484]/30 text-[#1a1a1a] px-0.5 rounded-lg font-semibold underline decoration-[#c4a484]">{part}</mark> 
             : <span key={i}>{part}</span>
         )}
       </span>
@@ -317,7 +317,7 @@ export default function DiarySearch({
     <div className="w-full h-full text-[#1a1a1a] flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-[#2d2926]/10" style={{ fontFamily: '"Noto Serif TC", serif' }}>
       
       {/* LEFT PAGE: Ledger Index, Filters & Snippets list */}
-      <div className="w-full md:w-1/2 p-4 sm:p-5 flex flex-col justify-between bg-[#fcfaf7] relative rounded-l-md overflow-y-auto max-h-[80vh] md:max-h-[640px]">
+      <div className="w-full md:w-1/2 p-4 sm:p-5 flex flex-col justify-between bg-[#fcfaf7] relative rounded-l-lg overflow-y-auto max-h-[80vh] md:max-h-[640px]">
         {/* Page binding shadow */}
         <div className="absolute right-0 top-0 bottom-0 w-4 bg-gradient-to-r from-transparent to-[#2d2926]/5 pointer-events-none" />
 
@@ -337,7 +337,7 @@ export default function DiarySearch({
                 type="button"
                 onClick={() => setShowAnalytics(true)}
                 title="查看心緒與主題標籤統計"
-                className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-sans font-medium rounded border border-[#2d2926]/15 text-[#2d2926] hover:bg-[#2d2926]/5 transition-all cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-sans font-medium rounded-lg border border-[#2d2926]/15 text-[#2d2926] hover:bg-[#2d2926]/5 transition-all cursor-pointer"
               >
                 <BarChart3 className="w-3.5 h-3.5 text-[#8c6239]" />
                 <span>統計</span>
@@ -347,7 +347,7 @@ export default function DiarySearch({
                   type="button"
                   onClick={onNewEntry}
                   title="撰寫全新隨筆 (New Entry)"
-                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-sans font-medium rounded bg-[#2d2926] text-[#fcfaf7] hover:bg-[#1a1a1a] transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 whitespace-nowrap"
+                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-sans font-medium rounded-lg bg-[#2d2926] text-[#fcfaf7] hover:bg-[#1a1a1a] transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5 text-[#c4a484] shrink-0" />
                   <span className="whitespace-nowrap">撰寫新篇</span>
@@ -358,7 +358,7 @@ export default function DiarySearch({
                   type="button"
                   onClick={() => onOpenImportExport('export')}
                   title="匯入 / 匯出隨筆檔案 (Import & Export)"
-                  className="flex items-center gap-1 px-2 py-1.5 text-[11px] font-sans font-medium rounded border border-[#2d2926]/15 text-[#2d2926] hover:bg-[#2d2926]/5 transition-all cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
+                  className="flex items-center gap-1 px-2 py-1.5 text-[11px] font-sans font-medium rounded-lg border border-[#2d2926]/15 text-[#2d2926] hover:bg-[#2d2926]/5 transition-all cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
                 >
                   <FolderArchive className="w-3.5 h-3.5 text-[#c4a484] shrink-0" />
                   <span className="whitespace-nowrap">匯入/匯出</span>
@@ -370,7 +370,7 @@ export default function DiarySearch({
           {/* Search Inputs Row with Collapsible Date Filter */}
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <div className="relative flex-1 flex items-center bg-[#fcfaf7] border border-[#2d2926]/15 rounded px-2.5 py-1.5 focus-within:border-[#2d2926] shadow-2xs">
+              <div className="relative flex-1 flex items-center bg-[#fcfaf7] border border-[#2d2926]/15 rounded-lg px-2.5 py-1.5 focus-within:border-[#2d2926] shadow-2xs">
                 <Search className="w-3.5 h-3.5 text-[#2d2926]/40 mr-2 shrink-0" />
                 <input
                   type="text"
@@ -394,7 +394,7 @@ export default function DiarySearch({
               <button
                 type="button"
                 onClick={() => setShowDateFilter(prev => !prev)}
-                className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-sans rounded border transition-all cursor-pointer ${
+                className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-sans rounded-lg border transition-all cursor-pointer ${
                   dateQuery || showDateFilter
                     ? 'bg-[#2d2926] text-[#fcfaf7] border-[#1a1a1a] shadow-2xs'
                     : 'bg-[#fcfaf7] hover:bg-[#2d2926]/5 text-[#2d2926] border-[#2d2926]/15'
@@ -408,7 +408,7 @@ export default function DiarySearch({
 
             {/* Expandable Date Picker with VintageCalendar */}
             {(showDateFilter || dateQuery) && (
-              <div className="flex items-center gap-2 p-2 bg-[#ebd7c4]/20 border border-[#2d2926]/10 rounded text-xs font-serif">
+              <div className="flex items-center gap-2 p-2 bg-[#ebd7c4]/20 border border-[#2d2926]/10 rounded-lg text-xs font-serif">
                 <span className="text-[11px] text-[#2d2926]/70 shrink-0 font-sans">限定日期:</span>
                 <VintageCalendar
                   value={dateQuery}
@@ -438,7 +438,7 @@ export default function DiarySearch({
                   <div
                     key={entry.id}
                     onClick={() => handleSelectFromCatalog(entry.id)}
-                    className={`p-3 rounded border text-left cursor-pointer transition-all ${
+                    className={`p-3 rounded-lg border text-left cursor-pointer transition-all ${
                       isSelected
                         ? 'bg-[#ebd7c4]/25 border-[#2d2926]/40 shadow-xs'
                         : 'bg-[#fcfaf7] hover:bg-[#2d2926]/4 border-[#2d2926]/12'
@@ -466,7 +466,7 @@ export default function DiarySearch({
                               setCurrentPage(1);
                             }}
                             title={`篩選標籤 #${t}`}
-                            className="bg-[#ebd7c4]/25 hover:bg-[#ebd7c4]/50 text-[9px] text-[#2d2926] px-1.5 py-0.5 rounded border border-[#2d2926]/15 flex items-center cursor-pointer transition-colors"
+                            className="bg-[#ebd7c4]/25 hover:bg-[#ebd7c4]/50 text-[9px] text-[#2d2926] px-1.5 py-0.5 rounded-md border border-[#2d2926]/15 flex items-center cursor-pointer transition-colors"
                           >
                             <Hash className="w-2 h-2 text-[#8c6239] mr-0.5 shrink-0" />
                             {highlightText(t, searchTerm)}
@@ -500,7 +500,7 @@ export default function DiarySearch({
                 {onNewEntry && (
                   <button
                     onClick={onNewEntry}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2d2926] text-[#fcfaf7] text-xs font-sans rounded hover:bg-[#1a1a1a] transition-colors cursor-pointer shadow-xs"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2d2926] text-[#fcfaf7] text-xs font-sans rounded-lg hover:bg-[#1a1a1a] transition-colors cursor-pointer shadow-xs"
                   >
                     <Plus className="w-3.5 h-3.5 text-[#c4a484]" />
                     <span>撰寫第一篇隨筆</span>
@@ -532,7 +532,7 @@ export default function DiarySearch({
             <button
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1 || totalPages <= 1}
-              className="p-1 rounded border border-[#2d2926]/10 hover:bg-[#2d2926]/5 text-[#2d2926] disabled:opacity-30 cursor-pointer"
+              className="p-1 rounded-lg border border-[#2d2926]/10 hover:bg-[#2d2926]/5 text-[#2d2926] disabled:opacity-30 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -542,7 +542,7 @@ export default function DiarySearch({
             <button
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages || totalPages <= 1}
-              className="p-1 rounded border border-[#2d2926]/10 hover:bg-[#2d2926]/5 text-[#2d2926] disabled:opacity-30 cursor-pointer"
+              className="p-1 rounded-lg border border-[#2d2926]/10 hover:bg-[#2d2926]/5 text-[#2d2926] disabled:opacity-30 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -550,7 +550,7 @@ export default function DiarySearch({
           
           <button
             onClick={onClose}
-            className="px-4 py-1.5 text-xs font-sans tracking-wider uppercase border border-[#2d2926]/15 rounded text-[#2d2926] hover:bg-[#2d2926]/5 cursor-pointer"
+            className="px-4 py-1.5 text-xs font-sans tracking-wider uppercase border border-[#2d2926]/15 rounded-lg text-[#2d2926] hover:bg-[#2d2926]/5 cursor-pointer"
           >
             闔書返回
           </button>
@@ -558,7 +558,7 @@ export default function DiarySearch({
       </div>
 
       {/* RIGHT PAGE: Detailed Journal Reading View (Ciphertext toggle + ink hand signatures) */}
-      <div className={`w-full md:w-1/2 p-4 sm:p-5 sm:pb-8 flex flex-col justify-between bg-[#fcfaf7] relative rounded-r-md overflow-y-auto max-h-[80vh] md:max-h-[640px] transition-all ${navStack.length > 0 ? 'pr-9 sm:pr-11' : ''}`}>
+      <div className={`w-full md:w-1/2 p-4 sm:p-5 sm:pb-8 flex flex-col justify-between bg-[#fcfaf7] relative rounded-r-lg overflow-y-auto max-h-[80vh] md:max-h-[640px] transition-all ${navStack.length > 0 ? 'pr-9 sm:pr-11' : ''}`}>
         {/* Soft folding line shadow accent */}
         <div className="absolute left-0 top-0 bottom-0 w-4 bg-gradient-to-l from-transparent to-[#2d2926]/5 pointer-events-none" />
 
@@ -602,7 +602,7 @@ export default function DiarySearch({
               type="button"
               onClick={() => setNavStack([])}
               title="收回所有右側絲帶書籤"
-              className="mt-0.5 flex items-center justify-center p-1.5 rounded-l-md bg-[#2d2926] text-[#c4a484] hover:bg-[#1a1a1a] hover:text-white border-y border-l border-[#c4a484]/30 shadow-md transition-all cursor-pointer text-[10px] font-sans font-bold"
+              className="mt-0.5 flex items-center justify-center p-1.5 rounded-l-lg bg-[#2d2926] text-[#c4a484] hover:bg-[#1a1a1a] hover:text-white border-y border-l border-[#c4a484]/30 shadow-md transition-all cursor-pointer text-[10px] font-sans font-bold"
             >
               <X className="w-3.5 h-3.5" />
             </motion.button>
@@ -654,7 +654,7 @@ export default function DiarySearch({
                       type="button"
                       onClick={() => copyToClipboard(selectedEntry.id, `已複製完整識別碼 (引用時填前 8 碼或完整 36 碼均可)`)}
                       title={`卷宗識別碼 (UUID)：\n${selectedEntry.id}\n\n前 8 碼短碼為 #${selectedEntry.id.slice(0, 8)}。\n點擊即可複製完整代碼（引用時填 8 碼或完整碼皆通用）。`}
-                      className="font-mono text-[11px] text-[#8c6239] bg-[#8c6239]/10 hover:bg-[#8c6239]/20 px-2 py-0.5 rounded border border-[#8c6239]/20 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                      className="font-mono text-[11px] text-[#8c6239] bg-[#8c6239]/10 hover:bg-[#8c6239]/20 px-2 py-0.5 rounded-md border border-[#8c6239]/20 transition-colors inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Hash className="w-3 h-3 opacity-70" />
                       <span>{selectedEntry.id.slice(0, 8)}</span>
@@ -669,7 +669,7 @@ export default function DiarySearch({
                         type="button"
                         onClick={() => onEdit(selectedEntry)}
                         title="修訂此篇日記隨筆 (Edit Entry)"
-                        className="flex items-center gap-1 px-2.5 py-1 text-xs font-serif rounded border border-[#2d2926]/15 hover:bg-[#2d2926]/5 text-[#2d2926] cursor-pointer transition-colors shadow-2xs"
+                        className="flex items-center gap-1 px-2.5 py-1 text-xs font-serif rounded-lg border border-[#2d2926]/15 hover:bg-[#2d2926]/5 text-[#2d2926] cursor-pointer transition-colors shadow-2xs"
                       >
                         <Edit3 className="w-3.5 h-3.5 text-[#2d2926]" />
                         <span>編輯</span>
@@ -681,7 +681,7 @@ export default function DiarySearch({
                       type="button"
                       onClick={() => toggleRevealCiphertext(selectedEntry.id)}
                       title={revealCiphertexts[selectedEntry.id] ? "隱藏加密塊 (Show Plain)" : "查看 AES-256 原始密文 (Show Ciphertext)"}
-                      className="flex items-center gap-1 px-2.5 py-1 text-xs font-serif rounded border border-[#2d2926]/15 hover:bg-[#2d2926]/5 text-[#2d2926] cursor-pointer transition-colors shadow-2xs"
+                      className="flex items-center gap-1 px-2.5 py-1 text-xs font-serif rounded-lg border border-[#2d2926]/15 hover:bg-[#2d2926]/5 text-[#2d2926] cursor-pointer transition-colors shadow-2xs"
                     >
                       {revealCiphertexts[selectedEntry.id] ? (
                         <>
@@ -702,7 +702,7 @@ export default function DiarySearch({
                         type="button"
                         onClick={() => setShowGadgetMenu(!showGadgetMenu)}
                         title="隨筆工具 (複製引用、複製原文、研調筆墨、匯出檔案)"
-                        className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#ebd7c4]/30 hover:bg-[#ebd7c4]/60 text-[#8c6239] cursor-pointer transition-colors border border-[#8c6239]/25 font-medium text-xs font-serif shadow-2xs"
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#ebd7c4]/30 hover:bg-[#ebd7c4]/60 text-[#8c6239] cursor-pointer transition-colors border border-[#8c6239]/25 font-medium text-xs font-serif shadow-2xs"
                       >
                         <Sparkles className="w-3.5 h-3.5 text-[#8c6239]" />
                         <span>隨筆工具</span>
@@ -778,7 +778,7 @@ export default function DiarySearch({
                       type="button"
                       onClick={() => setEntryToDelete(selectedEntry)}
                       title="撕去並焚毀此篇隨筆"
-                      className="flex items-center gap-1 px-2.5 py-1 text-xs font-serif rounded border border-red-900/20 hover:bg-red-50/20 text-[#a65d5d] cursor-pointer transition-colors shadow-2xs"
+                      className="flex items-center gap-1 px-2.5 py-1 text-xs font-serif rounded-lg border border-red-900/20 hover:bg-red-50/20 text-[#a65d5d] cursor-pointer transition-colors shadow-2xs"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>刪除</span>
@@ -830,7 +830,7 @@ export default function DiarySearch({
                             <>
                               {/* Mood Note Callout (if present) */}
                               {moodNote && (
-                                <div className="p-3 rounded-md bg-[#ebd7c4]/20 border-l-2 border-[#8c6239] shadow-2xs">
+                                <div className="p-3 rounded-lg bg-[#ebd7c4]/20 border-l-2 border-[#8c6239] shadow-2xs">
                                   <div className="text-[11px] font-sans font-bold text-[#8c6239] uppercase tracking-wider mb-1">
                                     【心情札記】
                                   </div>
@@ -921,7 +921,7 @@ export default function DiarySearch({
                         setCurrentPage(1);
                       }}
                       title={`點擊以篩選 #${t} 相關隨筆`}
-                      className="bg-[#ebd7c4]/20 hover:bg-[#ebd7c4]/45 text-xs text-[#5c3e21] px-2 py-0.5 rounded border border-[#8c6239]/20 flex items-center font-serif font-medium cursor-pointer transition-colors"
+                      className="bg-[#ebd7c4]/20 hover:bg-[#ebd7c4]/45 text-xs text-[#5c3e21] px-2 py-0.5 rounded-md border border-[#8c6239]/20 flex items-center font-serif font-medium cursor-pointer transition-colors"
                     >
                       <Hash className="w-3 h-3 text-[#8c6239] mr-0.5" />
                       {t}
@@ -975,7 +975,7 @@ export default function DiarySearch({
                   <p className="text-xs text-[#ebd7c4]/80 font-serif leading-relaxed mt-1.5">
                     您確定要撕去並焚毀隨筆「<span className="text-amber-200 font-bold">{entryToDelete.title}</span>」嗎？
                   </p>
-                  <div className="mt-2.5 p-2.5 rounded bg-black/35 border border-red-950/40 text-[11px] font-sans text-red-200/70 leading-normal">
+                  <div className="mt-2.5 p-2.5 rounded-lg bg-black/35 border border-red-950/40 text-[11px] font-sans text-red-200/70 leading-normal">
                     此動作將自密文資料庫中永久抹除該篇條目與其 AES-256-GCM 密文區塊，無法復原。
                   </div>
                 </div>

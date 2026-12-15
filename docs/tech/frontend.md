@@ -31,6 +31,10 @@
    - 點擊「書本」時產生立體厚度的旋轉與展開效果。
    - 點擊「執筆完成」時觸發筆尖手寫簽署動畫（`PenScribbleAnimation`）。
    - 抽屜與書籤具有符合重力與阻尼（Spring Physics）的滑動反饋。
+3. **柔和輪廓**：
+   - UI 控制項避免銳利方角：按鈕、輸入框與卡片用 `rounded-lg`，小型標籤／行內 chip 用 `rounded-md`，彈出面板與彈窗用 `rounded-2xl` 以上；邊框用低透明度（約 `/10`～`/15`）細線，不用粗框。
+   - 書本、紙張、筆架等實體道具保留其物理輪廓，不套用上述規則。
+   - 不使用原生 `<select>`（系統選單無法對齊風格），改用 `VintageSelect`。
 
 ---
 
@@ -55,7 +59,9 @@ frontend/src/
     ├── MarkdownRenderer.tsx     # 古典手帳風 Markdown 解析與拍立得相框（支援多層巢狀清單、燈箱放大）
     ├── DeskUnlockModal.tsx      # 擬物火漆印章解鎖/註冊彈窗（含帳號重疊保護引導）
     ├── UserAccountModal.tsx     # 執筆人帳號設定、主密碼輪替（Re-key）、安全證章
-    └── PenScribbleAnimation.tsx # 落款簽名時的手寫動效回饋
+    ├── PenScribbleAnimation.tsx # 落款簽名時的手寫動效回饋
+    ├── VintageCalendar.tsx      # 紙質日期選擇器（執筆與日期篩選共用）
+    └── VintageSelect.tsx        # 取代原生 <select> 的紙質下拉選單（listbox 鍵盤操作）
 ```
 
 ### 書本視圖模式 (BookViewMode)

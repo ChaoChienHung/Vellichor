@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
+import VintageSelect from './VintageSelect';
 
 interface VintageCalendarProps {
   value: string;          // ISO date string YYYY-MM-DD
@@ -15,6 +16,8 @@ const MONTH_NAMES_ZH = [
   '一月', '二月', '三月', '四月', '五月', '六月',
   '七月', '八月', '九月', '十月', '十一月', '十二月',
 ];
+
+const MONTH_OPTIONS = MONTH_NAMES_ZH.map((label, value) => ({ value, label }));
 
 const MONTH_NAMES_EN = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -160,8 +163,8 @@ export default function VintageCalendar({ value, onChange, className = '', label
           }
           setIsOpen(!isOpen);
         }}
-        className="flex items-center gap-2 w-full bg-[#fcfaf7] border border-[#2d2926]/15 rounded px-3 py-1.5 
-                   hover:border-[#c4a484] focus:border-[#2d2926] transition-colors cursor-pointer group"
+        className="flex items-center gap-2 w-full bg-[#fcfaf7] border border-[#2d2926]/12 rounded-xl px-3.5 py-2 
+                   hover:border-[#c4a484] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c4a484]/25 transition-colors cursor-pointer group"
       >
         <Calendar className="w-4 h-4 text-[#c4a484] group-hover:text-[#2d2926] transition-colors shrink-0" />
         <span className="text-sm font-serif text-[#1a1a1a] tracking-wide">{displayDate}</span>
@@ -178,7 +181,7 @@ export default function VintageCalendar({ value, onChange, className = '', label
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.97 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="absolute left-0 top-full mt-2 w-[296px] bg-[#fcfaf7] border border-[#2d2926]/20 rounded-lg shadow-xl overflow-hidden"
+            className="absolute left-0 top-full mt-2 w-full min-w-[260px] max-w-[296px] bg-[#fcfaf7] border border-[#2d2926]/10 rounded-3xl shadow-xl"
             style={{
               backgroundImage: `
                 radial-gradient(ellipse at 20% 20%, rgba(196, 164, 132, 0.08) 0%, transparent 60%),
@@ -188,7 +191,7 @@ export default function VintageCalendar({ value, onChange, className = '', label
             }}
           >
             {/* Decorative top border */}
-            <div className="h-[2px] bg-gradient-to-r from-transparent via-[#c4a484]/60 to-transparent" />
+            <div className="mx-8 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#c4a484]/50 to-transparent" />
 
             {/* Header: month/year navigation */}
             <div className="flex items-center justify-between px-4 pt-3 pb-2">
@@ -214,22 +217,19 @@ export default function VintageCalendar({ value, onChange, className = '', label
                   onKeyDown={e => {
                     if (e.key === 'Enter') e.currentTarget.blur();
                   }}
-                  className="w-[68px] bg-transparent border-b border-[#c4a484]/60 text-center text-sm font-serif font-bold text-[#1a1a1a] focus:outline-none focus:border-[#2d2926]"
+                  className="no-spinner w-[64px] rounded-full bg-transparent px-2 py-0.5 hover:bg-[#ebd7c4]/35 focus:bg-[#ebd7c4]/35 transition-colors text-center text-sm font-serif font-bold text-[#1a1a1a] focus:outline-none"
                 />
-                <label className="sr-only" htmlFor={`${id}-month`}>月份</label>
-                <select
-                  id={`${id}-month`}
+                <VintageSelect
+                  ariaLabel="月份"
+                  align="center"
                   value={viewMonth}
-                  onChange={e => {
+                  options={MONTH_OPTIONS}
+                  onChange={month => {
                     setDirection(0);
-                    setViewMonth(Number(e.target.value));
+                    setViewMonth(month);
                   }}
-                  className="bg-transparent border-b border-[#c4a484]/60 text-sm font-serif font-bold text-[#1a1a1a] focus:outline-none focus:border-[#2d2926] cursor-pointer"
-                >
-                  {MONTH_NAMES_ZH.map((month, index) => (
-                    <option key={month} value={index}>{month}</option>
-                  ))}
-                </select>
+                  triggerClassName="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-serif font-bold text-[#1a1a1a] transition-colors hover:bg-[#ebd7c4]/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c4a484]/30 cursor-pointer"
+                />
               </div>
 
               <button
@@ -263,7 +263,7 @@ export default function VintageCalendar({ value, onChange, className = '', label
             </div>
 
             {/* Date grid */}
-            <div className="grid grid-cols-7 px-3 pb-2 gap-y-0.5">
+            <div className="grid grid-cols-7 px-3 pb-2 gap-y-0.5 overflow-hidden">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={`${viewYear}-${viewMonth}`}
@@ -298,13 +298,13 @@ export default function VintageCalendar({ value, onChange, className = '', label
                         }}
                         className={`
                           relative w-full aspect-square flex items-center justify-center
-                          text-xs font-serif rounded-md transition-all duration-150 cursor-pointer
+                          text-xs font-serif rounded-full transition-all duration-150 cursor-pointer
                           ${!cell.inMonth
                             ? 'text-[#2d2926]/20'
                             : isSelected
                               ? 'bg-[#2d2926] text-[#fcfaf7] font-bold shadow-sm'
                               : isToday
-                                ? 'bg-[#c4a484]/15 text-[#2d2926] font-semibold ring-1 ring-[#c4a484]/40'
+                                ? 'bg-[#c4a484]/15 text-[#2d2926] font-semibold ring-1 ring-[#c4a484]/30'
                                 : isWeekend
                                   ? 'text-[#a65d5d]/80 hover:bg-[#ebd7c4]/30'
                                   : 'text-[#2d2926]/80 hover:bg-[#ebd7c4]/25'
@@ -344,7 +344,7 @@ export default function VintageCalendar({ value, onChange, className = '', label
             </div>
 
             {/* Decorative bottom border */}
-            <div className="h-[2px] bg-gradient-to-r from-transparent via-[#c4a484]/40 to-transparent" />
+            <div className="mx-8 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#c4a484]/35 to-transparent" />
           </motion.div>
         )}
       </AnimatePresence>

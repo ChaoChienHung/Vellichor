@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BarChart3 } from 'lucide-react';
 import { AnalyticsEntry, getAnalyticsEntries } from '../utils/api';
 import { getMoodDisplay } from '../utils/entryParser';
+import VintageSelect from './VintageSelect';
 
 type Grain = 'week' | 'month' | 'year';
 
@@ -88,7 +89,7 @@ export default function DiaryAnalytics({ onBack }: { onBack: () => void }) {
   return (
     <section className="w-full h-full max-h-[80vh] md:max-h-[640px] overflow-y-auto bg-[#fcfaf7] px-5 sm:px-8 py-6 text-[#2d2926] font-serif">
       <div className="flex items-center gap-3 border-b border-[#2d2926]/15 pb-4">
-        <button type="button" onClick={onBack} aria-label="返回隨筆編目" className="p-2 rounded border border-[#2d2926]/20 hover:bg-[#ebd7c4]/40 cursor-pointer"><ArrowLeft className="w-4 h-4" /></button>
+        <button type="button" onClick={onBack} aria-label="返回隨筆編目" className="p-2 rounded-lg border border-[#2d2926]/20 hover:bg-[#ebd7c4]/40 cursor-pointer"><ArrowLeft className="w-4 h-4" /></button>
         <BarChart3 className="w-5 h-5 text-[#8c6239]" />
         <div>
           <h2 className="text-xl font-bold">心緒與主題軌跡</h2>
@@ -100,7 +101,7 @@ export default function DiaryAnalytics({ onBack }: { onBack: () => void }) {
         <div className="space-y-7 pt-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm"><span className="text-2xl font-bold text-[#8c6239]">{stats.datedCount}</span> 篇有日期的隨筆</p>
-            <div className="flex rounded border border-[#2d2926]/20 overflow-hidden" role="group" aria-label="統計時間維度">
+            <div className="flex rounded-lg border border-[#2d2926]/20 overflow-hidden" role="group" aria-label="統計時間維度">
               {GRAINS.map(option => <button key={option.value} type="button" onClick={() => setGrain(option.value)} aria-pressed={grain === option.value} className={`px-4 py-1.5 text-xs font-sans cursor-pointer ${grain === option.value ? 'bg-[#2d2926] text-[#fcfaf7]' : 'hover:bg-[#ebd7c4]/40'}`}>{option.label}</button>)}
             </div>
           </div>
@@ -111,7 +112,7 @@ export default function DiaryAnalytics({ onBack }: { onBack: () => void }) {
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-sans mb-3">
               {chartMoods.map(([mood], index) => <span key={mood} className="flex items-center gap-1"><i className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COLORS[index] }} />{getMoodDisplay(mood)}</span>)}
             </div>
-            <div className="overflow-x-auto border border-[#2d2926]/10 rounded bg-[#fffdf9]">
+            <div className="overflow-x-auto border border-[#2d2926]/10 rounded-lg bg-[#fffdf9]">
               <svg width={chartWidth} height={chartHeight + 28} viewBox={`0 0 ${chartWidth} ${chartHeight + 28}`} role="img" aria-label="各期心緒篇數折線圖">
                 {[0, 1, 2, 3].map(i => <line key={i} x1="30" x2={chartWidth - 10} y1={chartHeight - 24 - i * 130 / 3} y2={chartHeight - 24 - i * 130 / 3} stroke="#2d2926" opacity="0.1" />)}
                 {chartMoods.map(([mood], colorIndex) => <g key={mood}>
@@ -129,14 +130,18 @@ export default function DiaryAnalytics({ onBack }: { onBack: () => void }) {
                 <h3 className="text-base font-bold">標籤時序</h3>
                 <p className="text-xs text-[#2d2926]/55 font-sans">各期使用此標籤的隨筆篇數</p>
               </div>
-              <label className="flex items-center gap-4 text-xs font-sans">
+              <div className="flex items-center gap-3 text-xs font-sans">
                 <span className="whitespace-nowrap">主題標籤</span>
-                <select value={activeTag} onChange={event => setSelectedTag(event.target.value)} className="bg-[#fffdf9] border border-[#2d2926]/20 rounded px-2 py-1">
-                  {stats.tags.map(([tag]) => <option key={tag} value={tag}>#{tag}</option>)}
-                </select>
-              </label>
+                <VintageSelect<string>
+                  ariaLabel="主題標籤"
+                  align="right"
+                  value={activeTag}
+                  options={stats.tags.map(([tag]) => ({ value: tag, label: `#${tag}` }))}
+                  onChange={setSelectedTag}
+                />
+              </div>
             </div>
-            <div className="overflow-x-auto border border-[#2d2926]/10 rounded bg-[#fffdf9] p-3">
+            <div className="overflow-x-auto border border-[#2d2926]/10 rounded-lg bg-[#fffdf9] p-3">
               <div className="flex items-end gap-3" style={{ minWidth: Math.max(570, stats.periods.length * 62), height: 140 }}>
                 {stats.periods.map(([key, period]) => {
                   const count = period.tags.get(activeTag) || 0;

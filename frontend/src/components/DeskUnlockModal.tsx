@@ -78,7 +78,7 @@ export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }
           <div>
             <h2 className="text-xl font-semibold font-serif text-[#e6d3bf] tracking-tight flex items-center gap-2">
               <span>Vellichor</span>
-              <span className="text-xs font-sans font-normal text-[#c4a484]/60 px-1.5 py-0.5 rounded border border-[#c4a484]/20">
+              <span className="text-xs font-sans font-normal text-[#c4a484]/60 px-1.5 py-0.5 rounded-md border border-[#c4a484]/20">
                 AES-256
               </span>
             </h2>
@@ -89,11 +89,11 @@ export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }
         </div>
 
         {/* Tab switch between Login & Signup */}
-        <div className="flex rounded-lg bg-black/25 p-1 mb-5 border border-[#c4a484]/12">
+        <div className="flex rounded-xl bg-black/25 p-1 mb-5 border border-[#c4a484]/12">
           <button
             type="button"
             onClick={() => { setMode('login'); setError(null); }}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-sans font-medium rounded-md transition-all cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-sans font-medium rounded-lg transition-all cursor-pointer ${
               mode === 'login'
                 ? 'bg-[#3a2a20] text-[#ede2d4] shadow-xs border border-[#c4a484]/25 font-semibold'
                 : 'text-[#ebd7c4]/50 hover:text-[#ede2d4]'
@@ -105,7 +105,7 @@ export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }
           <button
             type="button"
             onClick={() => { setMode('signup'); setError(null); }}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-sans font-medium rounded-md transition-all cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-sans font-medium rounded-lg transition-all cursor-pointer ${
               mode === 'signup'
                 ? 'bg-[#3a2a20] text-[#ede2d4] shadow-xs border border-[#c4a484]/25 font-semibold'
                 : 'text-[#ebd7c4]/50 hover:text-[#ede2d4]'

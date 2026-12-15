@@ -77,12 +77,12 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
             }}
             className="inline-block my-3 group cursor-pointer text-center align-middle"
           >
-            <span className="block p-2 sm:p-2.5 bg-[#fdfcf9] border border-[#2d2926]/20 rounded-md shadow-md transition-all duration-300 group-hover:shadow-lg group-hover:-translate-y-0.5 max-w-full">
-              <span className="relative block overflow-hidden rounded">
+            <span className="block p-2 sm:p-2.5 bg-[#fdfcf9] border border-[#2d2926]/20 rounded-lg shadow-md transition-all duration-300 group-hover:shadow-lg group-hover:-translate-y-0.5 max-w-full">
+              <span className="relative block overflow-hidden rounded-lg">
                 <img
                   src={src}
                   alt={alt}
-                  className="max-h-72 sm:max-h-80 w-auto object-contain mx-auto rounded"
+                  className="max-h-72 sm:max-h-80 w-auto object-contain mx-auto rounded-lg"
                   loading="lazy"
                 />
                 <span className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors flex items-center justify-center">
@@ -128,7 +128,7 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
                 }
               }}
               title={`翻閱關聯隨筆 (代碼: ${targetId.slice(0, 8)})`}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 my-0.5 rounded bg-[#ebd7c4]/40 hover:bg-[#ebd7c4]/80 text-[#8c6239] hover:text-[#5a3e23] font-serif text-[15px] font-medium transition-colors border border-[#8c6239]/20 shadow-2xs cursor-pointer align-baseline"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 my-0.5 rounded-md bg-[#ebd7c4]/40 hover:bg-[#ebd7c4]/80 text-[#8c6239] hover:text-[#5a3e23] font-serif text-[15px] font-medium transition-colors border border-[#8c6239]/20 shadow-2xs cursor-pointer align-baseline"
             >
               <BookOpen className="w-3 h-3 opacity-75 inline" />
               <span className="underline decoration-[#c4a484] underline-offset-2">{label}</span>
@@ -178,7 +178,7 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
               }
             }}
             title={`點擊翻閱關聯隨筆 (ID: ${targetId.slice(0, 8)})`}
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 my-0.5 rounded bg-[#ebd7c4]/40 hover:bg-[#ebd7c4]/80 text-[#8c6239] hover:text-[#5a3e23] font-serif text-[15px] font-medium transition-colors border border-[#8c6239]/20 shadow-2xs cursor-pointer align-baseline"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 my-0.5 rounded-md bg-[#ebd7c4]/40 hover:bg-[#ebd7c4]/80 text-[#8c6239] hover:text-[#5a3e23] font-serif text-[15px] font-medium transition-colors border border-[#8c6239]/20 shadow-2xs cursor-pointer align-baseline"
           >
             <BookOpen className="w-3 h-3 opacity-75 inline" />
             <span className="underline decoration-[#c4a484] underline-offset-2">{displayLabel}</span>
@@ -214,7 +214,7 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
         nodes.push(
           <code
             key={`code-${match.index}`}
-            className="px-1.5 py-0.5 mx-0.5 rounded bg-[#ebd7c4]/30 border border-[#2d2926]/15 text-xs font-mono text-[#4a2e18]"
+            className="px-1.5 py-0.5 mx-0.5 rounded-md bg-[#ebd7c4]/30 border border-[#2d2926]/15 text-xs font-mono text-[#4a2e18]"
           >
             {codeText}
           </code>
@@ -259,7 +259,7 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
         nodes.push(
           <mark
             key={`mark-${match.index}`}
-            className="bg-[#ebd7c4]/50 text-[#1a1a1a] px-1 py-0.5 rounded border-b border-[#c4a484] font-medium"
+            className="bg-[#ebd7c4]/50 text-[#1a1a1a] px-1 py-0.5 rounded-md border-b border-[#c4a484] font-medium"
           >
             {renderInline(inner)}
           </mark>
@@ -295,7 +295,7 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
       }
       i++; // skip closing ```
       elements.push(
-        <div key={`codeblock-${i}`} className="my-3 rounded-md bg-[#241a14] border border-[#3e2b20] p-3 text-xs font-mono text-[#ebd7c4] overflow-x-auto shadow-inner leading-relaxed">
+        <div key={`codeblock-${i}`} className="my-3 rounded-lg bg-[#241a14] border border-[#3e2b20] p-3 text-xs font-mono text-[#ebd7c4] overflow-x-auto shadow-inner leading-relaxed">
           <pre className="whitespace-pre">{codeLines.join('\n')}</pre>
         </div>
       );
@@ -522,7 +522,7 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
               <img
                 src={activeImage.src}
                 alt={activeImage.alt}
-                className="max-h-[75vh] w-auto object-contain rounded shadow"
+                className="max-h-[75vh] w-auto object-contain rounded-lg shadow"
               />
               {activeImage.alt && (
                 <div className="mt-2.5 text-xs text-[#2d2926]/80 font-serif italic text-center max-w-md">

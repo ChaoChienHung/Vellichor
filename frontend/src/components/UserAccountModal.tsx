@@ -68,7 +68,7 @@ export default function UserAccountModal({
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
-        className="relative w-full max-w-2xl bg-[#faf5ec] border-2 border-amber-900/30 rounded-xl shadow-2xl p-6 text-[#3e2723] overflow-hidden"
+        className="relative w-full max-w-2xl bg-[#faf5ec] border border-amber-900/15 rounded-2xl shadow-2xl p-6 text-[#3e2723] overflow-hidden"
       >
         {/* Parchment background effect */}
         <div className="absolute inset-0 bg-[radial-gradient(#fbf8f0_1px,transparent_1px)] [background-size:16px_16px] opacity-30 pointer-events-none" />
@@ -101,7 +101,7 @@ export default function UserAccountModal({
               
               <div className="space-y-1">
                 <label className="text-xs font-bold text-amber-800">登入帳戶 (Username - Read Only)</label>
-                <div className="w-full bg-[#fcf8f2]/60 border border-amber-900/10 rounded px-2.5 py-1.5 text-xs text-amber-900/70 font-mono">
+                <div className="w-full bg-[#fcf8f2]/60 border border-amber-900/10 rounded-lg px-2.5 py-1.5 text-xs text-amber-900/70 font-mono">
                   {currentUser.username}
                 </div>
               </div>
@@ -112,13 +112,13 @@ export default function UserAccountModal({
                   type="text"
                   value={penName || ''}
                   onChange={(e) => setPenName(e.target.value)}
-                  className="w-full bg-[#fdfaf5] border border-amber-900/20 rounded px-2.5 py-1.5 text-xs text-[#451a03] font-serif focus:outline-none focus:border-amber-700"
+                  className="w-full bg-[#fdfaf5] border border-amber-900/20 rounded-lg px-2.5 py-1.5 text-xs text-[#451a03] font-serif focus:outline-none focus:border-amber-700"
                   required
                 />
               </div>
 
               {/* Live cursive preview */}
-              <div className="bg-[#fcf8f2] p-2 border border-amber-950/5 rounded text-center">
+              <div className="bg-[#fcf8f2] p-2 border border-amber-950/5 rounded-lg text-center">
                 <div className="text-[9px] font-mono text-amber-800/40 uppercase">簽章預覽 (Signature Preview)</div>
                 <div 
                   className="font-serif text-3xl text-amber-900 min-h-11 flex items-center justify-center py-1 px-2 leading-normal" 
@@ -131,7 +131,7 @@ export default function UserAccountModal({
               <div className="flex items-center justify-between">
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-amber-900 text-amber-50 text-xs font-serif uppercase tracking-wider rounded border border-amber-950 hover:bg-amber-950 cursor-pointer flex items-center gap-1"
+                  className="px-4 py-1.5 bg-amber-900 text-amber-50 text-xs font-serif uppercase tracking-wider rounded-lg border border-amber-950 hover:bg-amber-950 cursor-pointer flex items-center gap-1"
                 >
                   {isSaved ? <CheckCircle className="w-3.5 h-3.5 text-green-400" /> : <RefreshCcw className="w-3.5 h-3.5" />}
                   <span>更新手簽印記</span>
@@ -159,7 +159,7 @@ export default function UserAccountModal({
                   placeholder="舊主密碼"
                   value={oldPassword}
                   onChange={(e) => setOldPassword(e.target.value)}
-                  className="w-full bg-[#fdfaf5] border border-amber-900/25 rounded px-2 py-1 text-xs text-[#451a03] focus:outline-none placeholder-amber-900/30"
+                  className="w-full bg-[#fdfaf5] border border-amber-900/25 rounded-lg px-2 py-1 text-xs text-[#451a03] focus:outline-none placeholder-amber-900/30"
                   required
                 />
               </div>
@@ -170,7 +170,7 @@ export default function UserAccountModal({
                   placeholder="新主密碼"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full bg-[#fdfaf5] border border-amber-900/25 rounded px-2 py-1 text-xs text-[#451a03] focus:outline-none placeholder-amber-900/30"
+                  className="w-full bg-[#fdfaf5] border border-amber-900/25 rounded-lg px-2 py-1 text-xs text-[#451a03] focus:outline-none placeholder-amber-900/30"
                   required
                 />
               </div>
@@ -178,14 +178,14 @@ export default function UserAccountModal({
               <button
                 type="submit"
                 disabled={isRekeying}
-                className="w-full px-3 py-1.5 bg-amber-950 text-amber-50 text-xs font-serif uppercase tracking-widest rounded hover:bg-black cursor-pointer flex items-center justify-center gap-1 disabled:opacity-60"
+                className="w-full px-3 py-1.5 bg-amber-950 text-amber-50 text-xs font-serif uppercase tracking-widest rounded-lg hover:bg-black cursor-pointer flex items-center justify-center gap-1 disabled:opacity-60"
               >
                 <Lock className="w-3.5 h-3.5" />
                 <span>{isRekeying ? "重加密中..." : "執行重加密與金鑰重構"}</span>
               </button>
 
               {passwordFeedback && (
-                <div className="text-[10px] font-mono text-amber-950 leading-relaxed text-center bg-[#fdfaf5]/70 p-1.5 rounded border border-amber-900/10">
+                <div className="text-[10px] font-mono text-amber-950 leading-relaxed text-center bg-[#fdfaf5]/70 p-1.5 rounded-lg border border-amber-900/10">
                   {passwordFeedback}
                 </div>
               )}
@@ -203,7 +203,7 @@ export default function UserAccountModal({
                 Vellichor 密文庫的所有讀寫紀錄（本機 AES-256-GCM 主流程）：
               </p>
               
-              <div className="bg-black/90 p-2.5 rounded-md font-mono text-[9px] text-emerald-500 space-y-1 overflow-y-auto h-[220px] shadow-inner select-text">
+              <div className="bg-black/90 p-2.5 rounded-lg font-mono text-[9px] text-emerald-500 space-y-1 overflow-y-auto h-[220px] shadow-inner select-text">
                 {securityLogs.length > 0 ? (
                   securityLogs.map((log, idx) => (
                     <div key={idx} className="break-all border-b border-white/5 pb-1 last:border-0">
@@ -235,7 +235,7 @@ export default function UserAccountModal({
               <button
                 type="button"
                 onClick={onLogout}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#3d1a1a] hover:bg-[#522222] text-[#f28b82] text-xs font-serif uppercase tracking-wider rounded border border-red-900/30 cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#3d1a1a] hover:bg-[#522222] text-[#f28b82] text-xs font-serif uppercase tracking-wider rounded-lg border border-red-900/30 cursor-pointer"
                 title="登出帳號並結束工作階段"
               >
                 <LogOut className="w-3.5 h-3.5" />
@@ -244,7 +244,7 @@ export default function UserAccountModal({
             )}
             <button
               onClick={onClose}
-              className="px-5 py-1.5 bg-amber-900 text-amber-50 text-xs font-serif uppercase tracking-widest rounded hover:bg-amber-950 cursor-pointer"
+              className="px-5 py-1.5 bg-amber-900 text-amber-50 text-xs font-serif uppercase tracking-widest rounded-lg hover:bg-amber-950 cursor-pointer"
             >
               關閉證書
             </button>

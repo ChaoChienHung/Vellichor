@@ -277,13 +277,13 @@ export default function SkeuomorphicDesk() {
         
         {/* Editorial style logo title */}
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-md bg-[#2d2926] text-[#fcfaf7] flex items-center justify-center shadow-md border border-[#2d2926]/20">
+          <div className="w-9 h-9 rounded-lg bg-[#2d2926] text-[#fcfaf7] flex items-center justify-center shadow-md border border-[#2d2926]/20">
             <span className="font-serif font-bold text-lg">V</span>
           </div>
           <div>
             <span className="text-base font-serif font-bold tracking-tight text-[#2d2926] flex items-center gap-1.5">
               <span>Vellichor</span>
-              <span className="bg-[#2d2926]/5 text-[#2d2926] text-[10px] font-sans font-medium px-1.5 py-0.5 rounded border border-[#2d2926]/15">
+              <span className="bg-[#2d2926]/5 text-[#2d2926] text-[10px] font-sans font-medium px-1.5 py-0.5 rounded-md border border-[#2d2926]/15">
                 ● AES-256 Offline
               </span>
             </span>
@@ -296,7 +296,7 @@ export default function SkeuomorphicDesk() {
           {/* Desk Utilities controls */}
           <div className="flex items-center gap-3">
             {/* Time counter */}
-            <div className="hidden md:flex items-center gap-1 bg-[#fcfaf7]/70 px-2.5 py-1 rounded border border-[#2d2926]/10 font-sans text-[10.5px] text-[#2d2926]/80">
+            <div className="hidden md:flex items-center gap-1 bg-[#fcfaf7]/70 px-2.5 py-1 rounded-lg border border-[#2d2926]/10 font-sans text-[10.5px] text-[#2d2926]/80">
               <Clock className="w-3.5 h-3.5 text-[#c4a484]" />
               <span>當前時刻: {currentTime || '載入中'}</span>
             </div>
@@ -304,7 +304,7 @@ export default function SkeuomorphicDesk() {
             {/* Import / Export action button */}
             <button
               onClick={() => handleOpenImportExport('export')}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#fcfaf7] hover:bg-[#f4efe6] hover:scale-[1.02] active:scale-95 text-[#2d2926] rounded border border-[#2d2926]/20 font-serif text-xs uppercase tracking-wider transition-all shadow-xs cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#fcfaf7] hover:bg-[#f4efe6] hover:scale-[1.02] active:scale-95 text-[#2d2926] rounded-lg border border-[#2d2926]/20 font-serif text-xs uppercase tracking-wider transition-all shadow-xs cursor-pointer"
               title="隨筆備份與匯出匯入 (Export & Import)"
             >
               <FolderArchive className="w-3.5 h-3.5 text-[#8b5e3c]" />
@@ -314,7 +314,7 @@ export default function SkeuomorphicDesk() {
             {/* Credentials lock seal icon */}
             <button
               onClick={() => setShowAccountModal(true)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#2d2926] hover:bg-[#1a1a1a] hover:scale-[1.02] active:scale-95 text-[#fcfaf7] rounded border border-[#2d2926]/30 font-serif text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#2d2926] hover:bg-[#1a1a1a] hover:scale-[1.02] active:scale-95 text-[#fcfaf7] rounded-lg border border-[#2d2926]/30 font-serif text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
             >
               <User className="w-3.5 h-3.5 text-[#c4a484]" />
               <span>執筆人證</span>
@@ -421,7 +421,7 @@ export default function SkeuomorphicDesk() {
                     </div>
                   </div>
 
-                  <div className="absolute -top-6 bg-[#2d2926] text-[#fcfaf7] rounded px-1.5 py-0.5 text-[9px] uppercase tracking-wider font-sans font-bold select-none border border-[#c4a484]/40 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="absolute -top-6 bg-[#2d2926] text-[#fcfaf7] rounded-md px-1.5 py-0.5 text-[9px] uppercase tracking-wider font-sans font-bold select-none border border-[#c4a484]/40 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
                     書籤 (Ledger)
                   </div>
                 </button>

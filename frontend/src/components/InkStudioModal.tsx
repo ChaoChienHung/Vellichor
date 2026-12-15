@@ -72,7 +72,7 @@ export default function InkStudioModal({
             <div>
               <h2 className="text-base font-bold tracking-wide flex items-center gap-2">
                 <span>晶瑩墨水瓶 • 筆墨字跡工坊</span>
-                <span className="text-[10px] font-sans bg-[#c4a484]/20 text-[#ebd7c4] px-1.5 py-0.5 rounded border border-[#c4a484]/30">
+                <span className="text-[10px] font-sans bg-[#c4a484]/20 text-[#ebd7c4] px-1.5 py-0.5 rounded-md border border-[#c4a484]/30">
                   Calligraphy Studio
                 </span>
               </h2>
@@ -115,7 +115,7 @@ export default function InkStudioModal({
                     2026-10-03 • 試墨隨筆
                   </span>
                   <span 
-                    className="text-[11px] font-sans px-2 py-0.5 rounded border border-[#2d2926]/15 bg-white/60 font-semibold"
+                    className="text-[11px] font-sans px-2 py-0.5 rounded-md border border-[#2d2926]/15 bg-white/60 font-semibold"
                     style={{ color: settings.color }}
                   >
                     墨色: {settings.colorName} • {settings.fontName}
@@ -199,7 +199,7 @@ export default function InkStudioModal({
                 type="color"
                 value={customColor}
                 onChange={(e) => handleCustomColorChange(e.target.value)}
-                className="w-7 h-7 rounded cursor-pointer border border-[#2d2926]/20 p-0.5 bg-white"
+                className="w-7 h-7 rounded-lg cursor-pointer border border-[#2d2926]/20 p-0.5 bg-white"
                 title="調配自訂墨水顏色"
               />
               <span className="text-xs font-mono text-[#8c6239] font-medium">{customColor}</span>
@@ -283,7 +283,7 @@ export default function InkStudioModal({
           <button
             type="button"
             onClick={handleReset}
-            className="flex items-center gap-1 px-3 py-1.5 text-xs font-sans text-[#2d2926]/70 hover:text-[#2d2926] hover:bg-[#2d2926]/5 rounded transition-colors cursor-pointer"
+            className="flex items-center gap-1 px-3 py-1.5 text-xs font-sans text-[#2d2926]/70 hover:text-[#2d2926] hover:bg-[#2d2926]/5 rounded-lg transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>恢復預設墨色</span>
@@ -293,14 +293,14 @@ export default function InkStudioModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 text-xs font-sans rounded border border-[#2d2926]/20 text-[#2d2926] hover:bg-white/50 transition-colors cursor-pointer"
+              className="px-3 py-1.5 text-xs font-sans rounded-lg border border-[#2d2926]/20 text-[#2d2926] hover:bg-white/50 transition-colors cursor-pointer"
             >
               取消
             </button>
             <button
               type="button"
               onClick={handleApply}
-              className="flex items-center gap-1.5 px-4 py-1.5 bg-[#2d2926] hover:bg-[#1a1a1a] text-[#fcfaf7] text-xs font-serif rounded shadow-md transition-all cursor-pointer font-bold"
+              className="flex items-center gap-1.5 px-4 py-1.5 bg-[#2d2926] hover:bg-[#1a1a1a] text-[#fcfaf7] text-xs font-serif rounded-lg shadow-md transition-all cursor-pointer font-bold"
             >
               <Check className="w-3.5 h-3.5 text-[#c4a484]" />
               <span>套用筆墨字跡</span>

@@ -152,7 +152,7 @@ export default function ImportExportModal({
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
-        className="relative w-full max-w-2xl bg-[#faf5ec] border-2 border-amber-900/30 rounded-xl shadow-2xl p-6 text-[#3e2723] overflow-hidden"
+        className="relative w-full max-w-2xl bg-[#faf5ec] border border-amber-900/15 rounded-2xl shadow-2xl p-6 text-[#3e2723] overflow-hidden"
       >
         {/* Subtle background texture */}
         <div className="absolute inset-0 bg-[radial-gradient(#fbf8f0_1px,transparent_1px)] [background-size:16px_16px] opacity-30 pointer-events-none" />
@@ -172,7 +172,7 @@ export default function ImportExportModal({
             <div>
               <h2 className="text-xl font-bold text-amber-950 flex items-center gap-2">
                 <span>隨筆編目匯出與匯入</span>
-                <span className="text-[10px] font-mono uppercase bg-amber-900/10 text-amber-900 px-1.5 py-0.5 rounded border border-amber-900/15">
+                <span className="text-[10px] font-mono uppercase bg-amber-900/10 text-amber-900 px-1.5 py-0.5 rounded-md border border-amber-900/15">
                   SCHEMA V1.0
                 </span>
               </h2>
@@ -184,7 +184,7 @@ export default function ImportExportModal({
 
           <button
             onClick={onClose}
-            className="p-1 rounded-md text-amber-900/60 hover:text-amber-950 hover:bg-amber-900/10 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-amber-900/60 hover:text-amber-950 hover:bg-amber-900/10 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -251,7 +251,7 @@ export default function ImportExportModal({
                           <Lock className="w-3.5 h-3.5 text-emerald-700" />
                           <span>安全加密導出 (Encrypted)</span>
                         </div>
-                        <span className="text-[9px] font-sans font-semibold bg-emerald-800/15 text-emerald-800 border border-emerald-800/25 px-1 rounded">
+                        <span className="text-[9px] font-sans font-semibold bg-emerald-800/15 text-emerald-800 border border-emerald-800/25 px-1 rounded-md">
                           ★ 守則推薦
                         </span>
                       </div>
@@ -274,7 +274,7 @@ export default function ImportExportModal({
                           <Unlock className="w-3.5 h-3.5 text-amber-700" />
                           <span>純文字明文 (Plaintext)</span>
                         </div>
-                        <span className="text-[9px] font-sans font-semibold bg-amber-800/10 text-amber-800 border border-amber-800/20 px-1 rounded">
+                        <span className="text-[9px] font-sans font-semibold bg-amber-800/10 text-amber-800 border border-amber-800/20 px-1 rounded-md">
                           相容外用
                         </span>
                       </div>
@@ -302,7 +302,7 @@ export default function ImportExportModal({
                     >
                       <div className="font-bold text-sm text-amber-950 flex items-center justify-between">
                         <span>全部隨筆檔案</span>
-                        <span className="text-[10px] font-mono bg-amber-900/10 px-1.5 py-0.5 rounded">
+                        <span className="text-[10px] font-mono bg-amber-900/10 px-1.5 py-0.5 rounded-md">
                           {entries.length} 篇
                         </span>
                       </div>
@@ -535,7 +535,7 @@ export default function ImportExportModal({
                     placeholder="若此備份檔設定了專屬密碼，請在此輸入解密…"
                     value={importPassword}
                     onChange={(e) => setImportPassword(e.target.value)}
-                    className="w-full px-3 py-1.5 text-xs bg-[#fcfaf7] border border-amber-900/20 rounded font-sans focus:outline-none focus:border-amber-900/60 text-amber-950"
+                    className="w-full px-3 py-1.5 text-xs bg-[#fcfaf7] border border-amber-900/20 rounded-lg font-sans focus:outline-none focus:border-amber-900/60 text-amber-950"
                   />
                 </div>
 
@@ -586,7 +586,7 @@ export default function ImportExportModal({
           <span>AES-GCM-256 Storage Engine • Portable Ledger</span>
           <button
             onClick={onClose}
-            className="px-3 py-1 rounded hover:bg-amber-900/10 text-amber-950 transition-colors cursor-pointer"
+            className="px-3 py-1 rounded-lg hover:bg-amber-900/10 text-amber-950 transition-colors cursor-pointer"
           >
             關閉視窗
           </button>
