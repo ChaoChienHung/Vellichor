@@ -17,7 +17,7 @@ Offline-first 日記（本機 SQLite + 內容 AES-256 加密）：local-first di
    python3 -m venv .venv
    source .venv/bin/activate
    pip install -r requirements.txt
-   python -m vellichor web --db vellichor.db --port 8000
+   python -m vellichor web --port 8000
    ```
 
 3. 打開 `http://127.0.0.1:8000/`（導向 `/app`）。

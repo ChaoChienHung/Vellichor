@@ -14,7 +14,7 @@
 - 完成涉及行為、介面、資料、工作流程或文件的變更時：依 [workflows/documentation-sync-workflow.md](workflows/documentation-sync-workflow.md) 檢查需要同步的文件。
 - 新加入或要理解規格：[tech/README.md](tech/README.md) → [specs/architecture-spec.md](specs/architecture-spec.md) → [rules/non-regression-rules.md](rules/non-regression-rules.md)。
 - 要改功能前確認不會退化：[rules/non-regression-rules.md](rules/non-regression-rules.md) → [rules/verification-rules.md](rules/verification-rules.md)。
-- 寫或改寫一篇有論證、有規劃的日記：[guide/diary-writing-guide.md](guide/diary-writing-guide.md)（主旨、骨架、段落地圖與連貫檢查）。
+- 寫或改寫一篇有論證、有規劃的日記：[guide/diary-writing-guide.md](guide/diary-writing-guide.md)（主旨、骨架、段落地圖、連貫檢查與潤飾邊界）。
 - 修改功能或子系統前：依下方功能導覽閱讀對應契約與相鄰程式碼；模組邊界見 [rules/ownership-rules.md](rules/ownership-rules.md)。
 - 執行本 repo 的固定流程（本機啟動、build、re-key、文件同步）：讀對應的 `workflows/*-workflow.md`，逐步照做。
 - 交接、任務追蹤、自動化、批次工作與驗收：讀 `agents/`（[guardrails.md](agents/guardrails.md)、[workflows.md](agents/workflows.md)、[evals.md](agents/evals.md)、[provenance.md](agents/provenance.md)：過去踩過的坑）。
