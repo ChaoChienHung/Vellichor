@@ -255,7 +255,7 @@ export default function VellichorBook({
               <div className="absolute left-1/2 -translate-x-1/2 inset-y-0 w-[2px] bg-[#1a1a1a]/25 pointer-events-none z-10 hidden md:block" />
 
               {/* Fixed page size: every entry opens on the same spread; long content scrolls inside the page. */}
-              <div className="w-full h-[76vh] md:h-[min(600px,74vh)] xl:h-[min(620px,76vh)] bg-[#fcfaf7] rounded-md overflow-y-auto md:overflow-hidden relative shadow-inner">
+              <div className="w-full h-[76vh] md:h-[min(640px,82vh)] xl:h-[min(660px,82vh)] bg-[#fcfaf7] rounded-md overflow-y-auto md:overflow-hidden relative shadow-inner">
                 {viewMode === 'open-write' ? (
                   <DiaryWriter
                     currentUser={currentUser}
