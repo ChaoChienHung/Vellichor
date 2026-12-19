@@ -1,3 +1,5 @@
+import { translate } from '../i18n';
+import type { MessageKey } from '../i18n/messages';
 export interface ParsedEntryContent {
   moodNote: string;
   body: string;
@@ -79,13 +81,19 @@ export const PRESET_MOOD_ICONS: string[] = [
   '🌌', '✨', '💭', '🕊️', '🐾', '💡', '🪐', '🔥', '⚡', '🍀', '❤️', '🎐',
 ];
 
-export function getMoodDisplay(mood?: string): string {
-  if (!mood) return '沈思 🌌';
-  const found = DEFAULT_MOODS.find((m) => m.id === mood);
-  if (found) return found.label;
-  return mood;
+/** Name of a mood in the current UI language; custom moods are user content and stay as typed. */
+export function moodName(mood: MoodOption): string {
+  if (mood.isCustom || !DEFAULT_MOODS.some((m) => m.id === mood.id)) return mood.name;
+  return translate(`mood.${mood.id}` as MessageKey);
 }
 
-export const DEFAULT_TAGS: string[] = [
-  '日常', '思絮', '閱讀', '靈感', '歲月', '旅行', '生活', '回憶'
-];
+export function getMoodDisplay(mood?: string): string {
+  const found = DEFAULT_MOODS.find((m) => m.id === (mood || 'reflective'));
+  if (found) return `${moodName(found)} ${found.icon}`;
+  return mood as string;
+}
+
+/** Suggested tags in the current UI language (chosen tags become diary content). */
+export function defaultTags(): string[] {
+  return translate('tags.defaults').split(',');
+}

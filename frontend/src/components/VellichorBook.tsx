@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, KeyRound, Bookmark, Compass } from 'lucide-react';
 import { DiaryEntry, UserProfile, BookViewMode, InkSettings } from '../types';
 import DiaryWriter from './DiaryWriter';
 import DiarySearch from './DiarySearch';
+import { useI18n } from '../i18n';
 
 interface VellichorBookProps {
   viewMode: BookViewMode;
@@ -18,6 +18,7 @@ interface VellichorBookProps {
   onSelectActiveEntry?: (id: string | null) => void;
   inkSettings?: InkSettings;
   onOpenInkStudio?: () => void;
+  searchFocusToken?: number;
 }
 
 export default function VellichorBook({
@@ -32,8 +33,10 @@ export default function VellichorBook({
   activeEntryId,
   onSelectActiveEntry,
   inkSettings,
-  onOpenInkStudio
+  onOpenInkStudio,
+  searchFocusToken
 }: VellichorBookProps) {
+  const { t } = useI18n();
   const isClosed = viewMode === 'closed';
   const [editingEntry, setEditingEntry] = useState<DiaryEntry | null>(null);
 
@@ -158,7 +161,7 @@ export default function VellichorBook({
               <div className="absolute inset-x-0 top-14 flex flex-col items-center justify-center text-center px-6 pointer-events-none select-none">
                 {/* Vintage Subtitle Header */}
                 <div className="text-xs font-serif uppercase tracking-[0.35em] text-[#c4a484]/80 mb-2">
-                  Encrypted Chronicles
+                  {t('book.coverSubtitle')}
                 </div>
 
                 {/* Title: Vellichor (Gilded foil relief, locked size) */}
@@ -181,12 +184,12 @@ export default function VellichorBook({
                 {/* Pen name: Ludwig */}
                 <div className="flex flex-col items-center">
                   <span className="text-[10px] font-sans text-[#c4a484]/70 uppercase tracking-[0.25em] mb-1">
-                    執筆墨客
+                    {t('book.coverPenName')}
                   </span>
                   <p 
                     className="text-2xl font-serif italic text-[#ebd7c4] tracking-[0.08em] font-semibold drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]"
                   >
-                    {currentUser.penName || 'Pen Name'}
+                    {currentUser.penName || t('book.penNameFallback')}
                   </p>
                 </div>
               </div>
@@ -217,7 +220,7 @@ export default function VellichorBook({
               
               {/* Quick helper tip */}
               <div className="absolute -bottom-8 inset-x-0 text-center font-serif text-[11px] text-[#2d2926]/75 tracking-widest uppercase animate-pulse">
-                點擊書封以翻開隨筆 (Click cover to open)
+                {t('book.openHint')}
               </div>
             </div>
           </motion.div>
@@ -251,7 +254,8 @@ export default function VellichorBook({
               {/* Splitting crease line */}
               <div className="absolute left-1/2 -translate-x-1/2 inset-y-0 w-[2px] bg-[#1a1a1a]/25 pointer-events-none z-10 hidden md:block" />
 
-              <div className="w-full min-h-[460px] md:min-h-[540px] xl:min-h-[570px] max-h-[76vh] bg-[#fcfaf7] rounded-md overflow-hidden relative shadow-inner">
+              {/* Fixed page size: every entry opens on the same spread; long content scrolls inside the page. */}
+              <div className="w-full h-[76vh] md:h-[min(600px,74vh)] xl:h-[min(620px,76vh)] bg-[#fcfaf7] rounded-md overflow-y-auto md:overflow-hidden relative shadow-inner">
                 {viewMode === 'open-write' ? (
                   <DiaryWriter
                     currentUser={currentUser}
@@ -289,6 +293,7 @@ export default function VellichorBook({
                     onOpenImportExport={onOpenImportExport}
                     inkSettings={inkSettings}
                     onOpenInkStudio={onOpenInkStudio}
+                    searchFocusToken={searchFocusToken}
                   />
                 )}
               </div>

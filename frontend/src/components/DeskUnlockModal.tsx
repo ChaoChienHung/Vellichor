@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { KeyRound, Shield, Sparkles, UserPlus, LogIn, Lock, Feather } from 'lucide-react';
 import { apiLogin, apiSignup } from '../utils/api';
+import { useI18n } from '../i18n';
 
 interface DeskUnlockModalProps {
   isOpen: boolean;
@@ -10,6 +11,8 @@ interface DeskUnlockModalProps {
 }
 
 export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }: DeskUnlockModalProps) {
+  const { t } = useI18n();
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [username, setUsername] = useState(suggestedUsername || 'Ludwig');
   const [password, setPassword] = useState('');
@@ -28,9 +31,10 @@ export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setErrorCode(null);
     const cleanUser = username.trim();
     if (!cleanUser || !password) {
-      setError('請填寫帳號與主密碼');
+      setError(t('auth.missing_fields'));
       return;
     }
 
@@ -43,12 +47,8 @@ export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }
       }
       onSuccess();
     } catch (err: any) {
-      const msg = err?.message || '';
-      if (msg.includes('401') || msg.includes('不正確') || msg.includes('Invalid')) {
-        setError('帳號或主密碼不正確，請重新確認');
-      } else {
-        setError(msg || '解鎖失敗，請確認伺服器狀態');
-      }
+      setErrorCode(err?.code || null);
+      setError(err?.code ? err.message : t('auth.unlockFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -83,7 +83,7 @@ export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }
               </span>
             </h2>
             <p className="text-xs text-[#ebd7c4]/60 font-sans mt-0.5">
-              {mode === 'login' ? '輸入主密碼以解鎖您的隨筆書桌' : '註冊全新執筆者身分證'}
+              {mode === 'login' ? t('auth.loginSubtitle') : t('auth.signupSubtitle')}
             </p>
           </div>
         </div>
@@ -100,7 +100,7 @@ export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }
             }`}
           >
             <LogIn className="w-3.5 h-3.5" />
-            <span>解鎖隨筆 (Login)</span>
+            <span>{t('auth.loginTab')}</span>
           </button>
           <button
             type="button"
@@ -112,7 +112,7 @@ export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }
             }`}
           >
             <UserPlus className="w-3.5 h-3.5" />
-            <span>初次註冊 (Sign up)</span>
+            <span>{t('auth.signupTab')}</span>
           </button>
         </div>
 
@@ -120,13 +120,13 @@ export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <label className="text-xs font-sans text-[#ebd7c4]/65 flex items-center gap-1">
-              <span>帳號名稱 (Username)</span>
+              <span>{t('auth.username')}</span>
             </label>
             <input
               type="text"
               value={username}
               onChange={(e) => { setUsername(e.target.value); setError(null); }}
-              placeholder="例如：Ludwig"
+              placeholder={t('auth.usernamePlaceholder')}
               autoFocus={!username}
               className="w-full leather-input bg-[#1f1611] border border-[#c4a484]/20 rounded-lg px-3.5 py-2.5 text-sm text-[#ede2d4] placeholder-[#ebd7c4]/25 transition-colors focus:outline-none focus:border-[#c4a484]/55 focus:ring-2 focus:ring-[#c4a484]/10 font-serif"
               disabled={isLoading}
@@ -137,13 +137,13 @@ export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }
           {mode === 'signup' && (
             <div className="space-y-1.5">
               <label className="text-xs font-sans text-[#ebd7c4]/65 flex items-center gap-1">
-                <span>筆名墨客 (Pen Name，手簽印記)</span>
+                <span>{t('auth.penName')}</span>
               </label>
               <input
                 type="text"
                 value={penName}
                 onChange={(e) => setPenName(e.target.value)}
-                placeholder="例如：Ludwig"
+                placeholder={t('auth.usernamePlaceholder')}
                 className="w-full leather-input bg-[#1f1611] border border-[#c4a484]/20 rounded-lg px-3.5 py-2.5 text-sm text-[#ede2d4] placeholder-[#ebd7c4]/25 transition-colors focus:outline-none focus:border-[#c4a484]/55 focus:ring-2 focus:ring-[#c4a484]/10 font-serif"
                 disabled={isLoading}
               />
@@ -153,13 +153,13 @@ export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }
           <div className="space-y-1.5">
             <label className="text-xs font-sans text-[#ebd7c4]/65 flex items-center gap-1">
               <KeyRound className="w-3.5 h-3.5 text-[#c4a484]/80" />
-              <span>主密鑰密碼 (Master Password)</span>
+              <span>{t('auth.password')}</span>
             </label>
             <input
               type="password"
               value={password}
               onChange={(e) => { setPassword(e.target.value); setError(null); }}
-              placeholder="輸入主密碼進行密鑰衍生..."
+              placeholder={t('auth.passwordPlaceholder')}
               autoFocus={Boolean(username)}
               className="w-full leather-input bg-[#1f1611] border border-[#c4a484]/20 rounded-lg px-3.5 py-2.5 text-sm text-[#ede2d4] placeholder-[#ebd7c4]/25 transition-colors focus:outline-none focus:border-[#c4a484]/55 focus:ring-2 focus:ring-[#c4a484]/10 font-sans"
               disabled={isLoading}
@@ -170,17 +170,18 @@ export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }
           {error && (
             <div className="text-xs text-[#e0a090] bg-[#3a1f1a]/50 border border-[#8a4a3a]/30 px-3 py-2.5 rounded-lg font-sans space-y-1.5">
               <div>{error}</div>
-              {mode === 'signup' && (error.includes('已存在') || error.includes('已被註冊') || error.includes('已有帳號')) && (
+              {mode === 'signup' && errorCode === 'username_taken' && (
                 <button
                   type="button"
                   onClick={() => {
                     setMode('login');
                     setError(null);
+                    setErrorCode(null);
                   }}
                   className="mt-1 text-xs text-[#ebd7c4] hover:text-white underline font-medium flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <LogIn className="w-3 h-3" />
-                  <span>帳號已受保護，點此切換為解鎖登入</span>
+                  <span>{t('auth.switchToLogin')}</span>
                 </button>
               )}
             </div>
@@ -195,12 +196,12 @@ export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }
               {isLoading ? (
                 <>
                   <div className="w-3.5 h-3.5 border-2 border-[#f6ece1]/80 border-t-transparent rounded-full animate-spin" />
-                  <span>正在衍生密鑰並解密...</span>
+                  <span>{t('auth.unlocking')}</span>
                 </>
               ) : (
                 <>
                   <Sparkles className="w-3.5 h-3.5 text-[#e8c9a0]/80" />
-                  <span>{mode === 'login' ? '解鎖書桌並展開隨筆 (Unlock)' : '完成註冊並開啟書桌 (Register)'}</span>
+                  <span>{mode === 'login' ? t('auth.unlock') : t('auth.register')}</span>
                 </>
               )}
             </button>
@@ -208,7 +209,7 @@ export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }
         </form>
 
         <div className="mt-4 pt-3 border-t border-[#c4a484]/10 text-center text-[10.5px] font-sans text-[#ebd7c4]/40">
-          零知識加密：主密碼僅於本機派生 AES-256 金鑰，伺服器不保存密碼明文。
+          {t('auth.footer')}
         </div>
       </motion.div>
     </div>

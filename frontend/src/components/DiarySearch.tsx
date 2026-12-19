@@ -1,11 +1,43 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, Calendar, ShieldCheck, Eye, EyeOff, Hash, Trash2, Library, ChevronLeft, ChevronRight, Download, FolderArchive, Edit3, Flame, Plus, X, PenTool, Link2, Copy, Check, ChevronDown, Sparkles, Bookmark, Droplets, BarChart3 } from 'lucide-react';
+import { Search, Calendar, ShieldCheck, Eye, EyeOff, Hash, Trash2, Library, ChevronLeft, ChevronRight, ChevronUp, Download, FolderArchive, Edit3, Flame, Plus, X, PenTool, Link2, Copy, Check, ChevronDown, Sparkles, Bookmark, Droplets, BarChart3 } from 'lucide-react';
 import { DiaryEntry, UserProfile, InkSettings } from '../types';
 import { parseEntryContent, getMoodDisplay } from '../utils/entryParser';
 import MarkdownRenderer from './MarkdownRenderer';
 import VintageCalendar from './VintageCalendar';
 import DiaryAnalytics from './DiaryAnalytics';
+import { useI18n } from '../i18n';
+
+// Last Ctrl/Cmd+F request already handled; module-level so a remount does not refocus.
+let lastHandledSearchToken = 0;
+
+const SEARCH_HIGHLIGHT = 'vellichor-search';
+const SEARCH_HIGHLIGHT_CURRENT = 'vellichor-search-current';
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Text ranges inside `root` that contain `query` (case-insensitive). */
+function findTextRanges(root: HTMLElement, query: string): Range[] {
+  const ranges: Range[] = [];
+  const needle = query.toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  while (node) {
+    const text = (node.textContent || '').toLowerCase();
+    let from = text.indexOf(needle);
+    while (from !== -1) {
+      const range = document.createRange();
+      range.setStart(node, from);
+      range.setEnd(node, from + needle.length);
+      ranges.push(range);
+      from = text.indexOf(needle, from + needle.length);
+    }
+    node = walker.nextNode();
+  }
+  return ranges;
+}
+
+const highlightRegistry = (): any => (typeof CSS !== 'undefined' && (CSS as any).highlights) || null;
 
 export interface NavHistoryBookmark {
   id: string;
@@ -34,6 +66,7 @@ interface DiarySearchProps {
   onOpenImportExport?: (tab?: 'export' | 'import', entry?: DiaryEntry | null) => void;
   inkSettings?: InkSettings;
   onOpenInkStudio?: () => void;
+  searchFocusToken?: number;
 }
 
 export default function DiarySearch({
@@ -47,10 +80,14 @@ export default function DiarySearch({
   onNewEntry,
   onOpenImportExport,
   inkSettings,
-  onOpenInkStudio
+  onOpenInkStudio,
+  searchFocusToken = 0
 }: DiarySearchProps) {
+  const { t, lang } = useI18n();
   const [searchTerm, setSearchTerm] = useState('');
-  const [dateQuery, setDateQuery] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const hasDateRange = Boolean(dateFrom || dateTo);
   const [showDateFilter, setShowDateFilter] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
   
@@ -97,7 +134,7 @@ export default function DiarySearch({
     lines.push(body);
     lines.push('');
 
-    copyToClipboard(lines.join('\n'), '已複製隨筆 Markdown 原文（含 Frontmatter 元數據）');
+    copyToClipboard(lines.join('\n'), t('ledger.copiedMarkdown'));
   };
 
   // Show plaintext content vs ciphertext blocks
@@ -105,7 +142,27 @@ export default function DiarySearch({
 
   // Pagination for search results (Left page items list string)
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 4;
+  // Cards have a fixed height; on wide screens the page has a fixed height too,
+  // so fit as many whole cards as the list area holds (min 1). Narrow screens keep 4.
+  const CARD_HEIGHT = 96;
+  const CARD_GAP = 8;
+  const listAreaRef = useRef<HTMLDivElement>(null);
+  const [itemsPerPage, setItemsPerPage] = useState(4);
+  useEffect(() => {
+    const el = listAreaRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const wide = window.matchMedia('(min-width: 768px)');
+    const measure = () => {
+      if (!wide.matches) { setItemsPerPage(4); return; }
+      const fit = Math.floor((el.clientHeight + CARD_GAP) / (CARD_HEIGHT + CARD_GAP));
+      setItemsPerPage(Math.max(1, fit));
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    wide.addEventListener('change', measure);
+    measure();
+    return () => { observer.disconnect(); wide.removeEventListener('change', measure); };
+  });
 
   // 1. Sort entries from newest to oldest by date
   const sortedEntries = React.useMemo(() => {
@@ -122,16 +179,20 @@ export default function DiarySearch({
     return sortedEntries.filter((entry) => {
       const decryptedContent = entry.content || '';
       
-      const matchesSearch = 
-        entry.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        decryptedContent.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        entry.tags.some(t => t.toLowerCase().includes(searchTerm.toLowerCase()));
-        
-      const matchesDate = !dateQuery || entry.date === dateQuery;
-      
+      const needle = searchTerm.toLowerCase();
+      const matchesSearch =
+        entry.title.toLowerCase().includes(needle) ||
+        decryptedContent.toLowerCase().includes(needle) ||
+        entry.tags.some(tag => tag.toLowerCase().includes(needle));
+
+      // Inclusive date range; either end may be open, and a reversed range is swapped.
+      const [lo, hi] = dateFrom && dateTo && dateFrom > dateTo ? [dateTo, dateFrom] : [dateFrom, dateTo];
+      const day = entry.date || '';
+      const matchesDate = (!lo || day >= lo) && (!hi || day <= hi);
+
       return matchesSearch && matchesDate;
     });
-  }, [sortedEntries, searchTerm, dateQuery]);
+  }, [sortedEntries, searchTerm, dateFrom, dateTo]);
 
   // Ribbon navigation history stack
   const [navStack, setNavStack] = useState<NavHistoryBookmark[]>([]);
@@ -173,10 +234,29 @@ export default function DiarySearch({
         setCurrentPage(pageForEntry);
       }
     }
-  }, [selectedEntryId, filteredEntries]);
+  }, [selectedEntryId, filteredEntries, itemsPerPage]);
 
   // Calculate pages
   const totalPages = Math.ceil(filteredEntries.length / itemsPerPage);
+
+  // Keep the page valid when the list shrinks (filters, resize).
+  useEffect(() => {
+    if (totalPages > 0 && currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
+
+  // Editable page number: typed value is committed on Enter / blur and clamped.
+  const [pageInput, setPageInput] = useState(String(currentPage));
+  useEffect(() => setPageInput(String(currentPage)), [currentPage]);
+  const commitPageInput = () => {
+    const n = parseInt(pageInput, 10);
+    if (Number.isNaN(n)) {
+      setPageInput(String(currentPage));
+      return;
+    }
+    const target = Math.min(Math.max(1, n), Math.max(1, totalPages));
+    setCurrentPage(target);
+    setPageInput(String(target));
+  };
   const paginatedEntries = filteredEntries.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
@@ -202,7 +282,7 @@ export default function DiarySearch({
     setSelectedEntryId(targetItem.id);
     onSelectEntryId?.(targetItem.id);
 
-    setCopyToast(`已抽回書籤，翻回篇章：「${targetItem.title}」`);
+    setCopyToast(t('ledger.bookmarkBack', { title: targetItem.title }));
     setTimeout(() => setCopyToast(null), 2500);
   };
 
@@ -215,7 +295,7 @@ export default function DiarySearch({
       (e.title || '').toLowerCase() === cleanId
     );
     if (!found) {
-      setCopyToast(`未找到編號或標題為「${targetId.slice(0, 8)}」的隨筆`);
+      setCopyToast(t('ledger.linkNotFound', { id: targetId.slice(0, 8) }));
       setTimeout(() => setCopyToast(null), 2500);
       return;
     }
@@ -248,7 +328,7 @@ export default function DiarySearch({
         if (currentEntry) {
           stack.push({
             id: currentEntry.id,
-            title: currentEntry.title || '無標題隨筆',
+            title: currentEntry.title || t('common.untitled'),
             date: currentEntry.date || '',
             parentId: stack.length > 0 ? stack[stack.length - 1].id : null,
           });
@@ -264,7 +344,7 @@ export default function DiarySearch({
     setSelectedEntryId(found.id);
     onSelectEntryId?.(found.id);
 
-    setCopyToast(`已隨書籤翻至關聯隨筆：「${found.title}」`);
+    setCopyToast(t('ledger.linkOpened', { title: found.title }));
     setTimeout(() => setCopyToast(null), 2500);
   };
 
@@ -292,7 +372,7 @@ export default function DiarySearch({
 
   const highlightText = (text: string, highlight: string) => {
     if (!highlight) return <span>{text}</span>;
-    const parts = text.split(new RegExp(`(${highlight})`, 'gi'));
+    const parts = text.split(new RegExp(`(${escapeRegExp(highlight)})`, 'gi'));
     return (
       <span>
         {parts.map((part, i) => 
@@ -311,125 +391,224 @@ export default function DiarySearch({
     }));
   };
 
+  // ---- Ctrl/Cmd+F: focus the search box, highlight matches in the open entry ----
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const readingPageRef = useRef<HTMLDivElement>(null);
+  const readingContentRef = useRef<HTMLDivElement>(null);
+  const matchRangesRef = useRef<Range[]>([]);
+  const [matchCount, setMatchCount] = useState(0);
+  const [matchIndex, setMatchIndex] = useState(0);
+
+  useEffect(() => {
+    if (!searchFocusToken || searchFocusToken === lastHandledSearchToken) return;
+    lastHandledSearchToken = searchFocusToken;
+    setShowAnalytics(false);
+    requestAnimationFrame(() => {
+      searchInputRef.current?.focus();
+      searchInputRef.current?.select();
+    });
+  }, [searchFocusToken]);
+
+  const isCipherShown = selectedEntry ? Boolean(revealCiphertexts[selectedEntry.id]) : false;
+
+  useEffect(() => {
+    const registry = highlightRegistry();
+    // Wait for the entry's enter animation to mount the text before scanning it.
+    const timer = window.setTimeout(() => {
+      const root = readingContentRef.current;
+      const ranges = root && searchTerm.trim() && !isCipherShown ? findTextRanges(root, searchTerm.trim()) : [];
+      matchRangesRef.current = ranges;
+      setMatchCount(ranges.length);
+      setMatchIndex(0);
+      if (registry) {
+        registry.delete(SEARCH_HIGHLIGHT);
+        registry.delete(SEARCH_HIGHLIGHT_CURRENT);
+        if (ranges.length) registry.set(SEARCH_HIGHLIGHT, new (window as any).Highlight(...ranges));
+      }
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm, selectedEntry?.id, selectedEntry?.content, isCipherShown, showAnalytics]);
+
+  useEffect(() => () => {
+    highlightRegistry()?.delete(SEARCH_HIGHLIGHT);
+    highlightRegistry()?.delete(SEARCH_HIGHLIGHT_CURRENT);
+  }, []);
+
+  // Mark and scroll to the current match inside the reading page.
+  useEffect(() => {
+    const range = matchRangesRef.current[matchIndex];
+    const registry = highlightRegistry();
+    registry?.delete(SEARCH_HIGHLIGHT_CURRENT);
+    if (!range) return;
+    if (registry) registry.set(SEARCH_HIGHLIGHT_CURRENT, new (window as any).Highlight(range));
+    const page = readingPageRef.current;
+    if (page && page.scrollHeight > page.clientHeight) {
+      const rect = range.getBoundingClientRect();
+      const box = page.getBoundingClientRect();
+      // Scroll only when the match is outside the visible part of the page.
+      if (rect.top < box.top + 8 || rect.bottom > box.bottom - 8) {
+        page.scrollTo({ top: page.scrollTop + rect.top - box.top - page.clientHeight / 3, behavior: 'smooth' });
+      }
+    }
+  }, [matchIndex, matchCount]);
+
+  const stepMatch = (dir: 1 | -1) => {
+    if (!matchCount) return;
+    setMatchIndex(i => (i + dir + matchCount) % matchCount);
+  };
+
   if (showAnalytics) return <DiaryAnalytics onBack={() => setShowAnalytics(false)} />;
 
   return (
-    <div className="w-full h-full text-[#1a1a1a] flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-[#2d2926]/10" style={{ fontFamily: '"Noto Serif TC", serif' }}>
+    <div className="w-full md:h-full text-[#1a1a1a] flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-[#2d2926]/10" style={{ fontFamily: '"Noto Serif TC", serif' }}>
       
       {/* LEFT PAGE: Ledger Index, Filters & Snippets list */}
-      <div className="w-full md:w-1/2 p-4 sm:p-5 flex flex-col justify-between bg-[#fcfaf7] relative rounded-l-lg overflow-y-auto max-h-[80vh] md:max-h-[640px]">
+      <div className="w-full md:w-1/2 shrink-0 md:shrink p-4 sm:p-5 flex flex-col gap-3 bg-[#fcfaf7] relative rounded-l-lg overflow-y-auto md:h-full">
         {/* Page binding shadow */}
         <div className="absolute right-0 top-0 bottom-0 w-4 bg-gradient-to-r from-transparent to-[#2d2926]/5 pointer-events-none" />
 
-        <div className="space-y-4">
-          <div className="flex items-center justify-between border-b border-[#2d2926]/10 pb-2.5 gap-2">
-            <div className="min-w-0 flex-1">
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#1a1a1a] flex items-center gap-1.5 truncate">
+        <div className="space-y-3 shrink-0">
+          <div className="flex flex-wrap items-center justify-between border-b border-[#2d2926]/10 pb-2.5 gap-2">
+            <div className="shrink-0">
+              <h2 className="text-lg font-bold tracking-tight text-[#1a1a1a] flex items-center gap-1.5 min-w-0">
                 <Library className="w-4 h-4 sm:w-5 sm:h-5 text-[#c4a484] shrink-0" />
-                <span className="whitespace-nowrap">隨筆歷史編目</span>
+                <span className="truncate">{t('ledger.title')}</span>
               </h2>
-              <p className="text-[11px] text-[#2d2926]/60 font-sans mt-0.5 uppercase tracking-wider font-medium truncate">
-                Vellichor Logs ({filteredEntries.length} 篇)
+              <p className="text-[11px] text-[#2d2926]/60 font-sans mt-0.5 tracking-wide font-medium truncate">
+                {t('common.entriesCount', { count: filteredEntries.length })}
               </p>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+            <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap ml-auto">
               <button
                 type="button"
                 onClick={() => setShowAnalytics(true)}
-                title="查看心緒與主題標籤統計"
+                title={t('ledger.statsTitle')}
                 className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-sans font-medium rounded-lg border border-[#2d2926]/15 text-[#2d2926] hover:bg-[#2d2926]/5 transition-all cursor-pointer"
               >
                 <BarChart3 className="w-3.5 h-3.5 text-[#8c6239]" />
-                <span>統計</span>
+                <span>{t('ledger.stats')}</span>
               </button>
               {onNewEntry && (
                 <button
                   type="button"
                   onClick={onNewEntry}
-                  title="撰寫全新隨筆 (New Entry)"
+                  title={t('ledger.newEntryTitle')}
                   className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-sans font-medium rounded-lg bg-[#2d2926] text-[#fcfaf7] hover:bg-[#1a1a1a] transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5 text-[#c4a484] shrink-0" />
-                  <span className="whitespace-nowrap">撰寫新篇</span>
+                  <span className="whitespace-nowrap">{t('ledger.newEntry')}</span>
                 </button>
               )}
               {onOpenImportExport && (
                 <button
                   type="button"
                   onClick={() => onOpenImportExport('export')}
-                  title="匯入 / 匯出隨筆檔案 (Import & Export)"
+                  title={t('desk.importExportTitle')}
+                  aria-label={t('desk.importExportTitle')}
                   className="flex items-center gap-1 px-2 py-1.5 text-[11px] font-sans font-medium rounded-lg border border-[#2d2926]/15 text-[#2d2926] hover:bg-[#2d2926]/5 transition-all cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
                 >
                   <FolderArchive className="w-3.5 h-3.5 text-[#c4a484] shrink-0" />
-                  <span className="whitespace-nowrap">匯入/匯出</span>
                 </button>
               )}
             </div>
           </div>
 
-          {/* Search Inputs Row with Collapsible Date Filter */}
+          {/* Search row (Ctrl/Cmd+F focuses it) + collapsible date range */}
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <div className="relative flex-1 flex items-center bg-[#fcfaf7] border border-[#2d2926]/15 rounded-lg px-2.5 py-1.5 focus-within:border-[#2d2926] shadow-2xs">
+              <div className="relative flex-1 min-w-0 flex items-center bg-[#fcfaf7] border border-[#2d2926]/15 rounded-lg px-2.5 py-1.5 focus-within:border-[#2d2926] shadow-2xs">
                 <Search className="w-3.5 h-3.5 text-[#2d2926]/40 mr-2 shrink-0" />
                 <input
+                  ref={searchInputRef}
                   type="text"
-                  placeholder="搜尋隨筆標題、內容或標籤..."
+                  placeholder={t('ledger.searchPlaceholder')}
+                  aria-label={t('ledger.searchLabel')}
                   value={searchTerm}
                   onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                  className="bg-transparent border-none text-xs w-full text-[#1a1a1a] p-0 focus:ring-0 focus:outline-none placeholder-[#2d2926]/35 font-serif"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); stepMatch(e.shiftKey ? -1 : 1); }
+                    if (e.key === 'Escape') { setSearchTerm(''); e.currentTarget.blur(); }
+                  }}
+                  className="bg-transparent border-none text-xs w-full min-w-0 text-[#1a1a1a] p-0 focus:ring-0 focus:outline-none placeholder-[#2d2926]/35 font-serif"
                 />
+                {searchTerm.trim() && selectedEntry && !isCipherShown && (
+                  <span className="flex items-center gap-0.5 ml-1 shrink-0 text-[10px] font-sans text-[#2d2926]/55 tabular-nums" aria-live="polite">
+                    <span title={t('ledger.matchesInEntryTitle')}>{matchCount ? `${matchIndex + 1}/${matchCount}` : '0'}</span>
+                    <button type="button" onClick={() => stepMatch(-1)} disabled={!matchCount} title={t('ledger.prevMatch')} aria-label={t('ledger.prevMatch')} className="p-0.5 rounded-md hover:bg-[#2d2926]/5 disabled:opacity-30 cursor-pointer">
+                      <ChevronUp className="w-3 h-3" />
+                    </button>
+                    <button type="button" onClick={() => stepMatch(1)} disabled={!matchCount} title={t('ledger.nextMatch')} aria-label={t('ledger.nextMatch')} className="p-0.5 rounded-md hover:bg-[#2d2926]/5 disabled:opacity-30 cursor-pointer">
+                      <ChevronDown className="w-3 h-3" />
+                    </button>
+                  </span>
+                )}
                 {searchTerm && (
                   <button
                     onClick={() => setSearchTerm('')}
                     className="text-[#2d2926]/40 hover:text-[#1a1a1a] ml-1 p-0.5"
-                    title="清除搜尋字詞"
+                    title={t('ledger.clearSearch')}
                   >
                     <X className="w-3 h-3" />
                   </button>
                 )}
               </div>
 
-              {/* Date Filter Toggle Button */}
+              {/* Date range toggle */}
               <button
                 type="button"
                 onClick={() => setShowDateFilter(prev => !prev)}
-                className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-sans rounded-lg border transition-all cursor-pointer ${
-                  dateQuery || showDateFilter
+                className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-sans rounded-lg border transition-all cursor-pointer shrink-0 ${
+                  hasDateRange || showDateFilter
                     ? 'bg-[#2d2926] text-[#fcfaf7] border-[#1a1a1a] shadow-2xs'
                     : 'bg-[#fcfaf7] hover:bg-[#2d2926]/5 text-[#2d2926] border-[#2d2926]/15'
                 }`}
-                title={showDateFilter ? "收起日期篩選" : "依特定日期篩選"}
+                title={showDateFilter ? t('ledger.dateRangeHide') : t('ledger.dateRangeShow')}
+                aria-expanded={showDateFilter}
               >
                 <Calendar className="w-3.5 h-3.5" />
-                <span className="text-[11px]">{dateQuery ? dateQuery : '日期篩選'}</span>
+                <span className="text-[11px] whitespace-nowrap">{t('ledger.dateRange')}</span>
               </button>
             </div>
 
-            {/* Expandable Date Picker with VintageCalendar */}
-            {(showDateFilter || dateQuery) && (
-              <div className="flex items-center gap-2 p-2 bg-[#ebd7c4]/20 border border-[#2d2926]/10 rounded-lg text-xs font-serif">
-                <span className="text-[11px] text-[#2d2926]/70 shrink-0 font-sans">限定日期:</span>
-                <VintageCalendar
-                  value={dateQuery}
-                  onChange={(val) => { setDateQuery(val); setCurrentPage(1); }}
-                  className="flex-1"
-                />
-                {dateQuery && (
-                  <button
-                    onClick={() => { setDateQuery(''); setShowDateFilter(false); }}
-                    className="text-[11px] font-sans text-[#a65d5d] hover:underline cursor-pointer ml-auto flex items-center gap-0.5"
-                  >
-                    <X className="w-3 h-3" />
-                    <span>重設</span>
-                  </button>
+            {/* Date range: start and end are both optional and inclusive */}
+            {(showDateFilter || hasDateRange) && (
+              <div className="p-2 bg-[#ebd7c4]/20 border border-[#2d2926]/10 rounded-lg text-xs font-serif space-y-1.5">
+                <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5">
+                  <span className="text-[11px] text-[#2d2926]/70 font-sans">{t('ledger.dateFrom')}</span>
+                  <VintageCalendar
+                    value={dateFrom}
+                    onChange={(val) => { setDateFrom(val); setCurrentPage(1); }}
+                    placeholder={t('ledger.dateAny')}
+                    className="w-full"
+                  />
+                  <span className="text-[11px] text-[#2d2926]/70 font-sans">{t('ledger.dateTo')}</span>
+                  <VintageCalendar
+                    value={dateTo}
+                    onChange={(val) => { setDateTo(val); setCurrentPage(1); }}
+                    placeholder={t('ledger.dateAny')}
+                    className="w-full"
+                  />
+                </div>
+                {hasDateRange && (
+                  <div className="flex justify-end">
+                    <button
+                      onClick={() => { setDateFrom(''); setDateTo(''); setShowDateFilter(false); }}
+                      className="text-[11px] font-sans text-[#a65d5d] hover:underline cursor-pointer flex items-center gap-0.5"
+                    >
+                      <X className="w-3 h-3" />
+                      <span>{t('ledger.dateReset')}</span>
+                    </button>
+                  </div>
                 )}
               </div>
             )}
           </div>
 
-          {/* Entries list */}
-          <div className="space-y-3 min-h-[300px]">
+        </div>
+
+        {/* Entries list: every card has the same fixed height */}
+        <div ref={listAreaRef} className="flex-1 min-h-[96px]">
+          <div className="space-y-2">
             {paginatedEntries.length > 0 ? (
               paginatedEntries.map((entry) => {
                 const isSelected = selectedEntryId === entry.id;
@@ -438,64 +617,62 @@ export default function DiarySearch({
                   <div
                     key={entry.id}
                     onClick={() => handleSelectFromCatalog(entry.id)}
-                    className={`p-3 rounded-lg border text-left cursor-pointer transition-all ${
+                    style={{ height: CARD_HEIGHT }}
+                    className={`px-3 py-2 rounded-lg border text-left cursor-pointer transition-all overflow-hidden flex flex-col gap-0.5 ${
                       isSelected
                         ? 'bg-[#ebd7c4]/25 border-[#2d2926]/40 shadow-xs'
                         : 'bg-[#fcfaf7] hover:bg-[#2d2926]/4 border-[#2d2926]/12'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-bold text-sm tracking-tight text-[#1a1a1a] truncate max-w-[70%]">
-                        {entry.title}
+                    <div className="flex items-center justify-between gap-2 shrink-0">
+                      <h3 className="font-bold text-sm leading-5 tracking-tight text-[#1a1a1a] truncate min-w-0">
+                        {highlightText(entry.title, searchTerm)}
                       </h3>
                       <span className="text-[10px] text-[#2d2926]/60 font-sans shrink-0">
                         {entry.date}
                       </span>
                     </div>
 
-                    {/* Tags snippet */}
-                    {entry.tags && entry.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-1">
-                        {entry.tags.map((t, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSearchTerm(t);
-                              setCurrentPage(1);
-                            }}
-                            title={`篩選標籤 #${t}`}
-                            className="bg-[#ebd7c4]/25 hover:bg-[#ebd7c4]/50 text-[9px] text-[#2d2926] px-1.5 py-0.5 rounded-md border border-[#2d2926]/15 flex items-center cursor-pointer transition-colors"
-                          >
-                            <Hash className="w-2 h-2 text-[#8c6239] mr-0.5 shrink-0" />
-                            {highlightText(t, searchTerm)}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                    {/* Tags: one line, overflow hidden so the card height never changes */}
+                    <div className="flex flex-nowrap gap-1 h-[18px] overflow-hidden shrink-0">
+                      {(entry.tags || []).map((tag, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSearchTerm(tag);
+                            setCurrentPage(1);
+                          }}
+                          title={t('ledger.filterTag', { tag })}
+                          className="bg-[#ebd7c4]/25 hover:bg-[#ebd7c4]/50 text-[9px] text-[#2d2926] px-1.5 rounded-md border border-[#2d2926]/15 flex items-center shrink-0 whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          <Hash className="w-2 h-2 text-[#8c6239] mr-0.5 shrink-0" />
+                          {highlightText(tag, searchTerm)}
+                        </button>
+                      ))}
+                    </div>
 
-                    {/* Mood Note Snippet (if present) */}
-                    {moodNote && (
-                      <div className="text-xs text-[#8c6239] font-serif truncate mt-1.5 flex items-baseline gap-1">
-                        <span className="font-bold text-[#6e4620] shrink-0">【心情札記】</span>
-                        <span className="truncate">{highlightText(moodNote, searchTerm)}</span>
+                    {/* Snippet: always two lines (mood note + body, or two lines of body) */}
+                    <div className="text-xs leading-[18px] font-serif min-h-0">
+                      {moodNote && (
+                        <div className="truncate text-[#8c6239]">
+                          <span className="font-bold text-[#6e4620]">{t('ledger.moodNoteLabel')}</span>{' '}
+                          {highlightText(moodNote, searchTerm)}
+                        </div>
+                      )}
+                      <div className={`text-[#2d2926]/80 ${moodNote ? 'truncate' : 'line-clamp-2'}`}>
+                        {highlightText(getSlippedSnippet(body, searchTerm), searchTerm)}
                       </div>
-                    )}
-
-                    {/* Content Snippet */}
-                    <div className="text-xs text-[#2d2926]/80 font-serif line-clamp-2 mt-0.5 leading-relaxed flex items-baseline gap-1">
-                      <span className="font-bold text-[#1a1a1a]/85 shrink-0">【內容】</span>
-                      <span>{highlightText(getSlippedSnippet(body, searchTerm), searchTerm)}</span>
                     </div>
                   </div>
                 );
               })
             ) : entries.length === 0 ? (
               <div className="h-[220px] flex flex-col items-center justify-center border border-dashed border-[#2d2926]/12 rounded-xl bg-[#2d2926]/2 text-center p-4">
-                <span className="text-sm font-bold text-[#1a1a1a] select-none">尚無歷史隨筆記錄</span>
+                <span className="text-sm font-bold text-[#1a1a1a] select-none">{t('ledger.emptyTitle')}</span>
                 <span className="text-xs text-[#2d2926]/60 mt-1 mb-3 font-sans">
-                  立即執筆寫下您的第一篇加密隨筆
+                  {t('ledger.emptyHint')}
                 </span>
                 {onNewEntry && (
                   <button
@@ -503,22 +680,22 @@ export default function DiarySearch({
                     className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2d2926] text-[#fcfaf7] text-xs font-sans rounded-lg hover:bg-[#1a1a1a] transition-colors cursor-pointer shadow-xs"
                   >
                     <Plus className="w-3.5 h-3.5 text-[#c4a484]" />
-                    <span>撰寫第一篇隨筆</span>
+                    <span>{t('ledger.writeFirst')}</span>
                   </button>
                 )}
               </div>
             ) : (
               <div className="h-[220px] flex flex-col items-center justify-center border border-dashed border-[#2d2926]/12 rounded-xl bg-[#2d2926]/2 text-center p-4">
-                <span className="text-sm font-bold text-[#1a1a1a] select-none">無匹配隨筆項目</span>
+                <span className="text-sm font-bold text-[#1a1a1a] select-none">{t('ledger.noMatchTitle')}</span>
                 <span className="text-xs text-[#2d2926]/60 mt-1 mb-2 font-sans">
-                  請更換搜索字眼、或重置日期篩選
+                  {t('ledger.noMatchHint')}
                 </span>
-                {(searchTerm || dateQuery) && (
+                {(searchTerm || hasDateRange) && (
                   <button
-                    onClick={() => { setSearchTerm(''); setDateQuery(''); setShowDateFilter(false); }}
+                    onClick={() => { setSearchTerm(''); setDateFrom(''); setDateTo(''); setShowDateFilter(false); }}
                     className="text-xs text-[#8c6239] hover:underline font-serif font-semibold cursor-pointer"
                   >
-                    清除所有篩選條件
+                    {t('ledger.clearFilters')}
                   </button>
                 )}
               </div>
@@ -527,21 +704,42 @@ export default function DiarySearch({
         </div>
 
         {/* Ledger Bottom Pagination */}
-        <div className="flex items-center justify-between border-t border-[#2d2926]/10 pt-3 mt-4 shrink-0">
+        <div className="flex items-center justify-between border-t border-[#2d2926]/10 pt-3 shrink-0">
           <div className="flex gap-2">
             <button
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1 || totalPages <= 1}
+              aria-label={t('ledger.prevPage')}
               className="p-1 rounded-lg border border-[#2d2926]/10 hover:bg-[#2d2926]/5 text-[#2d2926] disabled:opacity-30 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-xs text-[#2d2926] font-sans font-medium select-none flex items-center">
-              頁碼 {currentPage} / {totalPages || 1}
-            </span>
+            {/* Page number: type a page and press Enter to jump */}
+            <label className="text-xs text-[#2d2926] font-sans font-medium flex items-center gap-1 whitespace-nowrap">
+              {t('ledger.pagePrefix') && <span>{t('ledger.pagePrefix')}</span>}
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={Math.max(1, totalPages)}
+                value={pageInput}
+                onChange={(e) => setPageInput(e.target.value)}
+                onBlur={commitPageInput}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') { e.preventDefault(); commitPageInput(); }
+                  if (e.key === 'Escape') { setPageInput(String(currentPage)); e.currentTarget.blur(); }
+                }}
+                onFocus={(e) => e.currentTarget.select()}
+                aria-label={t('ledger.pageInputLabel')}
+                disabled={totalPages <= 1}
+                className="no-spinner w-10 text-center bg-[#fcfaf7] border border-[#2d2926]/15 rounded-md px-1 py-0.5 text-xs tabular-nums focus:outline-none focus:border-[#2d2926]/50 disabled:opacity-60"
+              />
+              <span>{t('ledger.pageSuffix', { total: totalPages || 1 })}</span>
+            </label>
             <button
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages || totalPages <= 1}
+              aria-label={t('ledger.nextPage')}
               className="p-1 rounded-lg border border-[#2d2926]/10 hover:bg-[#2d2926]/5 text-[#2d2926] disabled:opacity-30 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
@@ -550,15 +748,15 @@ export default function DiarySearch({
           
           <button
             onClick={onClose}
-            className="px-4 py-1.5 text-xs font-sans tracking-wider uppercase border border-[#2d2926]/15 rounded-lg text-[#2d2926] hover:bg-[#2d2926]/5 cursor-pointer"
+            className="px-4 py-1.5 text-xs font-sans tracking-wide border border-[#2d2926]/15 rounded-lg text-[#2d2926] hover:bg-[#2d2926]/5 cursor-pointer"
           >
-            闔書返回
+            {t('ledger.closeBook')}
           </button>
         </div>
       </div>
 
       {/* RIGHT PAGE: Detailed Journal Reading View (Ciphertext toggle + ink hand signatures) */}
-      <div className={`w-full md:w-1/2 p-4 sm:p-5 sm:pb-8 flex flex-col justify-between bg-[#fcfaf7] relative rounded-r-lg overflow-y-auto max-h-[80vh] md:max-h-[640px] transition-all ${navStack.length > 0 ? 'pr-9 sm:pr-11' : ''}`}>
+      <div ref={readingPageRef} className={`w-full md:w-1/2 shrink-0 md:shrink p-4 sm:p-5 sm:pb-8 flex flex-col justify-between bg-[#fcfaf7] relative rounded-r-lg overflow-y-auto md:h-full transition-all ${navStack.length > 0 ? 'pr-9 sm:pr-11' : ''}`}>
         {/* Soft folding line shadow accent */}
         <div className="absolute left-0 top-0 bottom-0 w-4 bg-gradient-to-l from-transparent to-[#2d2926]/5 pointer-events-none" />
 
@@ -578,7 +776,7 @@ export default function DiarySearch({
                     type="button"
                     onClick={() => handleJumpToBookmark(idx)}
                     className={`group relative flex items-center gap-1.5 pl-2.5 pr-2.5 py-1.5 text-xs font-serif rounded-l-lg shadow-[2px_4px_12px_rgba(0,0,0,0.25)] border-y border-l border-amber-300/40 transition-all duration-200 hover:-translate-x-1.5 hover:shadow-[3px_6px_16px_rgba(0,0,0,0.35)] cursor-pointer ${style.bg} ${style.text}`}
-                    title={`點擊翻回第 ${idx + 1} 層書籤隨筆：\n「${item.title}」(${item.date})\n（將自動收回此層之後的所有書籤）`}
+                    title={t('ledger.ribbonTitle', { level: idx + 1, title: item.title, date: item.date })}
                   >
                     {/* Right brass binding clip accent */}
                     <div className="absolute right-0 top-0 bottom-0 w-[3px] bg-[#c4a484] rounded-r-xs shadow-xs" />
@@ -601,7 +799,7 @@ export default function DiarySearch({
               animate={{ opacity: 1 }}
               type="button"
               onClick={() => setNavStack([])}
-              title="收回所有右側絲帶書籤"
+              title={t('ledger.ribbonClear')}
               className="mt-0.5 flex items-center justify-center p-1.5 rounded-l-lg bg-[#2d2926] text-[#c4a484] hover:bg-[#1a1a1a] hover:text-white border-y border-l border-[#c4a484]/30 shadow-md transition-all cursor-pointer text-[10px] font-sans font-bold"
             >
               <X className="w-3.5 h-3.5" />
@@ -619,7 +817,7 @@ export default function DiarySearch({
               transition={{ duration: 0.18, ease: 'easeOut' }}
               className="h-full flex flex-col justify-between"
             >
-              <div className="space-y-4">
+              <div ref={readingContentRef} className="space-y-4">
                 {/* Meta details header - Line 1: Title, Line 2: Date, Mood, ID, Line 3: Actions */}
                 <div className="border-b border-[#2d2926]/10 pb-3 space-y-2">
                   {/* Line 1: Full-width Title */}
@@ -652,8 +850,8 @@ export default function DiarySearch({
                     {/* Entry ID badge - Click to copy ID (Fixed double # bug) */}
                     <button
                       type="button"
-                      onClick={() => copyToClipboard(selectedEntry.id, `已複製完整識別碼 (引用時填前 8 碼或完整 36 碼均可)`)}
-                      title={`卷宗識別碼 (UUID)：\n${selectedEntry.id}\n\n前 8 碼短碼為 #${selectedEntry.id.slice(0, 8)}。\n點擊即可複製完整代碼（引用時填 8 碼或完整碼皆通用）。`}
+                      onClick={() => copyToClipboard(selectedEntry.id, t('ledger.idCopied'))}
+                      title={t('ledger.idTitle', { id: selectedEntry.id, short: selectedEntry.id.slice(0, 8) })}
                       className="font-mono text-[11px] text-[#8c6239] bg-[#8c6239]/10 hover:bg-[#8c6239]/20 px-2 py-0.5 rounded-md border border-[#8c6239]/20 transition-colors inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Hash className="w-3 h-3 opacity-70" />
@@ -668,11 +866,11 @@ export default function DiarySearch({
                       <button
                         type="button"
                         onClick={() => onEdit(selectedEntry)}
-                        title="修訂此篇日記隨筆 (Edit Entry)"
+                        title={t('ledger.editTitle')}
                         className="flex items-center gap-1 px-2.5 py-1 text-xs font-serif rounded-lg border border-[#2d2926]/15 hover:bg-[#2d2926]/5 text-[#2d2926] cursor-pointer transition-colors shadow-2xs"
                       >
                         <Edit3 className="w-3.5 h-3.5 text-[#2d2926]" />
-                        <span>編輯</span>
+                        <span>{t('ledger.edit')}</span>
                       </button>
                     )}
 
@@ -680,18 +878,18 @@ export default function DiarySearch({
                     <button
                       type="button"
                       onClick={() => toggleRevealCiphertext(selectedEntry.id)}
-                      title={revealCiphertexts[selectedEntry.id] ? "隱藏加密塊 (Show Plain)" : "查看 AES-256 原始密文 (Show Ciphertext)"}
+                      title={revealCiphertexts[selectedEntry.id] ? t('ledger.showPlainTitle') : t('ledger.showCipherTitle')}
                       className="flex items-center gap-1 px-2.5 py-1 text-xs font-serif rounded-lg border border-[#2d2926]/15 hover:bg-[#2d2926]/5 text-[#2d2926] cursor-pointer transition-colors shadow-2xs"
                     >
                       {revealCiphertexts[selectedEntry.id] ? (
                         <>
                           <Eye className="w-3.5 h-3.5 text-[#8c6239]" />
-                          <span>內文</span>
+                          <span>{t('ledger.showPlain')}</span>
                         </>
                       ) : (
                         <>
                           <EyeOff className="w-3.5 h-3.5 text-[#2d2926]" />
-                          <span>密文</span>
+                          <span>{t('ledger.showCipher')}</span>
                         </>
                       )}
                     </button>
@@ -701,11 +899,11 @@ export default function DiarySearch({
                       <button
                         type="button"
                         onClick={() => setShowGadgetMenu(!showGadgetMenu)}
-                        title="隨筆工具 (複製引用、複製原文、研調筆墨、匯出檔案)"
+                        title={t('ledger.toolsTitle')}
                         className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#ebd7c4]/30 hover:bg-[#ebd7c4]/60 text-[#8c6239] cursor-pointer transition-colors border border-[#8c6239]/25 font-medium text-xs font-serif shadow-2xs"
                       >
                         <Sparkles className="w-3.5 h-3.5 text-[#8c6239]" />
-                        <span>隨筆工具</span>
+                        <span>{t('ledger.tools')}</span>
                         <ChevronDown className={`w-3 h-3 transition-transform ${showGadgetMenu ? 'rotate-180' : ''}`} />
                       </button>
 
@@ -721,12 +919,12 @@ export default function DiarySearch({
                               onClick={() => {
                                 setShowGadgetMenu(false);
                                 const ref = `[${selectedEntry.date} ${selectedEntry.title}](entry:${selectedEntry.id})`;
-                                copyToClipboard(ref, '已複製 Markdown 引用連結 ([日期 標題](entry:id))');
+                                copyToClipboard(ref, t('ledger.refCopied'));
                               }}
                               className="w-full text-left px-3 py-1.5 hover:bg-[#ebd7c4]/35 flex items-center gap-2 text-[#1a1a1a] cursor-pointer transition-colors"
                             >
                               <Link2 className="w-3.5 h-3.5 text-[#8c6239]" />
-                              <span>複製 Markdown 引用</span>
+                              <span>{t('ledger.copyRef')}</span>
                             </button>
 
                             <button
@@ -738,7 +936,7 @@ export default function DiarySearch({
                               className="w-full text-left px-3 py-1.5 hover:bg-[#ebd7c4]/35 flex items-center gap-2 text-[#1a1a1a] cursor-pointer transition-colors"
                             >
                               <Copy className="w-3.5 h-3.5 text-[#8c6239]" />
-                              <span>複製 Markdown 原檔</span>
+                              <span>{t('ledger.copyMarkdown')}</span>
                             </button>
 
                             {onOpenInkStudio && (
@@ -751,7 +949,7 @@ export default function DiarySearch({
                                 className="w-full text-left px-3 py-1.5 hover:bg-[#ebd7c4]/35 flex items-center gap-2 text-[#1a1a1a] cursor-pointer transition-colors"
                               >
                                 <Droplets className="w-3.5 h-3.5 text-[#8c6239]" />
-                                <span>研調筆墨字跡 (Ink Studio)</span>
+                                <span>{t('ledger.inkStudio')}</span>
                               </button>
                             )}
 
@@ -765,7 +963,7 @@ export default function DiarySearch({
                                 className="w-full text-left px-3 py-1.5 hover:bg-[#ebd7c4]/35 flex items-center gap-2 text-[#1a1a1a] cursor-pointer transition-colors"
                               >
                                 <Download className="w-3.5 h-3.5 text-[#8c6239]" />
-                                <span>匯出隨筆檔案</span>
+                                <span>{t('ledger.exportEntry')}</span>
                               </button>
                             )}
                           </div>
@@ -777,11 +975,11 @@ export default function DiarySearch({
                     <button
                       type="button"
                       onClick={() => setEntryToDelete(selectedEntry)}
-                      title="撕去並焚毀此篇隨筆"
+                      title={t('ledger.deleteTitle')}
                       className="flex items-center gap-1 px-2.5 py-1 text-xs font-serif rounded-lg border border-red-900/20 hover:bg-red-50/20 text-[#a65d5d] cursor-pointer transition-colors shadow-2xs"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span>刪除</span>
+                      <span>{t('ledger.delete')}</span>
                     </button>
                   </div>
                 </div>
@@ -802,9 +1000,9 @@ export default function DiarySearch({
                         <div className="flex items-center justify-between border-b border-[#2d2926]/30 pb-1 text-[10px] text-[#c4a484]">
                           <span className="flex items-center gap-1 font-sans">
                             <ShieldCheck className="w-3 h-3 text-[#c4a484]" />
-                            <span>Vellichor AES-GCM-256 密文儲存層</span>
+                            <span>{t('ledger.cipherLayer')}</span>
                           </span>
-                          <span>SALT DERIVED</span>
+                          <span>{t('ledger.saltDerived')}</span>
                         </div>
                         <div className="break-all whitespace-pre-wrap select-all select-none text-white/90">
                           {selectedEntry.ciphertext || 'AES-GCM::MOCK_ENCRYPTED_STRING'}
@@ -832,7 +1030,7 @@ export default function DiarySearch({
                               {moodNote && (
                                 <div className="p-3 rounded-lg bg-[#ebd7c4]/20 border-l-2 border-[#8c6239] shadow-2xs">
                                   <div className="text-[11px] font-sans font-bold text-[#8c6239] uppercase tracking-wider mb-1">
-                                    【心情札記】
+                                    {t('ledger.moodNoteLabel')}
                                   </div>
                                   <div 
                                     className="text-sm font-serif italic leading-relaxed"
@@ -875,7 +1073,7 @@ export default function DiarySearch({
                           {selectedEntry.signature && (
                             <div className="select-none pointer-events-none mb-1">
                               <div className="text-right text-[10px] font-sans tracking-widest text-[#2d2926]/50 uppercase">
-                                手簽印記 (Inked Signature)
+                                {t('ledger.signature')}
                               </div>
                               <div 
                                 className="font-serif text-3xl font-italic text-[#a65d5d] mt-0.5 pr-1 leading-normal inline-block" 
@@ -891,12 +1089,12 @@ export default function DiarySearch({
 
                           {/* 直線底下的卷宗編號 */}
                           <div className="text-right text-[10px] font-mono text-[#2d2926]/40 flex items-center gap-1">
-                            <span>卷宗編號：</span>
+                            <span>{t('ledger.entryId')}</span>
                             <button
                               type="button"
-                              onClick={() => copyToClipboard(selectedEntry.id, '已複製完整篇章識別碼 (ID)')}
+                              onClick={() => copyToClipboard(selectedEntry.id, t('ledger.idCopied'))}
                               className="font-mono text-[#8c6239] hover:underline cursor-pointer tracking-wider"
-                              title="點擊複製完整 36 碼 UUID"
+                              title={t('ledger.copyFullId')}
                             >
                               {selectedEntry.id}
                             </button>
@@ -911,20 +1109,20 @@ export default function DiarySearch({
               {/* Tags panel */}
               {selectedEntry.tags && selectedEntry.tags.length > 0 && !revealCiphertexts[selectedEntry.id] && (
                 <div className="flex flex-wrap items-center gap-1.5 mt-6 border-t border-[#2d2926]/10 pt-3 select-none">
-                  <span className="text-[11px] font-sans font-medium text-[#2d2926]/50 mr-1">標籤:</span>
-                  {selectedEntry.tags.map((t, idx) => (
+                  <span className="text-[11px] font-sans font-medium text-[#2d2926]/50 mr-1">{t('ledger.tags')}</span>
+                  {selectedEntry.tags.map((tag, idx) => (
                     <button
                       key={idx}
                       type="button"
                       onClick={() => {
-                        setSearchTerm(t);
+                        setSearchTerm(tag);
                         setCurrentPage(1);
                       }}
-                      title={`點擊以篩選 #${t} 相關隨筆`}
+                      title={t('ledger.filterTag', { tag })}
                       className="bg-[#ebd7c4]/20 hover:bg-[#ebd7c4]/45 text-xs text-[#5c3e21] px-2 py-0.5 rounded-md border border-[#8c6239]/20 flex items-center font-serif font-medium cursor-pointer transition-colors"
                     >
                       <Hash className="w-3 h-3 text-[#8c6239] mr-0.5" />
-                      {t}
+                      {tag}
                     </button>
                   ))}
                 </div>
@@ -933,9 +1131,9 @@ export default function DiarySearch({
           ) : (
             <div className="h-full flex flex-col items-center justify-center text-center p-6 bg-[#2d2926]/2 rounded-xl border border-dashed border-[#2d2926]/12">
               <Library className="w-10 h-10 text-[#2d2926]/30 mb-2" />
-              <span className="text-sm font-bold text-[#1a1a1a] select-none">選取左頁清單</span>
+              <span className="text-sm font-bold text-[#1a1a1a] select-none">{t('ledger.selectTitle')}</span>
               <span className="text-xs text-[#2d2926]/60 mt-1 font-sans">
-                點選左側目錄中的日記隨筆，即可將其調用解密。
+                {t('ledger.selectHint')}
               </span>
             </div>
           )}
@@ -970,13 +1168,13 @@ export default function DiarySearch({
 
                 <div className="flex-1">
                   <h3 className="text-base font-serif font-bold text-[#f7efe6] tracking-tight">
-                    撕去隨筆 • 焚毀確認
+                    {t('ledger.deleteConfirmTitle')}
                   </h3>
                   <p className="text-xs text-[#ebd7c4]/80 font-serif leading-relaxed mt-1.5">
-                    您確定要撕去並焚毀隨筆「<span className="text-amber-200 font-bold">{entryToDelete.title}</span>」嗎？
+                    {t('ledger.deleteConfirmBefore')}<span className="text-amber-200 font-bold">{entryToDelete.title}</span>{t('ledger.deleteConfirmAfter')}
                   </p>
                   <div className="mt-2.5 p-2.5 rounded-lg bg-black/35 border border-red-950/40 text-[11px] font-sans text-red-200/70 leading-normal">
-                    此動作將自密文資料庫中永久抹除該篇條目與其 AES-256-GCM 密文區塊，無法復原。
+                    {t('ledger.deleteWarning')}
                   </div>
                 </div>
               </div>
@@ -985,9 +1183,9 @@ export default function DiarySearch({
                 <button
                   type="button"
                   onClick={() => setEntryToDelete(null)}
-                  className="px-4 py-2 text-xs font-sans tracking-wider uppercase border border-[#c4a484]/30 rounded-lg text-[#ebd7c4] hover:bg-white/5 transition-colors cursor-pointer"
+                  className="px-4 py-2 text-xs font-sans tracking-wide border border-[#c4a484]/30 rounded-lg text-[#ebd7c4] hover:bg-white/5 transition-colors cursor-pointer"
                 >
-                  保留此頁 (Cancel)
+                  {t('ledger.keepEntry')}
                 </button>
                 <button
                   type="button"
@@ -997,9 +1195,9 @@ export default function DiarySearch({
                     onDelete(id);
                     setSelectedEntryId(entries.length > 1 ? entries.filter(e => e.id !== id)[0]?.id || null : null);
                   }}
-                  className="px-4 py-2 text-xs font-sans font-bold tracking-wider uppercase bg-gradient-to-r from-[#8a1c22] to-[#b3262d] text-white rounded-lg hover:brightness-110 active:scale-95 transition-all shadow-md cursor-pointer border border-[#f28b82]/40"
+                  className="px-4 py-2 text-xs font-sans font-bold tracking-wide bg-gradient-to-r from-[#8a1c22] to-[#b3262d] text-white rounded-lg hover:brightness-110 active:scale-95 transition-all shadow-md cursor-pointer border border-[#f28b82]/40"
                 >
-                  確認焚毀 (Burn & Delete)
+                  {t('ledger.confirmDelete')}
                 </button>
               </div>
             </motion.div>

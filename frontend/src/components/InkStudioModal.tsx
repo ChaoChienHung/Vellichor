@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { X, Check, RotateCcw, Droplets, Type, Sparkles, Feather } from 'lucide-react';
 import { InkSettings } from '../types';
-import { INK_COLOR_PRESETS, INK_FONT_PRESETS, DEFAULT_INK_SETTINGS } from '../utils/inkSettings';
+import { INK_COLOR_PRESETS, INK_FONT_PRESETS, DEFAULT_INK_SETTINGS, inkColorLabel, inkFontLabel } from '../utils/inkSettings';
+import { useI18n } from '../i18n';
+import type { MessageKey } from '../i18n/messages';
 
 interface InkStudioModalProps {
   currentSettings: InkSettings;
@@ -15,6 +17,7 @@ export default function InkStudioModal({
   onSave,
   onClose,
 }: InkStudioModalProps) {
+  const { t } = useI18n();
   const [settings, setSettings] = useState<InkSettings>({ ...currentSettings });
   const [customColor, setCustomColor] = useState<string>(currentSettings.color);
 
@@ -32,7 +35,7 @@ export default function InkStudioModal({
     setSettings((prev) => ({
       ...prev,
       color: color,
-      colorName: '自訂墨色',
+      colorName: 'custom',
     }));
   };
 
@@ -71,20 +74,20 @@ export default function InkStudioModal({
             </div>
             <div>
               <h2 className="text-base font-bold tracking-wide flex items-center gap-2">
-                <span>晶瑩墨水瓶 • 筆墨字跡工坊</span>
+                <span>{t('inkStudio.title')}</span>
                 <span className="text-[10px] font-sans bg-[#c4a484]/20 text-[#ebd7c4] px-1.5 py-0.5 rounded-md border border-[#c4a484]/30">
                   Calligraphy Studio
                 </span>
               </h2>
               <p className="text-[11px] text-[#ebd7c4]/70 font-sans mt-0.5">
-                研調專屬隨筆的字跡墨色與經典字型風格
+                {t('inkStudio.subtitle')}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="p-1.5 rounded-full hover:bg-white/10 text-[#ebd7c4] transition-colors cursor-pointer"
-            title="關閉"
+            title={t('common.close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -97,7 +100,7 @@ export default function InkStudioModal({
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-[#2d2926] flex items-center gap-1.5 font-sans uppercase tracking-wider">
               <Feather className="w-3.5 h-3.5 text-[#8c6239]" />
-              <span>紙頁試墨即時預覽 (Live Calligraphy Preview)</span>
+              <span>{t('inkStudio.preview')}</span>
             </label>
             
             <div 
@@ -112,13 +115,13 @@ export default function InkStudioModal({
               <div className="relative z-10 space-y-2">
                 <div className="flex items-center justify-between border-b border-[#2d2926]/10 pb-1.5">
                   <span className="text-[10px] font-sans font-medium text-[#2d2926]/60">
-                    2026-10-03 • 試墨隨筆
+                    {t('inkStudio.sampleMeta')}
                   </span>
                   <span 
                     className="text-[11px] font-sans px-2 py-0.5 rounded-md border border-[#2d2926]/15 bg-white/60 font-semibold"
                     style={{ color: settings.color }}
                   >
-                    墨色: {settings.colorName} • {settings.fontName}
+                    {t('inkStudio.inkLabel', { color: inkColorLabel(settings, t), font: inkFontLabel(settings, t) })}
                   </span>
                 </div>
 
@@ -129,7 +132,7 @@ export default function InkStudioModal({
                     fontFamily: settings.fontFamily,
                   }}
                 >
-                  歲月沉香，紙墨流年
+                  {t('inkStudio.sampleTitle')}
                 </h4>
 
                 <p 
@@ -141,7 +144,7 @@ export default function InkStudioModal({
                     fontFamily: settings.fontFamily,
                   }}
                 >
-                  「密文隨筆在時間中凝固成詩，每一滴墨跡都是靈魂落盤的烙印。」
+                  {t('inkStudio.sampleBody')}
                 </p>
               </div>
             </div>
@@ -152,15 +155,15 @@ export default function InkStudioModal({
             <label className="text-xs font-bold text-[#2d2926] flex items-center justify-between font-sans uppercase tracking-wider">
               <span className="flex items-center gap-1.5">
                 <Droplets className="w-3.5 h-3.5 text-[#8c6239]" />
-                <span>筆墨顏色研調 (Ink Colors)</span>
+                <span>{t('inkStudio.colors')}</span>
               </span>
               <span className="text-[11px] text-[#8c6239] font-normal lowercase font-serif">
-                當前: {settings.colorName} ({settings.color})
+                {t('inkStudio.current', { name: inkColorLabel(settings, t), color: settings.color })}
               </span>
             </label>
 
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-              {INK_COLOR_PRESETS.map((preset) => {
+              {INK_COLOR_PRESETS.map((preset, presetIdx) => {
                 const isSelected = settings.color === preset.color;
                 return (
                   <button
@@ -182,10 +185,10 @@ export default function InkStudioModal({
                       {isSelected && <Check className="w-3.5 h-3.5 text-white drop-shadow-md" />}
                     </div>
                     <span className="text-[11px] font-bold text-[#1a1a1a] mt-1.5 truncate max-w-full">
-                      {preset.name}
+                      {t(`ink.color.${presetIdx}` as MessageKey)}
                     </span>
                     <span className="text-[9px] text-[#2d2926]/60 font-sans truncate max-w-full">
-                      {preset.desc}
+                      {t(`ink.colorDesc.${presetIdx}` as MessageKey)}
                     </span>
                   </button>
                 );
@@ -194,13 +197,13 @@ export default function InkStudioModal({
 
             {/* Custom Color Input */}
             <div className="flex items-center gap-2 pt-1">
-              <span className="text-xs font-sans text-[#2d2926]/70">自訂 HEX 色號:</span>
+              <span className="text-xs font-sans text-[#2d2926]/70">{t('inkStudio.customHex')}</span>
               <input
                 type="color"
                 value={customColor}
                 onChange={(e) => handleCustomColorChange(e.target.value)}
                 className="w-7 h-7 rounded-lg cursor-pointer border border-[#2d2926]/20 p-0.5 bg-white"
-                title="調配自訂墨水顏色"
+                title={t('inkStudio.customHexTitle')}
               />
               <span className="text-xs font-mono text-[#8c6239] font-medium">{customColor}</span>
             </div>
@@ -210,11 +213,11 @@ export default function InkStudioModal({
           <div className="space-y-2">
             <label className="text-xs font-bold text-[#2d2926] flex items-center gap-1.5 font-sans uppercase tracking-wider">
               <Type className="w-3.5 h-3.5 text-[#8c6239]" />
-              <span>字體與筆跡風格 (Calligraphy Fonts)</span>
+              <span>{t('inkStudio.fonts')}</span>
             </label>
 
             <div className="grid grid-cols-2 gap-2">
-              {INK_FONT_PRESETS.map((font) => {
+              {INK_FONT_PRESETS.map((font, fontIdx) => {
                 const isSelected = settings.fontFamily === font.fontFamily;
                 return (
                   <button
@@ -232,12 +235,12 @@ export default function InkStudioModal({
                         className="text-sm font-bold text-[#1a1a1a]"
                         style={{ fontFamily: font.fontFamily }}
                       >
-                        {font.name}
+                        {t(`ink.font.${fontIdx}` as MessageKey)}
                       </span>
                       {isSelected && <Check className="w-4 h-4 text-[#8c6239]" />}
                     </div>
                     <p className="text-[10px] text-[#2d2926]/60 font-sans mt-0.5">
-                      {font.desc}
+                      {t(`ink.fontDesc.${fontIdx}` as MessageKey)}
                     </p>
                   </button>
                 );
@@ -250,14 +253,14 @@ export default function InkStudioModal({
             <label className="text-xs font-bold text-[#2d2926] flex items-center justify-between font-sans uppercase tracking-wider">
               <span className="flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-[#8c6239]" />
-                <span>隨筆字號濃淡 (Font Size)</span>
+                <span>{t('inkStudio.size')}</span>
               </span>
             </label>
 
             <div className="flex items-center gap-2">
               {(['sm', 'md', 'lg'] as const).map((size) => {
                 const isSelected = settings.fontSize === size;
-                const labelMap = { sm: '小字號 (Compact)', md: '標準號 (Standard)', lg: '大字號 (Large)' };
+                const labelMap = { sm: t('inkStudio.size.sm'), md: t('inkStudio.size.md'), lg: t('inkStudio.size.lg') };
                 return (
                   <button
                     key={size}
@@ -286,7 +289,7 @@ export default function InkStudioModal({
             className="flex items-center gap-1 px-3 py-1.5 text-xs font-sans text-[#2d2926]/70 hover:text-[#2d2926] hover:bg-[#2d2926]/5 rounded-lg transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>恢復預設墨色</span>
+            <span>{t('inkStudio.reset')}</span>
           </button>
 
           <div className="flex items-center gap-2">
@@ -295,7 +298,7 @@ export default function InkStudioModal({
               onClick={onClose}
               className="px-3 py-1.5 text-xs font-sans rounded-lg border border-[#2d2926]/20 text-[#2d2926] hover:bg-white/50 transition-colors cursor-pointer"
             >
-              取消
+              {t('common.cancel')}
             </button>
             <button
               type="button"
@@ -303,7 +306,7 @@ export default function InkStudioModal({
               className="flex items-center gap-1.5 px-4 py-1.5 bg-[#2d2926] hover:bg-[#1a1a1a] text-[#fcfaf7] text-xs font-serif rounded-lg shadow-md transition-all cursor-pointer font-bold"
             >
               <Check className="w-3.5 h-3.5 text-[#c4a484]" />
-              <span>套用筆墨字跡</span>
+              <span>{t('inkStudio.apply')}</span>
             </button>
           </div>
         </div>

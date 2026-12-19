@@ -1,6 +1,8 @@
 import { motion } from 'motion/react';
+import { useI18n } from '../i18n';
 
 export default function PenScribbleAnimation() {
+  const { t } = useI18n();
   return (
     <div className="flex flex-col items-center justify-center py-4 px-6 bg-amber-50/50 rounded-xl border border-amber-900/15 max-w-sm mx-auto shadow-inner">
       <div className="relative w-40 h-20 bg-[#fbf6ec] rounded-md shadow-sm border border-amber-900/10 flex items-center justify-center overflow-hidden">
@@ -87,7 +89,7 @@ export default function PenScribbleAnimation() {
       </div>
       <div className="mt-2 text-[11px] font-mono text-amber-900/60 flex items-center gap-1.5 animate-pulse">
         <span className="w-1.5 h-1.5 bg-amber-800 rounded-full"></span>
-        <span>筆墨落紙，思緒凝香...</span>
+        <span>{t('writer.scribbling')}</span>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { translate } from '../i18n';
 /**
  * Utility to process, scale and compress images on the client side.
  * Converts images to compact WebP/JPEG Base64 Data URLs so they can be
@@ -22,22 +23,22 @@ export async function compressImage(
   const originalSize = file.size;
 
   if (file.type && !file.type.startsWith('image/')) {
-    throw new Error('選取的檔案不是有效的相片格式');
+    throw new Error(translate('image.invalid'));
   }
 
   // Reject files that are excessively large (> 25MB) before processing
   if (originalSize > 25 * 1024 * 1024) {
-    throw new Error('相片檔案過大（超過 25MB），請選擇較小的相片。');
+    throw new Error(translate('image.tooLarge'));
   }
 
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
 
-    reader.onerror = () => reject(new Error('讀取相片失敗，請重試。'));
+    reader.onerror = () => reject(new Error(translate('image.readFailed')));
 
     reader.onload = (e) => {
       const img = new Image();
-      img.onerror = () => reject(new Error('解析相片資料失敗，請確認檔案格式是否損毀。'));
+      img.onerror = () => reject(new Error(translate('image.decodeFailed')));
 
       img.onload = () => {
         let width = img.width;
@@ -60,7 +61,7 @@ export async function compressImage(
 
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          reject(new Error('瀏覽器不支援 Canvas 圖像處理。'));
+          reject(new Error(translate('image.noCanvas')));
           return;
         }
 

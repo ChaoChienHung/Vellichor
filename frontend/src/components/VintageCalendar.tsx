@@ -2,27 +2,17 @@ import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
 import VintageSelect from './VintageSelect';
+import { useI18n } from '../i18n';
 
 interface VintageCalendarProps {
   value: string;          // ISO date string YYYY-MM-DD
   onChange: (val: string) => void;
   className?: string;
   label?: string;
+  /** Text shown when no date is chosen. */
+  placeholder?: string;
 }
 
-const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
-
-const MONTH_NAMES_ZH = [
-  '一月', '二月', '三月', '四月', '五月', '六月',
-  '七月', '八月', '九月', '十月', '十一月', '十二月',
-];
-
-const MONTH_OPTIONS = MONTH_NAMES_ZH.map((label, value) => ({ value, label }));
-
-const MONTH_NAMES_EN = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
 
 function getDaysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
@@ -41,7 +31,10 @@ function parseISO(iso: string): { year: number; month: number; day: number } {
   return { year: y, month: m - 1, day: d };
 }
 
-export default function VintageCalendar({ value, onChange, className = '', label }: VintageCalendarProps) {
+export default function VintageCalendar({ value, onChange, className = '', label, placeholder }: VintageCalendarProps) {
+  const { t, lang } = useI18n();
+  const WEEKDAYS = t('cal.weekdays').split(',');
+  const MONTH_OPTIONS = t('cal.months').split(',').map((label, value) => ({ value, label }));
   const id = useId();
   const parsed = value ? parseISO(value) : (() => { const n = new Date(); return { year: n.getFullYear(), month: n.getMonth(), day: n.getDate() }; })();
   const [viewYear, setViewYear] = useState(parsed.year);
@@ -143,9 +136,11 @@ export default function VintageCalendar({ value, onChange, className = '', label
   const displayDate = value
     ? (() => {
         const p = parseISO(value);
-        return `${p.year}年${p.month + 1}月${p.day}日`;
+        return lang === 'en'
+          ? new Date(p.year, p.month, p.day).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+          : `${p.year}年${p.month + 1}月${p.day}日`;
       })()
-    : '選擇日期';
+    : placeholder || t('cal.pick');
 
   return (
     <div ref={containerRef} className={`relative ${className}`} style={{ zIndex: isOpen ? 100 : 1 }}>
@@ -205,7 +200,7 @@ export default function VintageCalendar({ value, onChange, className = '', label
               </button>
 
               <div className="flex items-center gap-2">
-                <label className="sr-only" htmlFor={`${id}-year`}>年份</label>
+                <label className="sr-only" htmlFor={`${id}-year`}>{t('cal.year')}</label>
                 <input
                   id={`${id}-year`}
                   type="number"
@@ -220,7 +215,7 @@ export default function VintageCalendar({ value, onChange, className = '', label
                   className="no-spinner w-[64px] rounded-full bg-transparent px-2 py-0.5 hover:bg-[#ebd7c4]/35 focus:bg-[#ebd7c4]/35 transition-colors text-center text-sm font-serif font-bold text-[#1a1a1a] focus:outline-none"
                 />
                 <VintageSelect
-                  ariaLabel="月份"
+                  ariaLabel={t('cal.month')}
                   align="center"
                   value={viewMonth}
                   options={MONTH_OPTIONS}
@@ -240,10 +235,6 @@ export default function VintageCalendar({ value, onChange, className = '', label
               >
                 <ChevronRight className="w-4 h-4 text-[#2d2926]/60" />
               </button>
-            </div>
-
-            <div className="text-center text-[10px] font-sans text-[#c4a484] tracking-[0.2em] uppercase pb-1 select-none">
-              {MONTH_NAMES_EN[viewMonth]}
             </div>
 
             {/* Decorative separator */}
@@ -336,7 +327,7 @@ export default function VintageCalendar({ value, onChange, className = '', label
                 className="text-[10px] font-sans text-[#c4a484] hover:text-[#2d2926] transition-colors 
                            tracking-wider uppercase cursor-pointer"
               >
-                ● 今日
+                ● {t('cal.today')}
               </button>
               <span className="text-[10px] font-serif text-[#2d2926]/30 italic select-none tracking-wide">
                 Vellichor

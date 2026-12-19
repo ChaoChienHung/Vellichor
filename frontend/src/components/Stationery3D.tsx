@@ -1,7 +1,110 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { motion } from 'motion/react';
+import { useI18n } from '../i18n';
+
+/**
+ * Vintage fountain pen drawn as one SVG (cap → clip → bands → barrel →
+ * section → two-tone nib), tip pointing down. Gradient ids come from useId so
+ * several instances never clash.
+ */
+function FountainPen() {
+  const uid = useId().replace(/:/g, '');
+  const id = (name: string) => `${name}-${uid}`;
+  return (
+    <svg width="30" height="204" viewBox="0 0 30 204" fill="none" aria-hidden="true" className="drop-shadow-[0_4px_5px_rgba(20,12,6,0.45)]">
+      <defs>
+        {/* Deep walnut-burgundy lacquer, lit from the left */}
+        <linearGradient id={id('lacquer')} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#0d0806" />
+          <stop offset="0.22" stopColor="#3a2218" />
+          <stop offset="0.4" stopColor="#6b4330" />
+          <stop offset="0.55" stopColor="#3d2419" />
+          <stop offset="0.85" stopColor="#1a0f0a" />
+          <stop offset="1" stopColor="#0a0604" />
+        </linearGradient>
+        <linearGradient id={id('section')} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#050302" />
+          <stop offset="0.38" stopColor="#2a1f19" />
+          <stop offset="0.5" stopColor="#3b2e26" />
+          <stop offset="1" stopColor="#050302" />
+        </linearGradient>
+        {/* Polished gold for trims */}
+        <linearGradient id={id('gold')} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#6b4718" />
+          <stop offset="0.3" stopColor="#d2a65e" />
+          <stop offset="0.45" stopColor="#fff1d2" />
+          <stop offset="0.6" stopColor="#d9b06c" />
+          <stop offset="1" stopColor="#5e3d12" />
+        </linearGradient>
+        <linearGradient id={id('nib')} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff4dc" />
+          <stop offset="0.4" stopColor="#ddb06a" />
+          <stop offset="0.8" stopColor="#9c6c2a" />
+          <stop offset="1" stopColor="#5a3a12" />
+        </linearGradient>
+        <linearGradient id={id('plating')} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.6" stopColor="#dcd8d0" />
+          <stop offset="1" stopColor="#9a958c" />
+        </linearGradient>
+        <linearGradient id={id('gloss')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="0.15" stopColor="#ffffff" stopOpacity="0.55" />
+          <stop offset="0.85" stopColor="#ffffff" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+
+      {/* Finial: domed gold crown with a lacquer jewel */}
+      <path d="M9 9 C9 3.5 21 3.5 21 9 Z" fill={`url(#${id('gold')})`} />
+      <ellipse cx="15" cy="6.4" rx="3.2" ry="1.6" fill="#2a1810" opacity="0.85" />
+      <rect x="8.5" y="8.6" width="13" height="1.6" rx="0.8" fill={`url(#${id('gold')})`} />
+
+      {/* Cap */}
+      <path d="M7.5 10.2 H22.5 L23.5 66 H6.5 Z" fill={`url(#${id('lacquer')})`} />
+      <rect x="10" y="12" width="1.6" height="52" rx="0.8" fill={`url(#${id('gloss')})`} />
+
+      {/* Clip: tapered gold blade ending in a ball */}
+      <path d="M13.4 11.5 H16.6 L16.2 52 Q15 55.5 13.8 52 Z" fill={`url(#${id('gold')})`} />
+      <path d="M14.6 13 V50" stroke="#fff6e0" strokeOpacity="0.7" strokeWidth="0.5" />
+      <circle cx="15" cy="54.2" r="2.3" fill={`url(#${id('gold')})`} />
+      <circle cx="14.3" cy="53.5" r="0.7" fill="#fffaf0" opacity="0.8" />
+
+      {/* Cap bands: wide band between two hairlines */}
+      <rect x="6.4" y="58.5" width="17.2" height="1" fill={`url(#${id('gold')})`} />
+      <rect x="6.3" y="61" width="17.4" height="4.6" fill={`url(#${id('gold')})`} />
+      <path d="M6.3 62.6 H23.7 M6.3 64 H23.7" stroke="#4a3010" strokeOpacity="0.35" strokeWidth="0.35" />
+
+      {/* Cap lip and barrel joint */}
+      <rect x="6.6" y="66" width="16.8" height="1.4" fill="#0a0604" />
+      <rect x="7" y="67.4" width="16" height="1.2" fill={`url(#${id('gold')})`} />
+
+      {/* Barrel, gently tapering */}
+      <path d="M7 68.6 H23 L22 146 H8 Z" fill={`url(#${id('lacquer')})`} />
+      <rect x="10.4" y="71" width="1.5" height="72" rx="0.75" fill={`url(#${id('gloss')})`} />
+      <rect x="7.9" y="145" width="14.2" height="2.4" fill={`url(#${id('gold')})`} />
+
+      {/* Grip section: concave black resin */}
+      <path d="M8.6 147.4 H21.4 C20.2 156 19.8 162 19.6 168 H10.4 C10.2 162 9.8 156 8.6 147.4 Z" fill={`url(#${id('section')})`} />
+      <path d="M11.4 150 C11.9 156 12 162 12 166" stroke="#ffffff" strokeOpacity="0.22" strokeWidth="0.8" strokeLinecap="round" />
+      <rect x="10" y="167.4" width="10" height="1.6" rx="0.4" fill={`url(#${id('gold')})`} />
+
+      {/* Two-tone nib, tip down */}
+      <path d="M10.4 169 H19.6 L21.2 176 C20.8 185 17.6 193 15 201 C12.4 193 9.2 185 8.8 176 Z" fill={`url(#${id('nib')})`} stroke="#5c3f15" strokeWidth="0.45" />
+      <path d="M11.6 171 H18.4 L19.2 176.5 C18.6 182 16.8 186.5 15 190 C13.2 186.5 11.4 182 10.8 176.5 Z" fill={`url(#${id('plating')})`} opacity="0.92" />
+      {/* Scroll engraving */}
+      <path d="M12.2 175 C13.6 173.6 16.4 173.6 17.8 175 M12.6 178 C14 176.8 16 176.8 17.4 178" stroke="#8b8378" strokeWidth="0.35" fill="none" />
+      {/* Breather hole and slit */}
+      <circle cx="15" cy="181.5" r="1.35" fill="#140d08" stroke="#d4a76a" strokeWidth="0.35" />
+      <path d="M15 182.8 V200.6" stroke="#140d08" strokeWidth="0.6" />
+      {/* Iridium tip */}
+      <circle cx="15" cy="200.8" r="0.9" fill="#b9b3a8" />
+    </svg>
+  );
+}
 
 export function PenTray3D({ onDraftClick }: { onDraftClick: () => void }) {
+  const { t } = useI18n();
   const [isHovered, setIsHovered] = useState(false);
 
   return (
@@ -46,7 +149,7 @@ export function PenTray3D({ onDraftClick }: { onDraftClick: () => void }) {
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
           className="relative cursor-pointer flex flex-col items-center justify-center focus:outline-none z-10 w-full h-full"
-          title="執起鋼筆：開始撰寫全新日記 (Click to draft new entry)"
+          title={t('stationery.penTitle')}
         >
           {/* Extended Invisible Hit Area to guarantee zero oscillation/flicker */}
           <div className="absolute -inset-4 z-30 pointer-events-auto" />
@@ -91,138 +194,7 @@ export function PenTray3D({ onDraftClick }: { onDraftClick: () => void }) {
               willChange: 'transform',
             }}
           >
-            {/* 1. Cap Finial (Brass Crown) */}
-            <div 
-              className="w-3.5 h-2 rounded-t-full"
-              style={{
-                background: 'linear-gradient(180deg, #ffe8c2 0%, #d4a76a 50%, #8c622d 100%)',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.6), inset 0 0.5px 0.5px rgba(255,255,255,0.8)',
-              }}
-            />
-
-            {/* 2. Pen Cap Body with Gold Pocket Clip */}
-            <div 
-              className="relative w-4.5 h-16 rounded-t-xs flex flex-col items-center"
-              style={{
-                background: 'linear-gradient(90deg, #120b07 0%, #3a2517 25%, #69442a 50%, #3a2517 75%, #120b07 100%)',
-                boxShadow: '0 3px 6px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.3)',
-              }}
-            >
-              {/* Longitudinal Specular Highlight */}
-              <div className="absolute inset-y-0 left-[35%] w-[1.5px] bg-white/35 blur-[0.5px] pointer-events-none" />
-
-              {/* 3D Raised Gold Pocket Clip */}
-              <div 
-                className="absolute top-2 w-1 h-12 rounded-full pointer-events-none"
-                style={{
-                  background: 'linear-gradient(180deg, #fff0d0 0%, #c49a58 50%, #7d5218 100%)',
-                  boxShadow: '1px 2px 4px rgba(0,0,0,0.6), inset 0 0.5px 0.5px rgba(255,255,255,0.9)',
-                  transform: 'translateZ(3px)',
-                }}
-              >
-                {/* Teardrop Ball Clip Tip */}
-                <div 
-                  className="absolute bottom-0 -left-[1.5px] w-2 h-2 rounded-full"
-                  style={{
-                    background: 'radial-gradient(circle at 35% 35%, #fff0d0 0%, #c49a58 60%, #5e3c0c 100%)',
-                    boxShadow: '0 2px 3px rgba(0,0,0,0.4)',
-                  }}
-                />
-              </div>
-
-              {/* Triple Brass Cap Center Band */}
-              <div 
-                className="absolute bottom-0 inset-x-0 h-3 flex flex-col justify-between py-[1px]"
-                style={{
-                  background: 'linear-gradient(180deg, #ffe8c2 0%, #d4a76a 40%, #8c622d 80%, #ffe8c2 100%)',
-                  boxShadow: '0 1px 2px rgba(0,0,0,0.6), inset 0 0.5px 0.5px rgba(255,255,255,0.8)',
-                }}
-              >
-                <div className="w-full h-[0.5px] bg-black/40" />
-                <div className="w-full h-[0.5px] bg-black/40" />
-              </div>
-            </div>
-
-            {/* 3. Pen Barrel (Main Body) */}
-            <div 
-              className="relative w-4 h-20 flex flex-col items-center"
-              style={{
-                background: 'linear-gradient(90deg, #150d08 0%, #3e2719 25%, #70492e 50%, #3e2719 75%, #150d08 100%)',
-                boxShadow: '0 3px 6px rgba(0,0,0,0.45)',
-              }}
-            >
-              {/* Barrel Specular Highlight */}
-              <div className="absolute inset-y-0 left-[35%] w-[1.5px] bg-white/30 blur-[0.5px] pointer-events-none" />
-
-              {/* End of Barrel Gold Accent Ring */}
-              <div 
-                className="absolute bottom-0 inset-x-0 h-1"
-                style={{
-                  background: 'linear-gradient(180deg, #ffe8c2 0%, #d4a76a 50%, #8c622d 100%)',
-                  boxShadow: 'inset 0 0.5px 0.5px rgba(255,255,255,0.7)',
-                }}
-              />
-            </div>
-
-            {/* 4. Ergonomic Grip Section (Fingers rest here) */}
-            <div 
-              className="relative w-3.5 h-6 rounded-b-xs flex flex-col items-center"
-              style={{
-                background: 'linear-gradient(90deg, #0e0906 0%, #241810 50%, #0e0906 100%)',
-                boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.8)',
-              }}
-            >
-              {/* Nib Collar (Brass/Gold Band holding the nib) */}
-              <div 
-                className="absolute bottom-0 w-3 h-1"
-                style={{
-                  background: 'linear-gradient(180deg, #ffe8c2 0%, #c49a58 100%)',
-                  boxShadow: '0 1px 2px rgba(0,0,0,0.5)',
-                }}
-              />
-            </div>
-
-            {/* 5. 14k Two-Tone Masterpiece Gold Nib (Correctly oriented: sharp tip points DOWN) */}
-            <div className="relative -mt-0.5 filter drop-shadow-[0_3px_4px_rgba(0,0,0,0.6)]">
-              <svg width="20" height="28" viewBox="0 0 20 28" fill="none">
-                <defs>
-                  <linearGradient id="nibGoldGrad" x1="0" y1="0" x2="20" y2="28" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#fff3db" />
-                    <stop offset="35%" stopColor="#d9a75c" />
-                    <stop offset="75%" stopColor="#9e6e2b" />
-                    <stop offset="100%" stopColor="#543710" />
-                  </linearGradient>
-                  <linearGradient id="nibSilverGrad" x1="5" y1="4" x2="15" y2="24" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#ffffff" />
-                    <stop offset="60%" stopColor="#dedbd5" />
-                    <stop offset="100%" stopColor="#99958d" />
-                  </linearGradient>
-                </defs>
-
-                {/* Outer Nib Contour: Base at top (y=0), Shoulders at y=8, Curves down to sharp tip at (10, 27) */}
-                <path 
-                  d="M6 0 L14 0 L16 6 L18 9 C17 17, 13 22, 10 27 C7 22, 3 17, 2 9 L4 6 Z" 
-                  fill="url(#nibGoldGrad)" 
-                  stroke="#5c3f15" 
-                  strokeWidth="0.6" 
-                />
-
-                {/* Inner Platinum Filigree Inlay Wings */}
-                <path 
-                  d="M7 3 L13 3 L14 8 C13.5 15, 11.5 19, 10 23 C8.5 19, 6.5 15, 6 8 Z" 
-                  fill="url(#nibSilverGrad)" 
-                  stroke="#8f877d" 
-                  strokeWidth="0.4" 
-                  opacity="0.9" 
-                />
-
-                {/* Breather Hole */}
-                <circle cx="10" cy="10" r="1.4" fill="#150f0a" stroke="#d4a76a" strokeWidth="0.4" />
-
-                {/* Ink Slit (runs from breather hole straight to writing tip) */}
-                <line x1="10" y1="10" x2="10" y2="27" stroke="#150f0a" strokeWidth="0.8" />
-              </svg>
-            </div>
+            <FountainPen />
           </motion.div>
         </div>
       </div>
@@ -240,7 +212,7 @@ export function PenTray3D({ onDraftClick }: { onDraftClick: () => void }) {
       >
         <span className="w-1.5 h-1.5 rounded-full bg-[#d4a76a] shadow-[0_0_4px_#ffe4b3]" />
         <span className="text-[10px] font-serif font-bold text-[#ebd7c4] tracking-[0.14em] uppercase">
-          執筆 • DRAFT
+          {t('stationery.write')}
         </span>
       </motion.div>
     </div>
@@ -248,6 +220,7 @@ export function PenTray3D({ onDraftClick }: { onDraftClick: () => void }) {
 }
 
 export function WaxSealAndAudit3D({ onAuditClick }: { onAuditClick: () => void }) {
+  const { t } = useI18n();
   const [isHovered, setIsHovered] = useState(false);
 
   return (
@@ -346,7 +319,7 @@ export function WaxSealAndAudit3D({ onAuditClick }: { onAuditClick: () => void }
           }}
           transition={{ type: 'spring', stiffness: 250, damping: 18 }}
           style={{ transformStyle: 'preserve-3d' }}
-          title="執筆者主命鑰印信 (Master Key Audit Seal)"
+          title={t('stationery.sealTitle')}
         >
           {/* Spherical Crown / Turned Knob */}
           <div 
@@ -394,7 +367,7 @@ export function WaxSealAndAudit3D({ onAuditClick }: { onAuditClick: () => void }
       >
         <span className="w-1.5 h-1.5 rounded-full bg-[#d4a76a] shadow-[0_0_4px_#ffe4b3]" />
         <span className="text-[9.5px] sm:text-[10px] font-serif font-bold text-[#ebd7c4] tracking-[0.14em] uppercase">
-          審計 • AUDIT
+          {t('stationery.audit')}
         </span>
       </motion.div>
     </div>
@@ -402,6 +375,7 @@ export function WaxSealAndAudit3D({ onAuditClick }: { onAuditClick: () => void }
 }
 
 export function CrystalInkwell3D({ onInkClick }: { onInkClick: () => void }) {
+  const { t } = useI18n();
   const [isHovered, setIsHovered] = useState(false);
 
   return (
@@ -414,7 +388,7 @@ export function CrystalInkwell3D({ onInkClick }: { onInkClick: () => void }) {
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         className="group relative flex flex-col items-center cursor-pointer p-1"
-        title="Essence of Time 復古重晶刻面墨水瓶 (Click to inspect)"
+        title={t('stationery.inkTitle')}
       >
         {/* Stationary Hitbox */}
         <div className="absolute -inset-4 z-20 pointer-events-auto" />
@@ -504,14 +478,14 @@ export function CrystalInkwell3D({ onInkClick }: { onInkClick: () => void }) {
             }}
           >
             <div className="text-[7.5px] font-sans font-bold leading-none tracking-[0.16em] text-[#2d2926]/60 uppercase">
-              Essence of
+              {t('stationery.labelTop')}
             </div>
             <div className="text-[9px] font-serif font-black tracking-wider text-[#1a1a1a] leading-tight mt-0.5">
-              TIME
+              {t('stationery.labelMain')}
             </div>
             <div className="w-3/4 h-[0.5px] bg-[#c4a484] mx-auto my-[2px]" />
-            <div className="text-[7px] font-serif italic text-[#8b5e3c] leading-none">
-              Nostalgia • 1928
+            <div className="text-[7px] font-serif italic text-[#8b5e3c] leading-none whitespace-nowrap tracking-tight">
+              {t('stationery.labelSub')}
             </div>
           </div>
 
@@ -536,7 +510,7 @@ export function CrystalInkwell3D({ onInkClick }: { onInkClick: () => void }) {
       >
         <span className="w-1.5 h-1.5 rounded-full bg-[#d4a76a] shadow-[0_0_4px_#ffe4b3]" />
         <span className="text-[9.5px] sm:text-[10px] font-serif font-bold text-[#ebd7c4] tracking-[0.14em] uppercase">
-          墨水 • INK
+          {t('stationery.ink')}
         </span>
       </motion.div>
     </div>

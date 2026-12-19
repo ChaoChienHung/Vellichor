@@ -29,8 +29,8 @@ Vellichor 是 offline-first 的加密日記本：SQLite 是唯一真相來源（
 
 ## 心緒與標籤統計
 
-- `VintageCalendar` 在執筆與日期篩選共用，可直接輸入年份、選月份，再點選日期。
-- Ledger 的「統計」頁按週、月、年呈現心緒篇數趨勢、心緒比重及熱門標籤。
+- `VintageCalendar` 在執筆與 Ledger 日期區間（起訖、含端點）共用，可直接輸入年份、選月份，再點選日期。
+- Ledger 的「統計」頁按年、月、日呈現心緒篇數趨勢、心緒比重及熱門標籤；時間軸從第一篇到最後一篇連續排列，沒有隨筆的期間記為 0。
 - `/api/entries/analytics` 經 session 驗證後，由 `core.list_entry_analytics` 讀取該使用者所有隨筆的日期、心緒及標籤；不讀取或回傳加密內文。前端只在開啟統計頁時請求資料，統計結果不寫入瀏覽器儲存。
 
 ## Key Rotation（主密碼輪替 / Re-key）

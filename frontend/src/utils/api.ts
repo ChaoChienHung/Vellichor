@@ -1,3 +1,12 @@
+import { getLang, translate } from '../i18n';
+
+export type AuthErrorCode = 'invalid_credentials' | 'username_taken' | 'missing_fields' | 'signup_failed';
+
+/** Auth error with a stable code; the message is in the current UI language. */
+function authError(code: AuthErrorCode): Error & { code: AuthErrorCode } {
+  return Object.assign(new Error(translate(`auth.${code}`)), { code });
+}
+
 import { DiaryEntry } from '../types';
 
 type ApiUser = { username: string; penName: string; isLoggedIn: boolean };
@@ -41,10 +50,10 @@ export async function apiLogin(payload: { username: string; password: string }):
       return await res.json();
     }
     if (res.status === 401) {
-      throw new Error('帳號或主密碼不正確');
+      throw authError('invalid_credentials');
     }
   } catch (err: any) {
-    if (err?.message === '帳號或主密碼不正確') throw err;
+    if (err?.code === 'invalid_credentials') throw err;
   }
 
   // Graceful fallback to form POST /login for live backward-compatibility
@@ -60,7 +69,7 @@ export async function apiLogin(payload: { username: string; password: string }):
     const test = await fetch('/api/entries/full', { credentials: 'same-origin' });
     if (test.ok) return { ok: true };
   }
-  throw new Error('帳號或主密碼不正確');
+  throw authError('invalid_credentials');
 }
 
 export async function apiSignup(payload: { username: string; password: string; pen_name?: string }): Promise<{ ok: boolean; user?: any }> {
@@ -74,16 +83,12 @@ export async function apiSignup(payload: { username: string; password: string; p
     if (res.ok) {
       return await res.json();
     }
-    const errData = await res.json().catch(() => null);
-    if (errData && errData.detail) {
-      const msg = typeof errData.detail === 'string' ? errData.detail : (errData.detail.message || JSON.stringify(errData.detail));
-      throw new Error(msg);
-    }
-    if (res.status === 409) {
-      throw new Error('此帳號名稱已存在。為保護已有帳號之隨筆資料，請直接解鎖登入或更換帳號。');
-    }
+    // Server messages are not localized, so map known statuses to UI text.
+    if (res.status === 409) throw authError('username_taken');
+    if (res.status === 400) throw authError('missing_fields');
+    throw authError('signup_failed');
   } catch (err: any) {
-    if (err?.message && !err.message.includes('fetch')) {
+    if (err?.code) {
       throw err;
     }
   }
@@ -101,7 +106,7 @@ export async function apiSignup(payload: { username: string; password: string; p
     const test = await fetch('/api/entries/full', { credentials: 'same-origin' });
     if (test.ok) return { ok: true };
   }
-  throw new Error('註冊失敗：此帳號名稱可能已存在，請直接解鎖或更換帳號。');
+  throw authError('signup_failed');
 }
 
 export async function apiLogout(): Promise<{ ok: boolean }> {
@@ -210,16 +215,19 @@ export async function importEntriesFile(
   }
   if (!resp.ok) {
     const text = await resp.text().catch(() => '');
-    let errMsg = '匯入失敗：檔案格式不符合 Vellichor 隨筆規格，系統未做任何處理。';
-    try {
-      const data = JSON.parse(text);
-      if (data?.detail?.message) {
-        errMsg = data.detail.message;
-      } else if (typeof data?.detail === 'string') {
-        errMsg = data.detail;
+    let errMsg = translate('io.importFailedFormat');
+    // Server details are Chinese-only; show them only in the Chinese UI.
+    if (getLang() === 'zh-TW') {
+      try {
+        const data = JSON.parse(text);
+        if (data?.detail?.message) {
+          errMsg = data.detail.message;
+        } else if (typeof data?.detail === 'string') {
+          errMsg = data.detail;
+        }
+      } catch {
+        if (text) errMsg = text;
       }
-    } catch {
-      if (text) errMsg = text;
     }
     throw new Error(errMsg);
   }

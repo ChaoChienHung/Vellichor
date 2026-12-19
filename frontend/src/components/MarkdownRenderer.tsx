@@ -2,6 +2,10 @@ import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ZoomIn, X, ExternalLink, CheckSquare, Square, BookOpen } from 'lucide-react';
 import { parseListItem, buildListBlocks, ListBlock, ParsedListItem } from '../utils/markdownList';
+import { useI18n } from '../i18n';
+
+// Default alt text older entries stored inside the Markdown; never shown as a caption.
+const LEGACY_DEFAULT_ALT = '手帳隨筆插圖';
 
 const MAX_VISUAL_LIST_DEPTH = 4;
 
@@ -14,10 +18,11 @@ interface MarkdownRendererProps {
 }
 
 export default function MarkdownRenderer({ content, className = '', onSelectEntry, inkColor, fontFamily }: MarkdownRendererProps) {
+  const { t } = useI18n();
   const [activeImage, setActiveImage] = useState<{ src: string; alt: string } | null>(null);
 
   if (!content) {
-    return <span className="text-[#2d2926]/40 italic">(本篇隨筆尚無內容)</span>;
+    return <span className="text-[#2d2926]/40 italic">{t('md.empty')}</span>;
   }
 
   // Parse inline Markdown tokens: Bold, Italic, Strikethrough, Code, Links, Images, Inline Ink Colors & Fonts
@@ -66,7 +71,8 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
 
       if (match[1]) {
         // Image: ![alt](url)
-        const alt = match[2] || '手帳隨筆插圖';
+        const caption = match[2] && match[2] !== LEGACY_DEFAULT_ALT ? match[2] : '';
+        const alt = caption || t('md.imageAlt');
         const src = match[3];
         nodes.push(
           <span
@@ -89,9 +95,9 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
                   <ZoomIn className="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" />
                 </span>
               </span>
-              {alt && alt !== '手帳隨筆插圖' && (
+              {caption && (
                 <span className="block mt-1.5 text-xs text-[#2d2926]/75 font-serif italic text-center px-1 truncate max-w-xs mx-auto">
-                  {alt}
+                  {caption}
                 </span>
               )}
             </span>
@@ -127,7 +133,7 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
                   onSelectEntry(targetId);
                 }
               }}
-              title={`翻閱關聯隨筆 (代碼: ${targetId.slice(0, 8)})`}
+              title={t('md.openLinked', { id: targetId.slice(0, 8) })}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 my-0.5 rounded-md bg-[#ebd7c4]/40 hover:bg-[#ebd7c4]/80 text-[#8c6239] hover:text-[#5a3e23] font-serif text-[15px] font-medium transition-colors border border-[#8c6239]/20 shadow-2xs cursor-pointer align-baseline"
             >
               <BookOpen className="w-3 h-3 opacity-75 inline" />
@@ -177,7 +183,7 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
                 onSelectEntry(targetId);
               }
             }}
-            title={`點擊翻閱關聯隨筆 (ID: ${targetId.slice(0, 8)})`}
+            title={t('md.openLinked', { id: targetId.slice(0, 8) })}
             className="inline-flex items-center gap-1 px-1.5 py-0.5 my-0.5 rounded-md bg-[#ebd7c4]/40 hover:bg-[#ebd7c4]/80 text-[#8c6239] hover:text-[#5a3e23] font-serif text-[15px] font-medium transition-colors border border-[#8c6239]/20 shadow-2xs cursor-pointer align-baseline"
           >
             <BookOpen className="w-3 h-3 opacity-75 inline" />
@@ -515,7 +521,7 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
                 type="button"
                 onClick={() => setActiveImage(null)}
                 className="absolute top-2 right-2 p-1.5 rounded-full bg-black/60 text-white hover:bg-black/80 transition-colors z-10 cursor-pointer"
-                title="關閉放大"
+                title={t('md.closeZoom')}
               >
                 <X className="w-4 h-4" />
               </button>
