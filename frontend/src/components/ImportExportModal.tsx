@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { DiaryEntry, UserProfile } from '../types';
 import { getExportUrl, importEntriesFile } from '../utils/api';
+import { useI18n } from '../i18n';
 
 interface ImportExportModalProps {
   entries: DiaryEntry[];
@@ -39,6 +40,7 @@ export default function ImportExportModal({
   onImportComplete,
   defaultTab = 'export',
 }: ImportExportModalProps) {
+  const { t } = useI18n();
   const [tab, setTab] = useState<'export' | 'import'>(defaultTab);
 
   // Export states
@@ -113,7 +115,7 @@ export default function ImportExportModal({
   const handleFileSelected = (file: File) => {
     const ext = file.name.split('.').pop()?.toLowerCase();
     if (!['zip', 'json', 'md', 'markdown', 'txt', 'vellichor'].includes(ext || '')) {
-      setImportError('僅支援 .zip 壓縮包、.vellichor 加密檔、.json 備份檔、或 .md Markdown 隨筆檔案。');
+      setImportError(t('io.unsupportedFile'));
       return;
     }
     setSelectedFile(file);
@@ -134,10 +136,10 @@ export default function ImportExportModal({
         setImportResult(res);
         await onImportComplete();
       } else {
-        setImportError('匯入失敗，請確認檔案格式或解密密碼是否正確。');
+        setImportError(t('io.importFailed'));
       }
     } catch (e: any) {
-      setImportError(e?.message || '匯入時發生連線或格式錯誤。');
+      setImportError(e?.message || t('io.importError'));
     } finally {
       setIsImporting(false);
     }
@@ -171,7 +173,7 @@ export default function ImportExportModal({
             </div>
             <div>
               <h2 className="text-xl font-bold text-amber-950 flex items-center gap-2">
-                <span>隨筆編目匯出與匯入</span>
+                <span>{t('io.title')}</span>
                 <span className="text-[10px] font-mono uppercase bg-amber-900/10 text-amber-900 px-1.5 py-0.5 rounded-md border border-amber-900/15">
                   SCHEMA V1.0
                 </span>
@@ -201,7 +203,7 @@ export default function ImportExportModal({
             }`}
           >
             <Download className="w-3.5 h-3.5" />
-            <span>隨筆匯出 (EXPORT)</span>
+            <span>{t('io.exportTab')}</span>
           </button>
 
           <button
@@ -213,7 +215,7 @@ export default function ImportExportModal({
             }`}
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>隨筆匯入 (IMPORT)</span>
+            <span>{t('io.importTab')}</span>
           </button>
         </div>
 
@@ -231,7 +233,7 @@ export default function ImportExportModal({
                 {/* 1. Security Mode Selection */}
                 <div>
                   <label className="text-xs font-bold text-amber-950 block mb-1.5 uppercase tracking-wider font-mono">
-                    1. 安全規格模式 (Security Mode)
+                    {t('io.step1')}
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {/* Encrypted Option (Recommended) */}
@@ -249,14 +251,14 @@ export default function ImportExportModal({
                       <div className="flex items-center justify-between mb-1">
                         <div className="flex items-center gap-1.5 text-emerald-950 font-bold text-xs">
                           <Lock className="w-3.5 h-3.5 text-emerald-700" />
-                          <span>安全加密導出 (Encrypted)</span>
+                          <span>{t('io.encrypted')}</span>
                         </div>
                         <span className="text-[9px] font-sans font-semibold bg-emerald-800/15 text-emerald-800 border border-emerald-800/25 px-1 rounded-md">
-                          ★ 守則推薦
+                          {t('io.recommended')}
                         </span>
                       </div>
                       <p className="text-[10.5px] text-amber-900/75 leading-relaxed font-sans">
-                        每一篇隨筆獨立以 <strong>AES-GCM-256</strong> 演算法加密封裝，可安心存放於雲端或隨身碟。
+                        {t('io.encryptedDesc')}
                       </p>
                     </div>
 
@@ -272,14 +274,14 @@ export default function ImportExportModal({
                       <div className="flex items-center justify-between mb-1">
                         <div className="flex items-center gap-1.5 text-amber-950 font-bold text-xs">
                           <Unlock className="w-3.5 h-3.5 text-amber-700" />
-                          <span>純文字明文 (Plaintext)</span>
+                          <span>{t('io.plaintext')}</span>
                         </div>
                         <span className="text-[9px] font-sans font-semibold bg-amber-800/10 text-amber-800 border border-amber-800/20 px-1 rounded-md">
-                          相容外用
+                          {t('io.compatible')}
                         </span>
                       </div>
                       <p className="text-[10.5px] text-amber-900/75 leading-relaxed font-sans">
-                        未加密純文字，直接相容 Obsidian、Notion 或其他 Markdown 閱讀器。
+                        {t('io.plaintextDesc')}
                       </p>
                     </div>
                   </div>
@@ -288,7 +290,7 @@ export default function ImportExportModal({
                 {/* 2. Scope Selection */}
                 <div>
                   <label className="text-xs font-bold text-amber-950 block mb-1.5 uppercase tracking-wider font-mono">
-                    2. 選擇匯出範圍 (Export Scope)
+                    {t('io.step2')}
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <button
@@ -301,13 +303,13 @@ export default function ImportExportModal({
                       }`}
                     >
                       <div className="font-bold text-sm text-amber-950 flex items-center justify-between">
-                        <span>全部隨筆檔案</span>
+                        <span>{t('io.allEntries')}</span>
                         <span className="text-[10px] font-mono bg-amber-900/10 px-1.5 py-0.5 rounded-md">
-                          {entries.length} 篇
+                          {t('common.entriesCount', { count: entries.length })}
                         </span>
                       </div>
                       <p className="text-[11px] text-amber-900/70 font-sans mt-1">
-                        打包匯出您帳號下所有的日記隨筆紀錄（每篇一檔）。
+                        {t('io.allEntriesDesc')}
                       </p>
                     </button>
 
@@ -324,10 +326,10 @@ export default function ImportExportModal({
                       }`}
                     >
                       <div className="font-bold text-sm text-amber-950 truncate">
-                        單篇隨筆：{selectedEntry ? selectedEntry.title : '未選取隨筆'}
+                        {t('io.singleEntry', { title: selectedEntry ? selectedEntry.title : t('io.noneSelected') })}
                       </div>
                       <p className="text-[11px] text-amber-900/70 font-sans mt-1">
-                        {selectedEntry ? `僅匯出目前翻閱之隨筆 (${selectedEntry.date})` : '請先在隨筆列表中選取特定日記'}
+                        {selectedEntry ? t('io.singleEntryDesc', { date: selectedEntry.date }) : t('io.selectFirst')}
                       </p>
                     </button>
                   </div>
@@ -336,7 +338,7 @@ export default function ImportExportModal({
                 {/* 3. Format Selection */}
                 <div>
                   <label className="text-xs font-bold text-amber-950 block mb-1.5 uppercase tracking-wider font-mono">
-                    3. 封裝檔案格式 (Format Specification)
+                    {t('io.step3')}
                   </label>
                   
                   {exportMode === 'encrypted' ? (
@@ -352,10 +354,10 @@ export default function ImportExportModal({
                       >
                         <div className="flex items-center gap-1.5 text-amber-900 mb-1">
                           <FileArchive className="w-4 h-4 text-emerald-800" />
-                          <span className="font-bold text-xs">ZIP 加密封存包 (.zip)</span>
+                          <span className="font-bold text-xs">{t('io.zipEncrypted')}</span>
                         </div>
                         <p className="text-[10.5px] text-amber-900/70 leading-relaxed font-sans">
-                          推薦全備份。內含 <code>entries/</code> 目錄，每篇隨筆皆為獨立加密檔案 (<code>.vellichor</code>) 與清單。
+                          {t('io.zipEncryptedDesc')}
                         </p>
                       </div>
 
@@ -370,10 +372,10 @@ export default function ImportExportModal({
                       >
                         <div className="flex items-center gap-1.5 text-amber-900 mb-1">
                           <Lock className="w-4 h-4 text-emerald-800" />
-                          <span className="font-bold text-xs">Vellichor 加密檔案 (.vellichor)</span>
+                          <span className="font-bold text-xs">{t('io.vellichorFile')}</span>
                         </div>
                         <p className="text-[10.5px] text-amber-900/70 leading-relaxed font-sans">
-                          單篇獨立加密檔案，內嵌 AES-GCM-256 驗證標籤與金鑰鹽值。
+                          {t('io.vellichorFileDesc')}
                         </p>
                       </div>
                     </div>
@@ -390,10 +392,10 @@ export default function ImportExportModal({
                       >
                         <div className="flex items-center gap-1.5 text-amber-900 mb-1">
                           <FileArchive className="w-4 h-4 text-amber-800" />
-                          <span className="font-bold text-xs">ZIP 壓縮封存包</span>
+                          <span className="font-bold text-xs">{t('io.zipPlain')}</span>
                         </div>
                         <p className="text-[10px] text-amber-900/70 leading-relaxed font-sans">
-                          內含每篇獨立 Markdown (.md) 與總索引 JSON，方便整理與歸檔。
+                          {t('io.zipPlainDesc')}
                         </p>
                       </div>
 
@@ -411,7 +413,7 @@ export default function ImportExportModal({
                           <span className="font-bold text-xs">Markdown (.md)</span>
                         </div>
                         <p className="text-[10px] text-amber-900/70 leading-relaxed font-sans">
-                          YAML Frontmatter 元數據，支援 Obsidian/Notion 標籤。
+                          {t('io.markdownDesc')}
                         </p>
                       </div>
 
@@ -426,10 +428,10 @@ export default function ImportExportModal({
                       >
                         <div className="flex items-center gap-1.5 text-amber-900 mb-1">
                           <FileCode className="w-4 h-4 text-amber-800" />
-                          <span className="font-bold text-xs">JSON 結構檔</span>
+                          <span className="font-bold text-xs">{t('io.json')}</span>
                         </div>
                         <p className="text-[10px] text-amber-900/70 leading-relaxed font-sans">
-                          標準 Schema 規格結構化資料，便於程式串接與資料庫備份。
+                          {t('io.jsonDesc')}
                         </p>
                       </div>
                     </div>
@@ -441,14 +443,14 @@ export default function ImportExportModal({
                   <div className="p-3 bg-amber-500/10 border border-amber-600/30 rounded-lg flex items-start gap-2.5 text-amber-900">
                     <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                     <div className="text-xs leading-relaxed font-sans">
-                      <strong>⚠️ 安全守則提醒</strong>：此動作將為您匯出已解密的純文字隨筆資料。匯出後請妥善保存於受保護的本機磁碟，切勿上傳至未受信任的公開雲端。
+                      <strong>{t('io.plainWarnTitle')}</strong>{t('io.plainWarn')}
                     </div>
                   </div>
                 ) : (
                   <div className="p-3 bg-emerald-700/10 border border-emerald-800/25 rounded-lg flex items-start gap-2.5 text-emerald-950">
                     <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                     <div className="text-xs leading-relaxed font-sans">
-                      <strong>守則承諾</strong>：已自動採用您的執筆主金鑰完成全量 AES-GCM-256 離線重加密，備份檔即便失竊亦無法被無金鑰者解讀。
+                      <strong>{t('io.encryptedNoteTitle')}</strong>{t('io.encryptedNote')}
                     </div>
                   </div>
                 )}
@@ -462,7 +464,7 @@ export default function ImportExportModal({
                     className="flex items-center gap-2 px-5 py-2.5 bg-amber-950 hover:bg-black text-amber-50 rounded-lg text-xs font-serif uppercase tracking-wider transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
-                    <span>{isExporting ? '打包匯出中…' : '立即下載備份檔案'}</span>
+                    <span>{isExporting ? t('io.exporting') : t('io.download')}</span>
                   </button>
                 </div>
               </motion.div>
@@ -505,19 +507,19 @@ export default function ImportExportModal({
                     {selectedFile ? (
                       <div>
                         <span className="font-bold text-sm text-emerald-950 block">
-                          已就緒：{selectedFile.name}
+                          {t('io.ready', { name: selectedFile.name })}
                         </span>
                         <span className="text-xs text-amber-900/60 font-mono mt-0.5 block">
-                          大小: {(selectedFile.size / 1024).toFixed(1)} KB
+                          {t('io.size', { size: (selectedFile.size / 1024).toFixed(1) })}
                         </span>
                       </div>
                     ) : (
                       <div>
                         <span className="font-bold text-sm text-amber-950 block">
-                          拖曳檔案至此處，或點擊選取備份檔案
+                          {t('io.dropHere')}
                         </span>
                         <span className="text-xs text-amber-900/65 font-sans mt-1 block">
-                          支援格式：ZIP 壓縮包 (.zip)、Vellichor 加密檔 (.vellichor)、JSON 備份檔 (.json)、Markdown 筆記 (.md)
+                          {t('io.supported')}
                         </span>
                       </div>
                     )}
@@ -528,11 +530,11 @@ export default function ImportExportModal({
                 <div className="p-3 bg-amber-900/5 border border-amber-900/15 rounded-lg">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-amber-950 mb-1">
                     <Key className="w-3.5 h-3.5 text-amber-800" />
-                    <span>備份解密密碼（非加密檔可留空）</span>
+                    <span>{t('io.filePassword')}</span>
                   </div>
                   <input
                     type="password"
-                    placeholder="若此備份檔設定了專屬密碼，請在此輸入解密…"
+                    placeholder={t('io.filePasswordPlaceholder')}
                     value={importPassword}
                     onChange={(e) => setImportPassword(e.target.value)}
                     className="w-full px-3 py-1.5 text-xs bg-[#fcfaf7] border border-amber-900/20 rounded-lg font-sans focus:outline-none focus:border-amber-900/60 text-amber-950"
@@ -551,7 +553,7 @@ export default function ImportExportModal({
                   <div className="p-3 bg-emerald-800/10 border border-emerald-800/30 rounded-lg flex items-start gap-2 text-emerald-950 text-xs">
                     <CheckCircle className="w-4 h-4 text-emerald-800 shrink-0 mt-0.5" />
                     <div className="font-sans leading-relaxed">
-                      <strong>匯入成功！</strong> 共解析 {importResult.total} 篇隨筆，成功加密寫入 {importResult.imported} 篇。
+                      <strong>{t('io.importSuccessTitle')}</strong> {t('io.importSuccess', { total: importResult.total, imported: importResult.imported })}
                     </div>
                   </div>
                 )}
@@ -560,7 +562,7 @@ export default function ImportExportModal({
                 <div className="p-3 bg-amber-800/5 border border-amber-900/15 rounded-lg flex items-start gap-2.5 text-amber-950 text-xs font-sans leading-relaxed">
                   <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                   <div>
-                    <strong>自動加密契約</strong>：無論匯入單篇 Markdown 或全份 ZIP，後端均自動以您的主密鑰經過 AES-GCM-256 演算法重新封裝後落盤，確保持久化資料安全。
+                    <strong>{t('io.importNoteTitle')}</strong>{t('io.importNote')}
                   </div>
                 </div>
 
@@ -573,7 +575,7 @@ export default function ImportExportModal({
                     className="flex items-center gap-2 px-5 py-2.5 bg-amber-950 hover:bg-black text-amber-50 rounded-lg text-xs font-serif uppercase tracking-wider transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
                   >
                     <Upload className="w-4 h-4" />
-                    <span>{isImporting ? '解密並加密寫入中…' : '確認並開始匯入'}</span>
+                    <span>{isImporting ? t('io.importing') : t('io.startImport')}</span>
                   </button>
                 </div>
               </motion.div>
@@ -583,12 +585,12 @@ export default function ImportExportModal({
 
         {/* Modal Footer */}
         <div className="mt-5 pt-3 border-t border-amber-900/15 flex items-center justify-between text-[11px] text-amber-900/60 font-mono">
-          <span>AES-GCM-256 Storage Engine • Portable Ledger</span>
+          <span>{t('io.footer')}</span>
           <button
             onClick={onClose}
             className="px-3 py-1 rounded-lg hover:bg-amber-900/10 text-amber-950 transition-colors cursor-pointer"
           >
-            關閉視窗
+            {t('common.close')}
           </button>
         </div>
       </motion.div>

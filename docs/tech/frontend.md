@@ -44,8 +44,11 @@
 frontend/src/
 ├── main.tsx                    # ReactDOM 掛載點
 ├── App.tsx                     # 根元件（狀態初始化、載入 SkeuomorphicDesk）
-├── index.css                   # 全域樣式（字體引入、Tailwind、CSS 變數）
+├── index.css                   # 全域樣式（字體引入、Tailwind `@theme` design tokens、搜尋高亮 ::highlight）
 ├── types.ts                    # 核心介面定義 (DiaryEntry, UserProfile, BookViewMode)
+├── i18n/
+│   ├── index.tsx               # LanguageProvider、useI18n()、translate()（非 React 模組用）
+│   └── messages.ts             # 介面文字：zh-TW 為來源，en 以 Record<MessageKey,string> 強制補齊
 ├── utils/
 │   ├── api.ts                  # Fetch API 封裝（處理 Cookie、錯誤彈窗等）
 │   ├── entryParser.ts          # 隨筆心情札記與正文分解打包工具
@@ -55,10 +58,14 @@ frontend/src/
     ├── SkeuomorphicDesk.tsx     # 書桌主場景（書桌材質、頂部 Navbar、文具擺設）
     ├── VellichorBook.tsx        # 日記本主體（封面閉合 / 內頁展開狀態機）
     ├── DiaryWriter.tsx          # 執筆介面：Markdown 工具列、Tab/Shift+Tab 清單縮排、自訂心緒與圖示選擇器、寫作/預覽分頁、拖曳與剪貼簿貼圖
-    ├── DiarySearch.tsx          # 歷史 Ledger：左頁目錄索引 + 右頁詳情閱覽
+    ├── DiarySearch.tsx          # 歷史 Ledger：左頁目錄索引（固定高度卡片、頁碼輸入、日期區間、全文搜尋）+ 右頁詳情閱覽
+    ├── DiaryAnalytics.tsx       # 心緒與標籤統計（年／月／日，連續時間軸）
+    ├── Stationery3D.tsx         # 桌面文具：SVG 鋼筆、火漆印章、水晶墨水瓶
+    ├── InkStudioModal.tsx       # 墨水顏色與字體設定
+    ├── ImportExportModal.tsx    # 匯入／匯出
     ├── MarkdownRenderer.tsx     # 古典手帳風 Markdown 解析與拍立得相框（支援多層巢狀清單、燈箱放大）
     ├── DeskUnlockModal.tsx      # 擬物火漆印章解鎖/註冊彈窗（含帳號重疊保護引導）
-    ├── UserAccountModal.tsx     # 執筆人帳號設定、主密碼輪替（Re-key）、安全證章
+    ├── UserAccountModal.tsx     # 「設定」視窗：介面語言、筆名、主密碼輪替（Re-key）、安全紀錄
     ├── PenScribbleAnimation.tsx # 落款簽名時的手寫動效回饋
     ├── VintageCalendar.tsx      # 紙質日期選擇器（執筆與日期篩選共用）
     └── VintageSelect.tsx        # 取代原生 <select> 的紙質下拉選單（listbox 鍵盤操作）
@@ -232,6 +239,7 @@ export default defineConfig({
        <FountainPenAssembly />
      </motion.div>
      ```
+  鋼筆本體現為單一 SVG（`Stationery3D.tsx` 的 `FountainPen`）：頂冠、漆面筆蓋與錐形筆夾、金屬環、筆身、內凹握位、雙色鍍金筆尖（含刻紋、氣孔、中縫與銥粒），漸層 id 由 `useId` 產生。
   3. **動態接觸柔陰影**：底層投影在 Hover 時擴散淡化（`scale: 1.15, opacity: 0.35, blur: 7px`），靜止時聚攏銳化（`scale: 1, opacity: 0.75, blur: 2.5px`），呈現真實桌面光學倒影。
 
 ---
@@ -380,12 +388,31 @@ const handleInternalLinkSelect = (targetId: string) => {
 
 ---
 
-## 6. 前端重構與優化藍圖 (Refactoring Roadmap)
+## 6. 介面語言與 Ledger 互動
+
+### 6.1 介面語言（i18n）
+
+- 支援繁體中文（`zh-TW`，預設）與英文（`en`），在「設定」視窗切換；偏好存在 `localStorage` 的 `vellichor_ui_language`（只是介面偏好，不是日記資料），並同步 `<html lang>`。
+- 所有介面文字都經 `t(key)`／`translate(key)` 取得；`messages.ts` 的英文表型別為 `Record<MessageKey, string>`，漏翻會在 `npm run lint` 失敗。`{name}` 為插值；`<key>.one` 在 `count === 1` 時取代單數形式。
+- 介面只用一種語言：中文介面不附英文、英文介面不夾中文。日記內容（標題、內文、使用者自訂標籤）與內文格式標記（如【心情札記】）不翻譯。
+- 日期與時間依 `localeOf(lang)` 格式化；API 錯誤以錯誤碼（如 `username_taken`）判斷，不比對中文字串。
+
+### 6.2 Ledger
+
+- **固定大小卡片**：目錄卡片固定 96px 高（標籤一行、摘要兩行），左頁以 `ResizeObserver` 計算每頁可放的張數（窄螢幕固定 4 張），書頁本身固定高度，不隨內容伸縮。
+- **頁碼輸入**：頁碼為可輸入欄位，Enter／失焦跳頁，超出範圍自動夾回 1～總頁數，Esc 還原。
+- **日期區間**：起、訖兩個 `VintageCalendar`（各自可留空為不限），含端點；起日晚於訖日時自動對調。
+- **全文搜尋**：Ctrl／Cmd + F 開啟 Ledger 並聚焦搜尋框（寫作中與彈窗開啟時不攔截瀏覽器原生搜尋）。比對標題、內文與標籤；目前隨筆的命中以 CSS Custom Highlight API（`::highlight(vellichor-search)`）標示，不改動 DOM；Enter／Shift+Enter 在命中間切換，只有命中在畫面外才捲動。
+- **窄螢幕**：左右頁改為上下堆疊、不壓縮高度，整本書內部捲動。
+
+---
+
+## 7. 前端重構與優化藍圖 (Refactoring Roadmap)
 
 1. **拆分 `SkeuomorphicDesk.tsx`**：
    - 當前元件負擔較重，可進一步拆出獨立之文具裝飾與燈光控制子元件。
 2. **SVG 全域 ID 衝突消除**：
-   - 桌面與書本使用之 SVG 漸層（Gradient）與濾鏡（Filter）目前有全域重複的 `id="wood-grain"` 等，易造成不同元件渲染互相覆蓋，需改為隨機 prefix 或模組化定義。
+   - 桌面與書本使用之 SVG 漸層（Gradient）與濾鏡（Filter）目前有全域重複的 `id="wood-grain"` 等，易造成不同元件渲染互相覆蓋，需改為隨機 prefix 或模組化定義（鋼筆 `FountainPen` 已改用 `useId`）。
 3. **頁面翻轉手勢與箭頭動畫**：
    - 書本展開後，左右頁需補齊翻頁微動畫與左右翻頁箭頭引導（見 TODO P0）。
 

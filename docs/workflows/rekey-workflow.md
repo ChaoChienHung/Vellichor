@@ -7,9 +7,9 @@ Rotate the user master password and re-encrypt all diary entries. 原理與交�
 ## UI Flow
 
 - Open `/app`
-- Click `執筆人證`
-- Fill `舊主密碼` + `新主密碼`
-- Submit `執行重加密與金鑰重構`
+- Click `設定`（英文介面為 `Settings`）
+- Fill `目前的主密碼` + `新的主密碼`
+- Submit `變更密碼並重新加密`
 
 ## API Flow
 

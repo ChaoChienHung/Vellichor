@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { User, KeyRound, Terminal, Lock, CheckCircle, RefreshCcw, LogOut } from 'lucide-react';
-import { UserProfile, DatabaseState } from '../types';
+import { Settings, KeyRound, ScrollText, Lock, CheckCircle, RefreshCcw, LogOut, Languages, X, PenLine } from 'lucide-react';
+import { UserProfile } from '../types';
+import { useI18n, LANGUAGES } from '../i18n';
 
 interface UserAccountModalProps {
   currentUser: UserProfile;
@@ -12,6 +13,11 @@ interface UserAccountModalProps {
   onLogout?: () => void;
 }
 
+/**
+ * Settings (formerly 執筆人證): interface language, pen name, master password
+ * re-key and the session security log. Soft parchment palette: low-contrast
+ * borders, no black panels.
+ */
 export default function UserAccountModal({
   currentUser,
   securityLogs,
@@ -20,6 +26,7 @@ export default function UserAccountModal({
   onRekey,
   onLogout
 }: UserAccountModalProps) {
+  const { t, lang, setLang } = useI18n();
   const [penName, setPenName] = useState(currentUser.penName);
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -27,7 +34,6 @@ export default function UserAccountModal({
   const [isSaved, setIsSaved] = useState(false);
   const [isRekeying, setIsRekeying] = useState(false);
 
-  // Handle generic profile update
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     onUpdateUser({ penName });
@@ -35,26 +41,25 @@ export default function UserAccountModal({
     setTimeout(() => setIsSaved(false), 2000);
   };
 
-  // Handle simulated password rewrite
   const handlePasswordRewrite = (e: React.FormEvent) => {
     e.preventDefault();
     if (!oldPassword || !newPassword) {
-      setPasswordFeedback("請填寫舊密碼與新密碼。");
+      setPasswordFeedback(t('settings.rekeyMissing'));
       return;
     }
     setIsRekeying(true);
     onRekey(oldPassword, newPassword)
       .then((success) => {
         if (success) {
-          setPasswordFeedback("主密碼重構成功！已將所有日記重新加密並更新驗證簽章。");
+          setPasswordFeedback(t('settings.rekeySuccess'));
           setOldPassword('');
           setNewPassword('');
         } else {
-          setPasswordFeedback("舊密碼錯誤或重加密失敗！請重新嘗試。");
+          setPasswordFeedback(t('settings.rekeyWrong'));
         }
       })
       .catch(() => {
-        setPasswordFeedback("重加密失敗！請稍後重試。");
+        setPasswordFeedback(t('settings.rekeyError'));
       })
       .finally(() => {
         setIsRekeying(false);
@@ -62,191 +67,212 @@ export default function UserAccountModal({
       });
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm" style={{ fontFamily: '"EB Garamond", serif' }}>
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 15 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 15 }}
-        className="relative w-full max-w-2xl bg-[#faf5ec] border border-amber-900/15 rounded-2xl shadow-2xl p-6 text-[#3e2723] overflow-hidden"
-      >
-        {/* Parchment background effect */}
-        <div className="absolute inset-0 bg-[radial-gradient(#fbf8f0_1px,transparent_1px)] [background-size:16px_16px] opacity-30 pointer-events-none" />
-        {/* Corner gold ornaments */}
-        <div className="absolute w-8 h-8 border-t-2 border-l-2 border-amber-800/40 top-2 left-2 pointer-events-none" />
-        <div className="absolute w-8 h-8 border-t-2 border-r-2 border-amber-800/40 top-2 right-2 pointer-events-none" />
-        <div className="absolute w-8 h-8 border-b-2 border-l-2 border-amber-800/40 bottom-2 left-2 pointer-events-none" />
-        <div className="absolute w-8 h-8 border-b-2 border-r-2 border-amber-800/40 bottom-2 right-2 pointer-events-none" />
+  const panel = 'rounded-xl border border-leather/10 bg-parchment/15 p-4 shadow-[0_1px_2px_rgba(45,41,38,0.04)]';
+  const heading = 'text-sm font-semibold text-leather/90 flex items-center gap-1.5 mb-3';
+  const fieldLabel = 'text-xs font-medium text-leather/65';
+  const input = 'w-full bg-paper/90 border border-leather/15 rounded-lg px-3 py-1.5 text-sm text-leather placeholder-leather/35 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-colors';
+  const primaryButton = 'px-4 py-1.5 bg-leather/90 hover:bg-leather text-paper text-xs font-medium rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60';
 
-        {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-amber-900/15 pb-3">
-          <div className="flex items-center gap-2">
-            <User className="w-5 h-5 text-amber-800" />
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-leather/40 backdrop-blur-sm">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.97, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.97, y: 12 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 26 }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-title"
+        className="relative w-full max-w-2xl bg-paper border border-leather/10 rounded-3xl shadow-[0_24px_60px_rgba(45,41,38,0.18)] text-leather font-serif overflow-hidden"
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-4 border-b border-leather/8">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-parchment/45 flex items-center justify-center">
+              <Settings className="w-[18px] h-[18px] text-sepia" />
+            </div>
             <div>
-              <h2 className="text-xl font-bold text-amber-950 font-serif tracking-tight">執筆者設定檔 & 密文庫安全</h2>
-              <p className="text-[10px] font-mono text-amber-800/60 uppercase tracking-widest mt-0.5">Vellichor User Certificate Module</p>
+              <h2 id="settings-title" className="text-lg font-semibold tracking-tight text-leather">{t('settings.title')}</h2>
+              <p className="text-[11px] font-sans text-leather/55">{t('settings.subtitle')}</p>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('common.close')}
+            title={t('common.close')}
+            className="p-1.5 rounded-lg text-leather/50 hover:text-leather hover:bg-leather/5 transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* Content Tabs Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4 max-h-[70vh] overflow-y-auto">
-          
-          {/* LEFT SUB-COLUMN: Profile & Signature Setup */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 px-5 sm:px-6 py-5 max-h-[68vh] overflow-y-auto">
           <div className="space-y-4">
-            <form onSubmit={handleSaveProfile} className="space-y-4 bg-[#f4ebdc] p-4 rounded-lg border border-amber-900/10">
-              <h3 className="text-sm font-bold text-amber-950 flex items-center gap-1.5 border-b border-amber-900/10 pb-1">
-                <span>筆名與執筆簽署 (Profile)</span>
+            {/* Interface language */}
+            <section className={panel} aria-labelledby="settings-language">
+              <h3 id="settings-language" className={heading}>
+                <Languages className="w-4 h-4 text-sepia" />
+                <span>{t('settings.language')}</span>
               </h3>
-              
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-parchment/25 border border-leather/8" role="radiogroup" aria-labelledby="settings-language">
+                {LANGUAGES.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={lang === option.value}
+                    lang={option.value}
+                    onClick={() => setLang(option.value)}
+                    className={`px-3 py-1.5 rounded-md text-xs font-sans transition-all cursor-pointer ${
+                      lang === option.value
+                        ? 'bg-paper text-leather shadow-[0_1px_3px_rgba(45,41,38,0.12)] font-semibold'
+                        : 'text-leather/60 hover:text-leather'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] font-sans text-leather/50 mt-2 leading-relaxed">{t('settings.languageHint')}</p>
+            </section>
+
+            {/* Pen name */}
+            <form onSubmit={handleSaveProfile} className={`${panel} space-y-3`}>
+              <h3 className={heading}>
+                <PenLine className="w-4 h-4 text-sepia" />
+                <span>{t('settings.profile')}</span>
+              </h3>
+
               <div className="space-y-1">
-                <label className="text-xs font-bold text-amber-800">登入帳戶 (Username - Read Only)</label>
-                <div className="w-full bg-[#fcf8f2]/60 border border-amber-900/10 rounded-lg px-2.5 py-1.5 text-xs text-amber-900/70 font-mono">
+                <span className={fieldLabel}>{t('settings.username')}</span>
+                <div className="w-full bg-parchment/20 border border-leather/8 rounded-lg px-3 py-1.5 text-sm text-leather/70 font-mono">
                   {currentUser.username}
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-amber-800">手簽筆名 (Cursive Pen Name)</label>
+              <label className="block space-y-1">
+                <span className={fieldLabel}>{t('settings.penName')}</span>
                 <input
                   type="text"
                   value={penName || ''}
                   onChange={(e) => setPenName(e.target.value)}
-                  className="w-full bg-[#fdfaf5] border border-amber-900/20 rounded-lg px-2.5 py-1.5 text-xs text-[#451a03] font-serif focus:outline-none focus:border-amber-700"
+                  className={input}
                   required
                 />
-              </div>
+              </label>
 
-              {/* Live cursive preview */}
-              <div className="bg-[#fcf8f2] p-2 border border-amber-950/5 rounded-lg text-center">
-                <div className="text-[9px] font-mono text-amber-800/40 uppercase">簽章預覽 (Signature Preview)</div>
-                <div 
-                  className="font-serif text-3xl text-amber-900 min-h-11 flex items-center justify-center py-1 px-2 leading-normal" 
+              <div className="bg-parchment/20 px-3 py-2 border border-leather/8 rounded-lg text-center">
+                <div className="text-[10px] font-sans text-leather/45">{t('settings.signaturePreview')}</div>
+                <div
+                  className="text-3xl text-sepia min-h-11 flex items-center justify-center py-0.5 leading-normal"
                   style={{ fontFamily: '"Great Vibes", "Alex Brush", cursive' }}
                 >
                   {penName || 'Ludwig'}
                 </div>
               </div>
 
-              <div className="flex items-center justify-between">
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 bg-amber-900 text-amber-50 text-xs font-serif uppercase tracking-wider rounded-lg border border-amber-950 hover:bg-amber-950 cursor-pointer flex items-center gap-1"
-                >
-                  {isSaved ? <CheckCircle className="w-3.5 h-3.5 text-green-400" /> : <RefreshCcw className="w-3.5 h-3.5" />}
-                  <span>更新手簽印記</span>
+              <div className="flex items-center gap-3">
+                <button type="submit" className={primaryButton}>
+                  {isSaved ? <CheckCircle className="w-3.5 h-3.5" /> : <RefreshCcw className="w-3.5 h-3.5" />}
+                  <span>{t('settings.savePenName')}</span>
                 </button>
-
                 {isSaved && (
-                  <span className="text-[11px] font-mono text-green-700 font-bold animate-pulse">更新成功!</span>
+                  <span className="text-[11px] font-sans text-sepia">{t('settings.saved')}</span>
                 )}
               </div>
             </form>
+          </div>
 
-            {/* Master password change panel */}
-            <form onSubmit={handlePasswordRewrite} className="space-y-3 bg-[#e8e0cc] p-4 rounded-lg border border-amber-900/10">
-              <h3 className="text-sm font-bold text-amber-950 flex items-center gap-1.5 border-b border-amber-900/10 pb-1">
-                <KeyRound className="w-4 h-4 text-amber-900" />
-                <span>變更主加密密碼 (Re-key database)</span>
+          <div className="space-y-4">
+            {/* Master password re-key */}
+            <form onSubmit={handlePasswordRewrite} className={`${panel} space-y-3`}>
+              <h3 className={heading}>
+                <KeyRound className="w-4 h-4 text-sepia" />
+                <span>{t('settings.rekey')}</span>
               </h3>
-              <p className="text-[10px] text-amber-900/70 leading-relaxed font-mono">
-                此動作將會用舊密碼解密所有 DB 隨筆，並用新衍生鹽值與新密碼重新加密。
+              <p className="text-[11px] font-sans text-leather/55 leading-relaxed">
+                {t('settings.rekeyHint')}
               </p>
 
-              <div className="space-y-1">
-                <input
-                  type="password"
-                  placeholder="舊主密碼"
-                  value={oldPassword}
-                  onChange={(e) => setOldPassword(e.target.value)}
-                  className="w-full bg-[#fdfaf5] border border-amber-900/25 rounded-lg px-2 py-1 text-xs text-[#451a03] focus:outline-none placeholder-amber-900/30"
-                  required
-                />
-              </div>
+              <input
+                type="password"
+                placeholder={t('settings.oldPassword')}
+                aria-label={t('settings.oldPassword')}
+                value={oldPassword}
+                onChange={(e) => setOldPassword(e.target.value)}
+                className={input}
+                autoComplete="current-password"
+                required
+              />
+              <input
+                type="password"
+                placeholder={t('settings.newPassword')}
+                aria-label={t('settings.newPassword')}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className={input}
+                autoComplete="new-password"
+                required
+              />
 
-              <div className="space-y-1">
-                <input
-                  type="password"
-                  placeholder="新主密碼"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full bg-[#fdfaf5] border border-amber-900/25 rounded-lg px-2 py-1 text-xs text-[#451a03] focus:outline-none placeholder-amber-900/30"
-                  required
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isRekeying}
-                className="w-full px-3 py-1.5 bg-amber-950 text-amber-50 text-xs font-serif uppercase tracking-widest rounded-lg hover:bg-black cursor-pointer flex items-center justify-center gap-1 disabled:opacity-60"
-              >
+              <button type="submit" disabled={isRekeying} className={`${primaryButton} w-full`}>
                 <Lock className="w-3.5 h-3.5" />
-                <span>{isRekeying ? "重加密中..." : "執行重加密與金鑰重構"}</span>
+                <span>{isRekeying ? t('settings.rekeying') : t('settings.rekeyRun')}</span>
               </button>
 
               {passwordFeedback && (
-                <div className="text-[10px] font-mono text-amber-950 leading-relaxed text-center bg-[#fdfaf5]/70 p-1.5 rounded-lg border border-amber-900/10">
+                <div role="status" className="text-[11px] font-sans text-leather/80 leading-relaxed text-center bg-parchment/25 p-2 rounded-lg border border-leather/8">
                   {passwordFeedback}
                 </div>
               )}
             </form>
-          </div>
 
-          {/* RIGHT SUB-COLUMN: Historical Cryptographic System Audit Logs */}
-          <div className="space-y-3 bg-[#ede6d5] p-4 rounded-lg border border-amber-900/10 flex flex-col justify-between h-[340px]">
-            <div>
-              <h3 className="text-sm font-bold text-amber-950 flex items-center gap-1.5 border-b border-amber-900/10 pb-1 mb-2">
-                <Terminal className="w-4 h-4 text-emerald-800" />
-                <span>安全審計日誌池 (Live Security Logs)</span>
+            {/* Session security log */}
+            <section className={panel}>
+              <h3 className={heading}>
+                <ScrollText className="w-4 h-4 text-sepia" />
+                <span>{t('settings.logs')}</span>
               </h3>
-              <p className="text-[9px] text-amber-800/80 font-mono leading-relaxed mb-2">
-                Vellichor 密文庫的所有讀寫紀錄（本機 AES-256-GCM 主流程）：
+              <p className="text-[11px] font-sans text-leather/55 leading-relaxed mb-2">
+                {t('settings.logsHint')}
               </p>
-              
-              <div className="bg-black/90 p-2.5 rounded-lg font-mono text-[9px] text-emerald-500 space-y-1 overflow-y-auto h-[220px] shadow-inner select-text">
+              <div className="bg-parchment/15 border border-leather/8 p-2.5 rounded-lg font-mono text-[10px] text-leather/70 space-y-1 overflow-y-auto h-[120px] select-text">
                 {securityLogs.length > 0 ? (
                   securityLogs.map((log, idx) => (
-                    <div key={idx} className="break-all border-b border-white/5 pb-1 last:border-0">
+                    <div key={idx} className="break-all border-b border-leather/5 pb-1 last:border-0">
                       {log}
                     </div>
                   ))
                 ) : (
-                  <div className="text-emerald-500/40 italic text-center pt-8">
-                    暫無審計日誌
+                  <div className="text-leather/40 font-sans text-center pt-9">
+                    {t('settings.noLogs')}
                   </div>
                 )}
               </div>
-            </div>
-
-            <div className="text-right text-[10px] text-emerald-700 font-mono font-bold">
-              ● AES-EVP-Cipher Engine: ACTIVE
-            </div>
+            </section>
           </div>
-
         </div>
 
-        {/* Modal Footer */}
-        <div className="border-t border-amber-900/15 pt-3 mt-4 flex items-center justify-between">
-          <span className="text-[10px] font-mono text-amber-800/60">
-            Vellichor Core Security Layer v1.0 • Decrypted Local State
+        {/* Footer */}
+        <div className="border-t border-leather/8 px-5 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+          <span className="hidden sm:inline text-[11px] font-sans text-leather/45">
+            {t('settings.footer')}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 ml-auto">
             {onLogout && (
               <button
                 type="button"
                 onClick={onLogout}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#3d1a1a] hover:bg-[#522222] text-[#f28b82] text-xs font-serif uppercase tracking-wider rounded-lg border border-red-900/30 cursor-pointer"
-                title="登出帳號並結束工作階段"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-rouge/8 hover:bg-rouge/15 text-rouge text-xs font-medium rounded-lg border border-rouge/20 transition-colors cursor-pointer"
+                title={t('settings.logoutTitle')}
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span>登出</span>
+                <span>{t('settings.logout')}</span>
               </button>
             )}
-            <button
-              onClick={onClose}
-              className="px-5 py-1.5 bg-amber-900 text-amber-50 text-xs font-serif uppercase tracking-widest rounded-lg hover:bg-amber-950 cursor-pointer"
-            >
-              關閉證書
+            <button type="button" onClick={onClose} className={primaryButton}>
+              {t('common.close')}
             </button>
           </div>
         </div>

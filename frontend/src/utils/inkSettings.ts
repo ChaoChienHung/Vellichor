@@ -1,3 +1,4 @@
+import type { MessageKey } from '../i18n/messages';
 import { InkSettings } from '../types';
 
 export const DEFAULT_INK_SETTINGS: InkSettings = {
@@ -41,4 +42,18 @@ export function saveStoredInkSettings(settings: InkSettings): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch (e) {}
+}
+
+type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string;
+
+/** Display name of the ink colour in the current UI language (stored colorName is legacy). */
+export function inkColorLabel(settings: InkSettings, t: Translate): string {
+  const idx = INK_COLOR_PRESETS.findIndex((p) => p.color.toLowerCase() === settings.color.toLowerCase());
+  return idx === -1 ? t('ink.customColor') : t(`ink.color.${idx}` as MessageKey);
+}
+
+/** Display name of the ink font in the current UI language. */
+export function inkFontLabel(settings: InkSettings, t: Translate): string {
+  const idx = INK_FONT_PRESETS.findIndex((p) => p.fontFamily === settings.fontFamily);
+  return idx === -1 ? settings.fontName : t(`ink.font.${idx}` as MessageKey);
 }

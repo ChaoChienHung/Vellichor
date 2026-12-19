@@ -8,6 +8,10 @@
   --color-ink: #1a1a1a;
   --color-leather: #2d2926;
   --color-accent: #c4a484;
+  /* Warm secondary tones already used across the UI as raw hex. */
+  --color-parchment: #ebd7c4;
+  --color-sepia: #8c6239;
+  --color-rouge: #a65d5d;
 }
 
 /* Dynamic custom typography rules for skeuomorphic elements */
@@ -39,4 +43,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .no-spinner {
   -moz-appearance: textfield;
   appearance: textfield;
+}
+
+/* Ctrl/Cmd+F search: matches in the open entry (CSS Custom Highlight API; no DOM changes). */
+::highlight(vellichor-search) {
+  background-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  color: var(--color-ink);
+}
+::highlight(vellichor-search-current) {
+  background-color: var(--color-accent);
+  color: var(--color-ink);
 }

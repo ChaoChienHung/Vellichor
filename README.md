@@ -34,7 +34,7 @@ Offline-first 日記（本機 SQLite + 內容 AES-256 加密）：local-first di
 - **`/app`**：前端 SPA 的 build 產物（`vellichor/static/app/`），由後端直接服務。
 - **`/desk`**：舊版 Jinja 桌面（保留）。
 - **心緒（Mood）／標籤（Tags）**：隨筆的 metadata，供 Ledger 統計頁與篩選使用。
-- **執筆人證**：SPA 內的帳號／安全設定入口（筆名、re-key）。
+- **設定**：SPA 右上角的設定視窗（介面語言、筆名、re-key、安全紀錄）；舊稱「執筆人證」。
 
 ## Repository Map（程式庫導覽）
 

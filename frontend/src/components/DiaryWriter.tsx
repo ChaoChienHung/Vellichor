@@ -9,8 +9,9 @@ import {
 import { DiaryEntry, UserProfile, InkSettings } from '../types';
 import PenScribbleAnimation from './PenScribbleAnimation';
 import {
-  parseEntryContent, packEntryContent, DEFAULT_MOODS, PRESET_MOOD_ICONS, MoodOption, DEFAULT_TAGS, getMoodDisplay
+  parseEntryContent, packEntryContent, DEFAULT_MOODS, PRESET_MOOD_ICONS, MoodOption, defaultTags, getMoodDisplay, moodName
 } from '../utils/entryParser';
+import { useI18n } from '../i18n';
 import { compressImage } from '../utils/imageCompressor';
 import MarkdownRenderer from './MarkdownRenderer';
 import VintageCalendar from './VintageCalendar';
@@ -28,6 +29,7 @@ interface DiaryWriterProps {
 }
 
 export default function DiaryWriter({ currentUser, onSave, onCancel, securityLogs, editingEntry, existingTags, entries = [], inkSettings }: DiaryWriterProps) {
+  const { t, lang } = useI18n();
   const initialParsed = editingEntry ? parseEntryContent(editingEntry.content || '') : { moodNote: '', body: '' };
 
   const [title, setTitle] = useState(editingEntry ? editingEntry.title : '');
@@ -76,13 +78,13 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
   }, [entries, editingEntry, linkSearchQuery]);
 
   const handleInsertEntryLink = (entry: DiaryEntry) => {
-    const entryTitle = entry.title || '隨筆';
+    const entryTitle = entry.title || t('common.entry');
     const entryDate = entry.date || '';
     const linkMarkdown = `[${entryDate ? entryDate + ' ' : ''}${entryTitle}](entry:${entry.id})`;
     insertTextAtCursor('', '', linkMarkdown);
     setShowLinkPicker(false);
     setLinkSearchQuery('');
-    setImageToast(`已為您插入「${entryTitle}」的隨筆關聯`);
+    setImageToast(t('writer.linkInserted', { title: entryTitle }));
     setTimeout(() => setImageToast(null), 3000);
   };
 
@@ -99,13 +101,13 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
       }
     };
 
-    DEFAULT_TAGS.forEach(addTag);
+    defaultTags().forEach(addTag);
     (existingTags || []).forEach(addTag);
     customTags.forEach(addTag);
     selectedTags.forEach(addTag);
 
     return list;
-  }, [existingTags, customTags, selectedTags]);
+  }, [existingTags, customTags, selectedTags, lang]);
 
   // Autocomplete suggestions based on user typing
   const tagSuggestions = React.useMemo(() => {
@@ -145,7 +147,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
       if (!newSelected.includes(item)) {
         newSelected.push(item);
       }
-      if (!DEFAULT_TAGS.includes(item) && !newCustom.includes(item)) {
+      if (!defaultTags().includes(item) && !newCustom.includes(item)) {
         newCustom.push(item);
       }
     });
@@ -259,7 +261,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
   
   const [isSigning, setIsSigning] = useState(false);
   const [signatureDone, setSignatureDone] = useState(false);
-  const [encryptionLogMsg, setEncryptionLogMsg] = useState('Ready for AES-256 generation...');
+  const [encryptionLogMsg, setEncryptionLogMsg] = useState<string | null>(null);
 
   // Helper to insert markdown text at cursor
   const insertTextAtCursor = (before: string, after: string = '', defaultText: string = '') => {
@@ -353,13 +355,13 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
     setValidationError(null);
     try {
       const res = await compressImage(file);
-      const name = customName || (file as File).name?.replace(/\.[^/.]+$/, '') || '隨筆相片';
+      const name = customName || (file as File).name?.replace(/\.[^/.]+$/, '') || t('writer.photo');
       const imgMarkdown = `\n![${name}](${res.dataUrl})\n`;
       insertTextAtCursor(imgMarkdown);
-      setImageToast(`已將「${name}」壓縮至 ${Math.round(res.compressedSize / 1024)}KB 並以 AES 密文嵌入隨筆`);
+      setImageToast(t('writer.photoInserted', { name, size: Math.round(res.compressedSize / 1024) }));
       setTimeout(() => setImageToast(null), 4000);
     } catch (err: any) {
-      setValidationError(err?.message || '處理相片失敗');
+      setValidationError(err?.message || t('writer.photoFailed'));
     } finally {
       setIsProcessingImage(false);
     }
@@ -374,7 +376,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
         const file = item.getAsFile();
         if (file) {
           e.preventDefault();
-          handleProcessImageFile(file, '剪貼簿相片');
+          handleProcessImageFile(file, t('writer.clipboardPhoto'));
           return;
         }
       }
@@ -390,7 +392,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
       if (file.type.startsWith('image/')) {
         handleProcessImageFile(file);
       } else {
-        setValidationError('僅支援拖放圖檔（JPEG, PNG, WebP 等）');
+        setValidationError(t('writer.dropImagesOnly'));
       }
     }
   };
@@ -402,21 +404,21 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
     const cleanMoodNote = moodNote.trim();
 
     if (!cleanTitle) {
-      setValidationError("請填寫隨筆標題再進行手簽存檔。");
+      setValidationError(t('writer.needTitle'));
       return;
     }
     if (!cleanContent && !cleanMoodNote) {
-      setValidationError("請在右頁正文或左頁心情札記中填寫隨筆內容再進行簽章。");
+      setValidationError(t('writer.needContent'));
       return;
     }
     setValidationError(null);
 
     setIsSigning(true);
-    setEncryptionLogMsg("Running PBKDF2 Master Password derivation...");
+    setEncryptionLogMsg(t('writer.logDeriving'));
     
     // Smooth, responsive encryption feedback
     setTimeout(() => {
-      setEncryptionLogMsg("AES-256-GCM block packing & signing...");
+      setEncryptionLogMsg(t('writer.logPacking'));
       setSignatureDone(true);
       setTimeout(() => {
         // Include any remaining input from newTagInput if user typed and didn't press Add
@@ -442,10 +444,10 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
   };
 
   return (
-    <div className="w-full h-full text-[#1a1a1a] flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-[#2d2926]/10" style={{ fontFamily: '"Noto Serif TC", serif' }}>
+    <div className="w-full md:h-full text-[#1a1a1a] flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-[#2d2926]/10" style={{ fontFamily: '"Noto Serif TC", serif' }}>
       
       {/* LEFT PAGE: Metadata, Mood, Tags, Core Cryptographic Monitor */}
-      <div className="w-full md:w-1/2 p-4 sm:p-5 flex flex-col justify-between bg-[#fcfaf7] relative rounded-l-lg overflow-y-auto max-h-[80vh] md:max-h-[640px]">
+      <div className="w-full md:w-1/2 shrink-0 md:shrink p-4 sm:p-5 flex flex-col justify-between bg-[#fcfaf7] relative rounded-l-lg overflow-y-auto md:h-full">
         {/* Soft page shadow accent */}
         <div className="absolute right-0 top-0 bottom-0 w-4 bg-gradient-to-r from-transparent to-[#2d2926]/5 pointer-events-none" />
 
@@ -453,7 +455,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
           <div className="border-b border-[#2d2926]/10 pb-3">
             <h2 className="text-xl font-bold tracking-tight text-[#1a1a1a] flex items-center gap-2">
               <PenTool className="w-5 h-5 text-[#c4a484]" />
-              <span>{editingEntry ? '修訂隨筆' : '筆墨隨記'}</span>
+              <span>{editingEntry ? t('writer.editHeading') : t('writer.newHeading')}</span>
             </h2>
             <p className="text-xs text-[#2d2926]/60 mt-1 uppercase tracking-wider font-sans font-medium">
               {editingEntry ? 'Vellichor / Revision Mode' : 'Vellichor / Writer Module'}
@@ -464,7 +466,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
           <div className="space-y-1.5">
             <label className="text-sm font-semibold text-[#1a1a1a] flex items-center gap-1.5">
               <Calendar className="w-4 h-4 text-[#c4a484]" />
-              <span>紀錄日期</span>
+              <span>{t('writer.date')}</span>
             </label>
             <VintageCalendar value={date} onChange={setDate} />
           </div>
@@ -475,12 +477,12 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
               <div className="flex items-center gap-2">
                 <label className="text-sm font-semibold text-[#1a1a1a] flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-[#c4a484]" />
-                  <span>今朝心情</span>
+                  <span>{t('writer.mood')}</span>
                 </label>
                 {/* Active mood chip indicator */}
                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#ebd7c4]/30 text-[#2d2926] font-serif font-medium border border-[#2d2926]/12 inline-flex items-center gap-1 shadow-2xs">
-                  <span className="text-[#8c6239] text-[10px]">當前：</span>
-                  <span className="font-semibold">{allMoods.find(m => m.id === mood)?.name || mood}</span>
+                  <span className="text-[#8c6239] text-[10px]">{t('writer.currentMood')}</span>
+                  <span className="font-semibold">{(() => { const m = allMoods.find(x => x.id === mood); return m ? moodName(m) : mood; })()}</span>
                   <span className="text-xs leading-none">{allMoods.find(m => m.id === mood)?.icon || ''}</span>
                 </span>
               </div>
@@ -488,10 +490,10 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                 type="button"
                 onClick={() => setIsAddingMood(!isAddingMood)}
                 className="text-xs flex items-center gap-1 text-[#8c6239] hover:text-[#5a3e23] font-medium transition-colors cursor-pointer px-2 py-0.5 rounded-md hover:bg-[#ebd7c4]/30"
-                title="自訂專屬於你的心緒與圖示"
+                title={t('writer.addMoodTitle')}
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>新增心緒</span>
+                <span>{t('writer.addMood')}</span>
               </button>
             </div>
 
@@ -508,7 +510,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                     <div className="flex items-center justify-between border-b border-[#2d2926]/10 pb-1.5">
                       <div className="flex items-center gap-1.5 text-xs font-serif font-bold text-[#2d2926]">
                         <Sparkles className="w-3.5 h-3.5 text-[#8c6239]" />
-                        <span>自訂心緒與意境圖示</span>
+                        <span>{t('writer.customMoodHeading')}</span>
                       </div>
                       <button
                         type="button"
@@ -522,12 +524,12 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {/* Name input */}
                       <div className="space-y-1">
-                        <label className="text-[11px] font-sans font-medium text-[#2d2926]/70">心緒名稱</label>
+                        <label className="text-[11px] font-sans font-medium text-[#2d2926]/70">{t('writer.moodName')}</label>
                         <input
                           type="text"
                           value={newMoodName}
                           onChange={(e) => setNewMoodName(e.target.value)}
-                          placeholder="例如: 悠然、沉醉、清歡"
+                          placeholder={t('writer.moodNamePlaceholder')}
                           maxLength={8}
                           className="w-full bg-[#fcfaf7] border border-[#2d2926]/20 rounded-lg px-2.5 py-1 text-xs text-[#1a1a1a] focus:outline-none focus:border-[#8c6239] font-serif"
                         />
@@ -535,19 +537,19 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
 
                       {/* Icon selector & preview */}
                       <div className="space-y-1">
-                        <label className="text-[11px] font-sans font-medium text-[#2d2926]/70">自選 Icon 或自由輸入</label>
+                        <label className="text-[11px] font-sans font-medium text-[#2d2926]/70">{t('writer.moodIcon')}</label>
                         <div className="flex items-center gap-2">
                           <input
                             type="text"
                             value={selectedIcon}
                             onChange={(e) => setSelectedIcon(e.target.value)}
-                            placeholder="圖示"
+                            placeholder={t('writer.icon')}
                             maxLength={4}
                             className="w-14 text-center text-sm bg-[#fcfaf7] border border-[#2d2926]/20 rounded-lg py-1 focus:outline-none focus:border-[#8c6239]"
                           />
                           <div className="text-[11px] font-serif text-[#2d2926]/80 flex items-center gap-1 bg-[#ebd7c4]/25 px-2 py-1 rounded-full border border-[#8c6239]/20 truncate">
-                            <span className="text-[#8c6239]/70">預覽:</span>
-                            <span className="font-bold text-[#1a1a1a]">{newMoodName.trim() || '自訂心緒'}</span>
+                            <span className="text-[#8c6239]/70">{t('writer.preview')}</span>
+                            <span className="font-bold text-[#1a1a1a]">{newMoodName.trim() || t('writer.customMood')}</span>
                             <span>{selectedIcon || '✨'}</span>
                           </div>
                         </div>
@@ -556,7 +558,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
 
                     {/* Preset Emoji Picker Grid */}
                     <div className="space-y-1">
-                      <div className="text-[10px] font-sans text-[#2d2926]/60">點選推薦意境圖示快速套用：</div>
+                      <div className="text-[10px] font-sans text-[#2d2926]/60">{t('writer.iconSuggestions')}</div>
                       <div className="flex flex-wrap gap-1 p-1.5 bg-[#ebd7c4]/15 rounded-lg border border-[#2d2926]/10 max-h-20 overflow-y-auto">
                         {PRESET_MOOD_ICONS.map((ic) => (
                           <button
@@ -580,7 +582,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                         onClick={() => setIsAddingMood(false)}
                         className="text-xs px-2.5 py-0.5 rounded-md text-[#2d2926]/70 hover:bg-[#2d2926]/5 cursor-pointer font-sans"
                       >
-                        取消
+                        {t('common.cancel')}
                       </button>
                       <button
                         type="button"
@@ -588,7 +590,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                         disabled={!newMoodName.trim()}
                         className="text-xs px-3 py-1 rounded-lg bg-[#2d2926] text-[#fcfaf7] hover:bg-[#1a1a1a] transition-colors cursor-pointer disabled:opacity-40 font-serif font-medium shadow-2xs"
                       >
-                        新增並選用
+                        {t('writer.addAndUse')}
                       </button>
                     </div>
                   </div>
@@ -612,7 +614,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                           : 'bg-[#fcfaf7] hover:bg-[#ebd7c4]/20 text-[#2d2926] border-[#2d2926]/20'
                       }`}
                     >
-                      <span className="font-medium text-xs">{m.name}</span>
+                      <span className="font-medium text-xs">{moodName(m)}</span>
                       <span className="text-sm leading-none">{m.icon}</span>
                     </button>
                     {m.isCustom && (
@@ -622,7 +624,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                           e.stopPropagation();
                           handleDeleteCustomMood(m.id);
                         }}
-                        title={`移除自訂心緒「${m.name}」`}
+                        title={t('writer.removeMood', { name: m.name })}
                         className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#2d2926]/75 hover:bg-[#8c2626] text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-[10px] cursor-pointer shadow-xs leading-none"
                       >
                         ×
@@ -639,10 +641,10 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
             <div className="flex items-center justify-between">
               <label className="text-sm font-semibold text-[#1a1a1a] flex items-center gap-1.5">
                 <Bookmark className="w-4 h-4 text-[#c4a484]" />
-                <span>標籤印記</span>
+                <span>{t('writer.tags')}</span>
               </label>
               <span className="text-[11px] font-sans text-[#2d2926]/50">
-                點選下方推薦或自訂新增
+                {t('writer.tagsHint')}
               </span>
             </div>
 
@@ -650,7 +652,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
             <div className="min-h-[34px] p-1.5 bg-[#fcfaf7] border border-[#2d2926]/15 rounded-lg flex flex-wrap gap-1.5 items-center">
               {selectedTags.length === 0 ? (
                 <span className="text-xs text-[#2d2926]/40 italic pl-1 font-serif">
-                  尚未選取標籤（可由下方點選推薦或直接輸入）
+                  {t('writer.noTags')}
                 </span>
               ) : (
                 selectedTags.map((tag) => (
@@ -664,7 +666,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                       type="button"
                       onClick={() => handleRemoveSelectedTag(tag)}
                       className="hover:text-[#e06c75] ml-0.5 cursor-pointer leading-none text-xs font-bold transition-colors"
-                      title={`移除標籤 #${tag}`}
+                      title={t('writer.removeTag', { tag })}
                     >
                       ×
                     </button>
@@ -676,12 +678,12 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
             {/* Quick Tag Selection Pool */}
             <div className="space-y-1">
               <div className="text-[10px] font-sans text-[#2d2926]/60">
-                推薦與常用標籤池（點擊切換附加）：
+                {t('writer.tagPool')}
               </div>
               <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-1.5 bg-[#ebd7c4]/15 rounded-lg border border-[#2d2926]/10">
                 {availableTags.map((tag) => {
                   const isSelected = selectedTags.includes(tag);
-                  const isCustom = customTags.includes(tag) && !DEFAULT_TAGS.includes(tag);
+                  const isCustom = customTags.includes(tag) && !defaultTags().includes(tag);
                   return (
                     <div key={tag} className="relative group">
                       <button
@@ -704,7 +706,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                             e.stopPropagation();
                             handleDeleteCustomTag(tag);
                           }}
-                          title={`從自訂標籤庫移除「${tag}」`}
+                          title={t('writer.removeCustomTag', { tag })}
                           className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#2d2926]/70 hover:bg-[#8c2626] text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-[10px] cursor-pointer shadow-xs leading-none"
                         >
                           ×
@@ -731,7 +733,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                         handleAddTag();
                       }
                     }}
-                    placeholder="新增自訂標籤（按 Enter 或點擊加入，支援逗號）"
+                    placeholder={t('writer.newTagPlaceholder')}
                     className="w-full bg-[#fcfaf7] border border-[#2d2926]/15 rounded-lg pl-6 pr-3 py-1.5 text-xs text-[#1a1a1a] placeholder-[#2d2926]/35 focus:outline-none focus:border-[#2d2926] font-serif"
                     disabled={isSigning}
                   />
@@ -743,7 +745,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                   className="px-2.5 py-1.5 text-xs rounded-lg bg-[#2d2926] hover:bg-[#1a1a1a] text-[#fcfaf7] font-serif transition-colors cursor-pointer disabled:opacity-40 flex items-center gap-1 shadow-2xs shrink-0"
                 >
                   <Plus className="w-3 h-3" />
-                  <span>加入</span>
+                  <span>{t('writer.add')}</span>
                 </button>
               </div>
 
@@ -751,7 +753,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
               {tagSuggestions.length > 0 && (
                 <div className="absolute left-0 right-0 top-full mt-1 bg-[#fcfaf7] border border-[#2d2926]/20 rounded-lg shadow-lg z-20 py-1 font-serif">
                   <div className="px-2.5 py-0.5 text-[10px] text-[#2d2926]/50">
-                    推薦既有標籤（點擊直接套用）：
+                    {t('writer.tagSuggestions')}
                   </div>
                   {tagSuggestions.map((sug) => (
                     <button
@@ -764,7 +766,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                         <span className="text-[#8c6239]">#</span>
                         <span className="font-medium">{sug}</span>
                       </span>
-                      <span className="text-[10px] text-[#8c6239] font-sans">點選直接套用</span>
+                      <span className="text-[10px] text-[#8c6239] font-sans">{t('writer.clickToApply')}</span>
                     </button>
                   ))}
                 </div>
@@ -775,12 +777,12 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
           <div className="space-y-1.5">
             <label className="text-sm font-semibold text-[#1a1a1a] flex items-center gap-1.5">
               <FileText className="w-4 h-4 text-[#c4a484]" />
-              <span>心情札記</span>
+              <span>{t('writer.moodNote')}</span>
             </label>
             <textarea
               value={moodNote}
               onChange={(e) => setMoodNote(e.target.value)}
-              placeholder="請用一句話形容今天的心情，例如：平靜，但帶著一點期待。"
+              placeholder={t('writer.moodNotePlaceholder')}
               className="w-full min-h-[70px] bg-[#fcfaf7] border border-[#2d2926]/15 rounded-lg px-3 py-2 text-sm placeholder-[#2d2926]/35 focus:outline-none focus:border-[#2d2926] font-serif resize-none"
               disabled={isSigning}
               style={{
@@ -795,19 +797,19 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
             <div className="flex items-center justify-between text-[#1a1a1a] font-bold border-b border-[#2d2926]/10 pb-1 mb-1">
               <span className="flex items-center gap-1">
                 <Shield className="w-3 h-3 text-[#c4a484] animate-pulse" />
-                <span>加密狀態監控器</span>
+                <span>{t('writer.encryptionStatus')}</span>
               </span>
-              <span className="text-[#c4a484] text-[10px] font-bold">AES-256 OK</span>
+              <span className="text-[#c4a484] text-[10px] font-bold">{t('writer.encryptionOk')}</span>
             </div>
             <div className="text-[#2d2926]/80">
-              <span className="text-[#1a1a1a] font-medium">執筆者:</span> {currentUser.penName || 'Ludwig'}
+              <span className="text-[#1a1a1a] font-medium">{t('writer.author')}</span> {currentUser.penName || 'Ludwig'}
             </div>
             <div className="text-[#2d2926]/80 truncate">
-              <span className="text-[#1a1a1a] font-medium">密鑰鹽值:</span> SHA-KDF-SALT-STABLE
+              <span className="text-[#1a1a1a] font-medium">{t('writer.keySalt')}</span> SHA-KDF-SALT-STABLE
             </div>
             <div className="text-[#2d2926]/90 font-medium italic flex items-center gap-1 bg-[#ebd7c4]/15 px-1.5 py-0.5 rounded-md mt-1.5 text-[10px]">
               <Sparkles className="w-2.5 h-2.5 text-[#c4a484] shrink-0" />
-              <span className="truncate">{encryptionLogMsg}</span>
+              <span className="truncate">{encryptionLogMsg || t('writer.logReady')}</span>
             </div>
           </div>
         </div>
@@ -833,8 +835,8 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
               >
                 <div className="text-[11px] font-sans text-[#2d2926]/60 flex flex-col items-center gap-1">
                   <FileText className="w-5 h-5 text-[#2d2926]/40 mb-1" />
-                  <span>於右側自由傾訴筆墨靈感。</span>
-                  <span>完成後點擊「Sign(完成手簽)」將其彙編加密。</span>
+                  <span>{t('writer.idleHint1')}</span>
+                  <span>{t('writer.idleHint2')}</span>
                 </div>
               </motion.div>
             )}
@@ -843,7 +845,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
       </div>
 
       {/* RIGHT PAGE: Ink Slate Content Entry */}
-      <div className="w-full md:w-1/2 p-4 sm:p-5 flex flex-col justify-between bg-[#fcfaf7] relative rounded-r-lg overflow-y-auto max-h-[80vh] md:max-h-[640px]">
+      <div className="w-full md:w-1/2 shrink-0 md:shrink p-4 sm:p-5 flex flex-col justify-between bg-[#fcfaf7] relative rounded-r-lg overflow-y-auto md:h-full">
         {/* Soft folding line shadow accent */}
         <div className="absolute left-0 top-0 bottom-0 w-4 bg-gradient-to-l from-transparent to-[#2d2926]/5 pointer-events-none" />
 
@@ -872,10 +874,10 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                   </div>
                   <div>
                     <h3 className="font-serif font-bold text-lg text-[#1a1a1a]">
-                      引用典藏隨筆
+                      {t('writer.linkPickerTitle')}
                     </h3>
                     <p className="text-xs text-[#2d2926]/60">
-                      點選篇章即可在執筆游標處自動插入雙向關聯連結
+                      {t('writer.linkPickerHint')}
                     </p>
                   </div>
                 </div>
@@ -896,7 +898,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                     type="text"
                     value={linkSearchQuery}
                     onChange={(e) => setLinkSearchQuery(e.target.value)}
-                    placeholder="搜尋隨筆標題、日期 (YYYY-MM-DD) 或標籤..."
+                    placeholder={t('writer.linkSearchPlaceholder')}
                     autoFocus
                     className="w-full pl-9 pr-8 py-2 bg-[#ebd7c4]/20 border border-amber-900/25 rounded-lg text-sm text-[#2d2926] placeholder-[#2d2926]/40 focus:outline-none focus:ring-1 focus:ring-amber-800 font-serif"
                   />
@@ -911,11 +913,11 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                   )}
                 </div>
                 <div className="text-[11px] text-[#2d2926]/60 font-serif flex items-center gap-1">
-                  <span>語法：</span>
+                  <span>{t('writer.syntax')}</span>
                   <code className="text-[#8c6239] bg-[#ebd7c4]/35 px-1.5 py-0.5 rounded-md font-mono text-[10px]">
-                    [日期 標題](entry:識別碼)
+                    {t('writer.syntaxExample')}
                   </code>
-                  <span className="text-[#2d2926]/50">（典藏閱讀時可直接點擊翻頁）</span>
+                  <span className="text-[#2d2926]/50">{t('writer.syntaxHint')}</span>
                 </div>
               </div>
 
@@ -923,7 +925,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
               <div className="flex-1 overflow-y-auto py-2 space-y-2 relative z-10 min-h-[220px] max-h-[45vh] pr-1">
                 {candidateEntries.length === 0 ? (
                   <div className="text-center py-12 text-sm text-[#2d2926]/50 font-serif italic">
-                    {entries.length === 0 ? '手帳中尚無其他已封存隨筆' : '查無符合條件的隨筆篇章'}
+                    {entries.length === 0 ? t('writer.linkNone') : t('writer.linkNoMatch')}
                   </div>
                 ) : (
                   candidateEntries.map((e) => {
@@ -936,7 +938,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="font-serif font-bold text-sm text-[#1a1a1a] group-hover:text-amber-900 transition-colors truncate">
-                            {e.title || '無標題隨筆'}
+                            {e.title || t('common.untitled')}
                           </div>
                           <span className="text-[10px] font-mono text-amber-900 bg-amber-900/10 px-1.5 py-0.5 rounded-md shrink-0">
                             #{String(e.id || '').slice(0, 8)}
@@ -968,13 +970,13 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
 
               {/* Footer */}
               <div className="pt-3 border-t border-amber-900/15 flex items-center justify-between text-xs text-[#2d2926]/60 shrink-0 relative z-10">
-                <span>共 {candidateEntries.length} 篇隨筆可供引用</span>
+                <span>{t('writer.linkCount', { count: candidateEntries.length })}</span>
                 <button
                   type="button"
                   onClick={() => setShowLinkPicker(false)}
                   className="px-3.5 py-1.5 text-xs border border-amber-900/20 rounded-lg text-[#2d2926] hover:bg-black/5 cursor-pointer font-sans transition-colors"
                 >
-                  取消返回
+                  {t('common.cancel')}
                 </button>
               </div>
             </motion.div>
@@ -991,7 +993,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                 type="text"
                 value={title}
                 onChange={(e) => { setTitle(e.target.value); setValidationError(null); }}
-                placeholder="日記標題 / 暮色微芒之詩"
+                placeholder={t('writer.titlePlaceholder')}
                 className="w-full bg-transparent border-none text-xl font-bold font-serif placeholder-[#2d2926]/30 p-0 focus:ring-0 focus:outline-none"
                 disabled={isSigning}
                 style={{
@@ -1008,8 +1010,8 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
               <div className="flex items-center gap-0.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => insertTextAtCursor('**', '**', '粗體文字')}
-                  title="粗體 (Bold - **text**)"
+                  onClick={() => insertTextAtCursor('**', '**', t('writer.ph.bold'))}
+                  title={t('writer.tb.bold')}
                   disabled={activeTab !== 'write' || isSigning}
                   className="p-1 rounded-lg hover:bg-[#2d2926]/8 text-[#2d2926] cursor-pointer disabled:opacity-40"
                 >
@@ -1017,8 +1019,8 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                 </button>
                 <button
                   type="button"
-                  onClick={() => insertTextAtCursor('*', '*', '斜體文字')}
-                  title="斜體 (Italic - *text*)"
+                  onClick={() => insertTextAtCursor('*', '*', t('writer.ph.italic'))}
+                  title={t('writer.tb.italic')}
                   disabled={activeTab !== 'write' || isSigning}
                   className="p-1 rounded-lg hover:bg-[#2d2926]/8 text-[#2d2926] cursor-pointer disabled:opacity-40"
                 >
@@ -1026,8 +1028,8 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                 </button>
                 <button
                   type="button"
-                  onClick={() => insertTextAtCursor('\n### ', '\n', '小標題')}
-                  title="標題 (Header - ### title)"
+                  onClick={() => insertTextAtCursor('\n### ', '\n', t('writer.ph.heading'))}
+                  title={t('writer.tb.heading')}
                   disabled={activeTab !== 'write' || isSigning}
                   className="p-1 rounded-lg hover:bg-[#2d2926]/8 text-[#2d2926] cursor-pointer disabled:opacity-40"
                 >
@@ -1035,8 +1037,8 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                 </button>
                 <button
                   type="button"
-                  onClick={() => insertTextAtCursor('\n> ', '\n', '詩文或心靈引言')}
-                  title="引用 (Quote - > quote)"
+                  onClick={() => insertTextAtCursor('\n> ', '\n', t('writer.ph.quote'))}
+                  title={t('writer.tb.quote')}
                   disabled={activeTab !== 'write' || isSigning}
                   className="p-1 rounded-lg hover:bg-[#2d2926]/8 text-[#2d2926] cursor-pointer disabled:opacity-40"
                 >
@@ -1044,8 +1046,8 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                 </button>
                 <button
                   type="button"
-                  onClick={() => insertTextAtCursor('\n- ', '\n', '無序項目')}
-                  title="無序清單 (Unordered List - - item 或 * item)"
+                  onClick={() => insertTextAtCursor('\n- ', '\n', t('writer.ph.bullet'))}
+                  title={t('writer.tb.bullet')}
                   disabled={activeTab !== 'write' || isSigning}
                   className="p-1 rounded-lg hover:bg-[#2d2926]/8 text-[#2d2926] cursor-pointer disabled:opacity-40"
                 >
@@ -1053,8 +1055,8 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                 </button>
                 <button
                   type="button"
-                  onClick={() => insertTextAtCursor('\n1. ', '\n', '有序項目')}
-                  title="有序清單 (Ordered List - 1. item)"
+                  onClick={() => insertTextAtCursor('\n1. ', '\n', t('writer.ph.numbered'))}
+                  title={t('writer.tb.numbered')}
                   disabled={activeTab !== 'write' || isSigning}
                   className="p-1 rounded-lg hover:bg-[#2d2926]/8 text-[#2d2926] cursor-pointer disabled:opacity-40"
                 >
@@ -1062,8 +1064,8 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                 </button>
                 <button
                   type="button"
-                  onClick={() => insertTextAtCursor('\n- [ ] ', '\n', '隨筆代辦事項')}
-                  title="代辦任務 (Task - - [ ] task)"
+                  onClick={() => insertTextAtCursor('\n- [ ] ', '\n', t('writer.ph.task'))}
+                  title={t('writer.tb.task')}
                   disabled={activeTab !== 'write' || isSigning}
                   className="p-1 rounded-lg hover:bg-[#2d2926]/8 text-[#2d2926] cursor-pointer disabled:opacity-40"
                 >
@@ -1075,7 +1077,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                   <button
                     type="button"
                     onClick={() => setShowInkPalette(!showInkPalette)}
-                    title="墨彩字跡選色 (Highlight or change ink color/font of selected text)"
+                    title={t('writer.tb.ink')}
                     disabled={activeTab !== 'write' || isSigning}
                     className="p-1 rounded-lg hover:bg-[#ebd7c4]/40 text-[#8c6239] cursor-pointer disabled:opacity-40 flex items-center gap-0.5"
                   >
@@ -1088,20 +1090,20 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                       <div className="fixed inset-0 z-20" onClick={() => setShowInkPalette(false)} />
                       <div className="absolute left-0 top-full mt-1.5 p-2.5 bg-[#fdfcf9] border border-[#2d2926]/15 rounded-xl shadow-xl z-30 font-serif w-60 space-y-2">
                         <div className="text-[10px] font-sans font-bold text-[#8c6239] uppercase tracking-wider border-b border-[#2d2926]/10 pb-1 flex items-center justify-between">
-                          <span>筆墨染色彩盤 (Ink Swatches)</span>
-                          <span className="text-[9px] text-[#2d2926]/50 lowercase">選中文字即可染色彩字</span>
+                          <span>{t('writer.swatches')}</span>
+                          <span className="text-[9px] text-[#2d2926]/50">{t('writer.swatchesHint')}</span>
                         </div>
                         
                         <div className="grid grid-cols-4 gap-1.5">
                           {[
-                            { color: '#1a1a1a', name: '漆夜黑' },
-                            { color: '#1b365d', name: '深海藍' },
-                            { color: '#7b182b', name: '宮廷紅' },
-                            { color: '#6e4620', name: '古木褐' },
-                            { color: '#1b4332', name: '苔綠' },
-                            { color: '#301e43', name: '紫羅蘭' },
-                            { color: '#b45309', name: '歲月金' },
-                            { color: '#be123c', name: '硃砂' },
+                            { color: '#1a1a1a', name: t('writer.swatch.0') },
+                            { color: '#1b365d', name: t('writer.swatch.1') },
+                            { color: '#7b182b', name: t('writer.swatch.2') },
+                            { color: '#6e4620', name: t('writer.swatch.3') },
+                            { color: '#1b4332', name: t('writer.swatch.4') },
+                            { color: '#301e43', name: t('writer.swatch.5') },
+                            { color: '#b45309', name: t('writer.swatch.6') },
+                            { color: '#be123c', name: t('writer.swatch.7') },
                           ].map((item) => (
                             <button
                               key={item.color}
@@ -1111,7 +1113,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                                 insertTextAtCursor(`<span style="color: ${item.color}">`, '</span>', item.name);
                               }}
                               className="flex flex-col items-center p-1 rounded-lg hover:bg-[#ebd7c4]/30 cursor-pointer text-center group"
-                              title={`將選中內文染為 ${item.name} 墨跡`}
+                              title={t('writer.swatchTitle', { name: item.name })}
                             >
                               <span className="w-4 h-4 rounded-full shadow-xs border border-white group-hover:scale-110 transition-transform" style={{ backgroundColor: item.color }} />
                               <span className="text-[9px] text-[#2d2926] mt-0.5 font-sans">{item.name}</span>
@@ -1124,11 +1126,11 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                             type="button"
                             onClick={() => {
                               setShowInkPalette(false);
-                              insertTextAtCursor('==', '==', '螢光劃記重點');
+                              insertTextAtCursor('==', '==', t('writer.ph.highlight'));
                             }}
                             className="w-full text-left px-2 py-1 hover:bg-[#ebd7c4]/35 rounded-lg text-[11px] text-[#1a1a1a] flex items-center justify-between cursor-pointer"
                           >
-                            <span>螢光劃記重點 (==劃記==)</span>
+                            <span>{t('writer.highlight')}</span>
                             <span className="bg-[#ebd7c4]/60 px-1 text-[9px] rounded-md font-sans">Highlight</span>
                           </button>
 
@@ -1136,11 +1138,11 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                             type="button"
                             onClick={() => {
                               setShowInkPalette(false);
-                              insertTextAtCursor('<span style="font-family: KaiTi, STKaiti, DFKai-SB, serif">', '</span>', '行草筆墨字跡');
+                              insertTextAtCursor('<span style="font-family: KaiTi, STKaiti, DFKai-SB, serif">', '</span>', t('writer.ph.brush'));
                             }}
                             className="w-full text-left px-2 py-1 hover:bg-[#ebd7c4]/35 rounded-lg text-[11px] text-[#1a1a1a] flex items-center justify-between cursor-pointer"
                           >
-                            <span style={{ fontFamily: 'KaiTi, STKaiti, DFKai-SB, serif' }}>行草筆墨字體 (KaiTi)</span>
+                            <span style={{ fontFamily: 'KaiTi, STKaiti, DFKai-SB, serif' }}>{t('writer.brushFont')}</span>
                             <span className="text-[9px] text-[#8c6239] font-sans">Calligraphy</span>
                           </button>
                         </div>
@@ -1157,12 +1159,12 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                   <button
                     type="button"
                     onClick={() => setShowUtilityMenu(!showUtilityMenu)}
-                    title="隨筆工具 (插入相片、引用隨筆等功能選單)"
+                    title={t('writer.toolsTitle')}
                     disabled={activeTab !== 'write' || isSigning}
                     className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#ebd7c4]/30 hover:bg-[#ebd7c4]/60 text-[#8c6239] cursor-pointer transition-colors border border-[#8c6239]/25 disabled:opacity-40 font-medium text-[11px]"
                   >
                     <Sparkles className="w-3 h-3 text-[#8c6239]" />
-                    <span>隨筆工具</span>
+                    <span>{t('ledger.tools')}</span>
                     <ChevronDown className={`w-3 h-3 transition-transform ${showUtilityMenu ? 'rotate-180' : ''}`} />
                   </button>
 
@@ -1188,7 +1190,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                           ) : (
                             <ImageIcon className="w-3.5 h-3.5 text-[#8c6239]" />
                           )}
-                          <span>插入相片 (加密插圖)</span>
+                          <span>{t('writer.insertPhoto')}</span>
                         </button>
 
                         <button
@@ -1202,7 +1204,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                           className="w-full text-left px-3 py-1.5 text-xs hover:bg-[#ebd7c4]/35 flex items-center gap-2 text-[#1a1a1a] cursor-pointer transition-colors"
                         >
                           <BookOpen className="w-3.5 h-3.5 text-[#8c6239]" />
-                          <span>引用隨筆 (連結篇章)</span>
+                          <span>{t('writer.insertLink')}</span>
                         </button>
                       </div>
                     </>
@@ -1233,7 +1235,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                     }`}
                   >
                     <Edit3 className="w-3 h-3" />
-                    <span>執筆</span>
+                    <span>{t('writer.tabWrite')}</span>
                   </button>
                   <button
                     type="button"
@@ -1243,7 +1245,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                     }`}
                   >
                     <Eye className="w-3 h-3" />
-                    <span>預覽</span>
+                    <span>{t('writer.tabPreview')}</span>
                   </button>
                 </div>
               </div>
@@ -1266,8 +1268,8 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
               {isDraggingOver && (
                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#fcfaf7]/85 backdrop-blur-2xs rounded-lg border-2 border-dashed border-[#8c6239] pointer-events-none">
                   <UploadCloud className="w-8 h-8 text-[#8c6239] animate-bounce mb-1" />
-                  <span className="text-xs font-serif font-bold text-[#8c6239]">放開以將相片壓縮並加密嵌入隨筆</span>
-                  <span className="text-[10px] font-sans text-[#2d2926]/60 mt-0.5">自動進行高畫質規格化壓縮與 AES 密文保存</span>
+                  <span className="text-xs font-serif font-bold text-[#8c6239]">{t('writer.dropTitle')}</span>
+                  <span className="text-[10px] font-sans text-[#2d2926]/60 mt-0.5">{t('writer.dropHint')}</span>
                 </div>
               )}
 
@@ -1278,7 +1280,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                   onChange={(e) => { setContent(e.target.value); setValidationError(null); }}
                   onKeyDown={handleEditorKeyDown}
                   onPaste={handlePaste}
-                  placeholder="在此寫下今天的點滴思緒、紙墨寄情... (支援 Markdown 標題、粗體、清單 - / * / 1.，以及直接貼上或拖曳照片)"
+                  placeholder={t('writer.bodyPlaceholder')}
                   className="w-full flex-1 bg-transparent border-none text-base leading-relaxed resize-none p-0 focus:ring-0 focus:outline-none"
                   disabled={isSigning}
                   style={{ 
@@ -1310,7 +1312,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                         e.id.toLowerCase().startsWith(clean) || 
                         e.title.toLowerCase() === clean
                       );
-                      setImageToast(found ? `關聯篇章：「${found.title}」(${found.date})` : `關聯隨筆編號：#${targetId.slice(0, 8)}`);
+                      setImageToast(found ? t('writer.linkedEntry', { title: found.title, date: found.date }) : t('writer.linkedId', { id: targetId.slice(0, 8) }));
                       setTimeout(() => setImageToast(null), 3500);
                     }}
                   />
@@ -1342,7 +1344,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                     className="absolute bottom-4 right-4 text-[#1a1a1a] select-none pointer-events-none"
                   >
                     <div className="text-right text-[10px] font-sans tracking-widest text-[#2d2926]/50 uppercase">
-                      已簽章 (Signed In Ink)
+                      {t('writer.signed')}
                     </div>
                     {/* Exquisite hand written cursive pen name signature */}
                     <div 
@@ -1372,7 +1374,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
               disabled={isSigning}
               className="px-4 py-2 text-xs font-sans tracking-wider uppercase border border-[#2d2926]/15 rounded-lg text-[#2d2926] hover:bg-[#2d2926]/5 cursor-pointer disabled:opacity-50"
             >
-              返回目錄
+              {t('writer.backToList')}
             </button>
             <button
               type="submit"
@@ -1386,12 +1388,12 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
               {isSigning ? (
                 <>
                   <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  <span>加密製印中...</span>
+                  <span>{t('writer.signing')}</span>
                 </>
               ) : (
                 <>
                   <Check className="w-3.5 h-3.5" />
-                  <span>{editingEntry ? '重新簽署並保存 (Update)' : 'Sign (手簽封緘)'}</span>
+                  <span>{editingEntry ? t('writer.saveUpdate') : t('writer.saveNew')}</span>
                 </>
               )}
             </button>

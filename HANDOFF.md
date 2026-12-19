@@ -6,8 +6,8 @@
 
 ## Snapshot
 
-- Updated: 2026-12-15. Branch: `main`.
-- Stopping point: 新增 `docs/guide/diary-writing-guide.md` 並路由；`AGENTS.md` 改為固定入口模式（Always 第一條無條件先讀 `docs/README.md` 與列出 `skills/` 觸發條件），任務→文件路由全部集中在 `docs/README.md`「依任務查找」；根文件加入 `## Related`；刪除空的 `skills/`。純文件變更，`.venv/bin/python -m pytest -q` 通過。尚未 commit。
+- Updated: 2026-12-19. Branch: `main`.
+- Stopping point: 前端十項修正已完成並 commit／push（固定大小卡片、頁碼輸入、撰寫、SVG 鋼筆、設定視窗與柔和配色、繁中／英文介面 `frontend/src/i18n/`、日期區間、連續統計年／月／日、Ctrl/Cmd+F 搜尋高亮）。lint、build、pytest 通過；以暫存 DB 在桌面與手機寬度驗過。待作者驗收見 `REVIEW.md`。
 - Working tree: 沒有需要保留的本機變更。以 `git status --short` 為準；本 handoff 可能過時。
 
 ## In-progress work

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { BookOpen, User, ShieldCheck, PenTool, Library, Settings, Info, Bell, Clock, FolderArchive } from 'lucide-react';
+import { Settings, Bell, Clock, FolderArchive } from 'lucide-react';
 import { DiaryEntry, UserProfile, BookViewMode, DatabaseState, InkSettings } from '../types';
 import { createEntry, deleteEntry, getState, rekey, updateEntry, updatePenName, getSuggestedUser, apiLogout } from '../utils/api';
 import VellichorBook from './VellichorBook';
@@ -8,10 +8,12 @@ import UserAccountModal from './UserAccountModal';
 import ImportExportModal from './ImportExportModal';
 import DeskUnlockModal from './DeskUnlockModal';
 import InkStudioModal from './InkStudioModal';
-import { getStoredInkSettings, saveStoredInkSettings } from '../utils/inkSettings';
+import { getStoredInkSettings, saveStoredInkSettings, inkColorLabel, inkFontLabel } from '../utils/inkSettings';
+import { useI18n } from '../i18n';
 import { PenTray3D, WaxSealAndAudit3D, CrystalInkwell3D } from './Stationery3D';
 
 export default function SkeuomorphicDesk() {
+  const { t, locale } = useI18n();
   const [dbState, setDbState] = useState<DatabaseState | null>(null);
   const [needsAuth, setNeedsAuth] = useState(false);
   const [viewMode, setViewMode] = useState<BookViewMode>('closed');
@@ -26,6 +28,8 @@ export default function SkeuomorphicDesk() {
   
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [activeEntryId, setActiveEntryId] = useState<string | null>(null);
+  // Bumped by Ctrl/Cmd+F so the ledger focuses its search box.
+  const [searchFocusToken, setSearchFocusToken] = useState(0);
 
   const loadState = async () => {
     try {
@@ -60,19 +64,19 @@ export default function SkeuomorphicDesk() {
     setNeedsAuth(true);
     setShowAccountModal(false);
     setViewMode('closed');
-    triggerToast("已成功登出。");
+    triggerToast(t('toast.loggedOut'));
   };
 
   // Synchronize time
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
-      setCurrentTime(now.toLocaleString('zh-TW', { hour12: false }));
+      setCurrentTime(now.toLocaleString(locale, { hour12: false }));
     };
     updateTime();
     const timer = setInterval(updateTime, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [locale]);
 
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
@@ -85,10 +89,10 @@ export default function SkeuomorphicDesk() {
   const handleBookmarkClick = () => {
     if (viewMode === 'open-search') {
       setViewMode('closed');
-      triggerToast("闔書：回憶隨筆已安全收納於皮夾封套中。");
+      triggerToast(t('toast.bookClosed'));
     } else {
       setViewMode('open-search');
-      triggerToast("開書中：正在依據編目調取加密的隨筆 Ledger。");
+      triggerToast(t('toast.ledgerOpening'));
     }
   };
 
@@ -96,10 +100,10 @@ export default function SkeuomorphicDesk() {
   const handlePenClick = () => {
     if (viewMode === 'open-write') {
       setViewMode('closed');
-      triggerToast("收回筆墨：返回書桌場景。");
+      triggerToast(t('toast.backToDesk'));
     } else {
       setViewMode('open-write');
-      triggerToast("執筆研墨：已開啟全新空白之頁，準備寫作。");
+      triggerToast(t('toast.writeOpening'));
     }
   };
 
@@ -125,7 +129,7 @@ export default function SkeuomorphicDesk() {
           masterPasswordSet: true,
           securityLogs: dbState.securityLogs,
         });
-        triggerToast(`隨筆修訂完成！「${newFields.title}」已重新加密存檔。`);
+        triggerToast(t('toast.entryUpdated', { title: newFields.title }));
       } else {
         const createRes = await createEntry({
           title: newFields.title,
@@ -142,7 +146,7 @@ export default function SkeuomorphicDesk() {
           masterPasswordSet: true,
           securityLogs: dbState.securityLogs,
         });
-        triggerToast(`簽署隨筆完成！「${newFields.title}」已安全裝訂入 Vellichor 本。`);
+        triggerToast(t('toast.entryCreated', { title: newFields.title }));
       }
       if (targetId) {
         setActiveEntryId(targetId);
@@ -150,7 +154,7 @@ export default function SkeuomorphicDesk() {
       setViewMode('open-search');
     } catch (e: any) {
       console.error("Save Entry Error:", e);
-      triggerToast(e?.message || "儲存失敗：請確認已登入，或稍後重試。");
+      triggerToast(e?.message || t('toast.saveFailed'));
     }
   };
 
@@ -158,7 +162,7 @@ export default function SkeuomorphicDesk() {
   const handleDeleteEntry = async (entryId: string) => {
     if (!dbState) return;
     const item = dbState.entries.find((e) => e.id === entryId);
-    const titleText = item ? item.title : '隨筆';
+    const titleText = item ? item.title : t('common.entry');
     try {
       await deleteEntry(entryId);
       const state = await getState();
@@ -168,9 +172,9 @@ export default function SkeuomorphicDesk() {
         masterPasswordSet: true,
         securityLogs: dbState.securityLogs,
       });
-      triggerToast(`已移除「${titleText}」。`);
+      triggerToast(t('toast.entryDeleted', { title: titleText }));
     } catch (e) {
-      triggerToast("刪除失敗：請稍後重試。");
+      triggerToast(t('toast.deleteFailed'));
     }
   };
 
@@ -188,9 +192,9 @@ export default function SkeuomorphicDesk() {
         masterPasswordSet: true,
         securityLogs: dbState.securityLogs,
       });
-      triggerToast(`筆跡章印已重構，往後將以「${pn}」手簽。`);
+      triggerToast(t('toast.penNameUpdated', { name: pn }));
     } catch (e) {
-      triggerToast("更新失敗：請稍後重試。");
+      triggerToast(t('toast.updateFailed'));
     }
   };
 
@@ -205,10 +209,10 @@ export default function SkeuomorphicDesk() {
         masterPasswordSet: true,
         securityLogs: dbState.securityLogs,
       });
-      triggerToast("主密碼已更新：所有日記已重新加密。");
+      triggerToast(t('toast.rekeyDone'));
       return true;
     } catch (e) {
-      triggerToast("主密碼更新失敗：請確認舊密碼正確。");
+      triggerToast(t('toast.rekeyFailed'));
       return false;
     }
   };
@@ -228,16 +232,31 @@ export default function SkeuomorphicDesk() {
         masterPasswordSet: true,
         securityLogs: dbState ? dbState.securityLogs : [],
       });
-      triggerToast("匯入完成！日記檔案已全數加密裝訂入庫。");
+      triggerToast(t('toast.importDone'));
     } catch (e) {
-      triggerToast("更新日記目錄失敗，請重整頁面。");
+      triggerToast(t('toast.reloadFailed'));
     }
   };
+
+  // Ctrl/Cmd+F: search diary text in the ledger. Left to the browser while
+  // writing (keeps the draft) or while a dialog is open.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'f') return;
+      if (!dbState || needsAuth || showAccountModal || showImportExportModal || showInkModal) return;
+      if (viewMode === 'open-write') return;
+      e.preventDefault();
+      if (viewMode !== 'open-search') setViewMode('open-search');
+      setSearchFocusToken((n) => n + 1);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [dbState, needsAuth, showAccountModal, showImportExportModal, showInkModal, viewMode]);
 
   if (!dbState && !needsAuth) {
     return (
       <div className="relative min-h-screen bg-[#e5e1da] text-[#1a1a1a] font-serif overflow-hidden select-none flex items-center justify-center">
-        <div className="text-xs font-sans text-[#2d2926]/70 tracking-widest uppercase">調取密文書桌中…</div>
+        <div className="text-xs font-sans text-[#2d2926]/70 tracking-widest uppercase">{t('desk.loading')}</div>
       </div>
     );
   }
@@ -284,11 +303,11 @@ export default function SkeuomorphicDesk() {
             <span className="text-base font-serif font-bold tracking-tight text-[#2d2926] flex items-center gap-1.5">
               <span>Vellichor</span>
               <span className="bg-[#2d2926]/5 text-[#2d2926] text-[10px] font-sans font-medium px-1.5 py-0.5 rounded-md border border-[#2d2926]/15">
-                ● AES-256 Offline
+                {t('desk.badge')}
               </span>
             </span>
             <p className="text-[10.5px] text-[#2d2926]/60 font-sans tracking-wider truncate">
-              歡迎回來，執筆墨客 &nbsp;•&nbsp; 簽名: <strong>{currentUserProfile.penName}</strong>
+              {t('desk.welcome')} &nbsp;•&nbsp; {t('desk.signedAs')} <strong>{currentUserProfile.penName}</strong>
             </p>
           </div>
         </div>
@@ -298,26 +317,27 @@ export default function SkeuomorphicDesk() {
             {/* Time counter */}
             <div className="hidden md:flex items-center gap-1 bg-[#fcfaf7]/70 px-2.5 py-1 rounded-lg border border-[#2d2926]/10 font-sans text-[10.5px] text-[#2d2926]/80">
               <Clock className="w-3.5 h-3.5 text-[#c4a484]" />
-              <span>當前時刻: {currentTime || '載入中'}</span>
+              <span>{t('desk.now')} {currentTime || t('common.loading')}</span>
             </div>
 
             {/* Import / Export action button */}
             <button
               onClick={() => handleOpenImportExport('export')}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#fcfaf7] hover:bg-[#f4efe6] hover:scale-[1.02] active:scale-95 text-[#2d2926] rounded-lg border border-[#2d2926]/20 font-serif text-xs uppercase tracking-wider transition-all shadow-xs cursor-pointer"
-              title="隨筆備份與匯出匯入 (Export & Import)"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#fcfaf7] hover:bg-[#f4efe6] hover:scale-[1.02] active:scale-95 text-[#2d2926] rounded-lg border border-[#2d2926]/20 font-serif text-xs tracking-wide transition-all shadow-xs cursor-pointer"
+              title={t('desk.importExportTitle')}
             >
               <FolderArchive className="w-3.5 h-3.5 text-[#8b5e3c]" />
-              <span>隨筆匯入 / 匯出</span>
+              <span>{t('desk.importExport')}</span>
             </button>
 
             {/* Credentials lock seal icon */}
             <button
               onClick={() => setShowAccountModal(true)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#2d2926] hover:bg-[#1a1a1a] hover:scale-[1.02] active:scale-95 text-[#fcfaf7] rounded-lg border border-[#2d2926]/30 font-serif text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#2d2926] hover:bg-[#1a1a1a] hover:scale-[1.02] active:scale-95 text-[#fcfaf7] rounded-lg border border-[#2d2926]/30 font-serif text-xs tracking-wide transition-all shadow-md cursor-pointer"
+              title={t('settings.title')}
             >
-              <User className="w-3.5 h-3.5 text-[#c4a484]" />
-              <span>執筆人證</span>
+              <Settings className="w-3.5 h-3.5 text-[#c4a484]" />
+              <span>{t('settings.title')}</span>
             </button>
           </div>
         </header>
@@ -334,7 +354,7 @@ export default function SkeuomorphicDesk() {
             
             {/* Slipped sheet 1 (angled left) */}
             <div className="absolute left-4 -top-8 w-[240px] h-[160px] bg-[#fcfaf7] border border-[#2d2926]/12 rounded-sm shadow-md transform -rotate-12 opacity-80 flex flex-col justify-between p-3 select-none">
-              <div className="text-[9px] font-sans text-[#2d2926]/40 uppercase tracking-widest">Sketch Map - Manuscript 18</div>
+              <div className="text-[9px] font-sans text-[#2d2926]/40 uppercase tracking-widest">{t('desk.sketch1')}</div>
               <div className="flex-1 flex items-center justify-center opacity-20 mt-1">
                 {/* Fine line sketch layout of a building or mechanism */}
                 <svg className="w-36 h-20 text-[#2d2926]" viewBox="0 0 100 50" fill="none" stroke="currentColor" strokeWidth="0.5">
@@ -345,12 +365,12 @@ export default function SkeuomorphicDesk() {
                   <circle cx="50" cy="25" r="5" />
                 </svg>
               </div>
-              <div className="text-[9px] font-serif text-[#c4a484] italic text-right">A genuine reflection</div>
+              <div className="text-[9px] font-serif text-[#c4a484] italic text-right">{t('desk.sketch1Note')}</div>
             </div>
 
             {/* Slipped sheet 2 (angled right) */}
             <div className="absolute right-4 top-14 w-[280px] h-[180px] bg-[#fcfaf7] border border-[#2d2926]/12 rounded-sm shadow-lg transform rotate-6 opacity-90 flex flex-col justify-between p-3 select-none">
-              <div className="text-[9.5px] font-sans text-[#2d2926]/40 uppercase tracking-widest">Vellichor Layout Ledger Schematic</div>
+              <div className="text-[9.5px] font-sans text-[#2d2926]/40 uppercase tracking-widest">{t('desk.sketch2')}</div>
               <div className="flex-1 flex items-center justify-center opacity-25 mt-1">
                 {/* Sketch of library shelves as per the picture */}
                 <svg className="w-44 h-24 text-[#2d2926]" viewBox="0 0 120 60" fill="none" stroke="currentColor" strokeWidth="0.5">
@@ -370,7 +390,7 @@ export default function SkeuomorphicDesk() {
                   <rect x="87" y="21" width="8" height="12" fill="currentColor" fillOpacity="0.3" />
                 </svg>
               </div>
-              <div className="text-[8.5px] font-sans text-[#c4a484] italic text-right">"Chronon-Shield" derived kdf security</div>
+              <div className="text-[8.5px] font-sans text-[#c4a484] italic text-right">{t('desk.sketch2Note')}</div>
             </div>
           </div>
 
@@ -398,7 +418,7 @@ export default function SkeuomorphicDesk() {
               <div className="absolute -top-10 left-1/2 -translate-x-[90px] w-14 flex flex-col items-center select-none z-30 pointer-events-auto">
                 <button
                   onClick={handleBookmarkClick}
-                  title="滑拉皮革書籤：通往目錄搜尋 Ledger (Click to browse list)"
+                  title={t('desk.bookmarkTitle')}
                   className="group cursor-pointer flex flex-col items-center focus:outline-none active:translate-y-1 transition-transform"
                 >
                   {/* Ribbon band sticking straight up out of the book cover */}
@@ -422,7 +442,7 @@ export default function SkeuomorphicDesk() {
                   </div>
 
                   <div className="absolute -top-6 bg-[#2d2926] text-[#fcfaf7] rounded-md px-1.5 py-0.5 text-[9px] uppercase tracking-wider font-sans font-bold select-none border border-[#c4a484]/40 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
-                    書籤 (Ledger)
+                    {t('desk.bookmark')}
                   </div>
                 </button>
               </div>
@@ -436,10 +456,9 @@ export default function SkeuomorphicDesk() {
                 setViewMode={(mode) => {
                   setViewMode(mode);
                   if (mode !== 'closed') {
-                    const label = mode === 'open-write' ? '裝訂隨筆頁面' : '查詢隨筆帳冊';
-                    triggerToast(`已對折展開書頁：進駐「${label}」`);
+                    triggerToast(mode === 'open-write' ? t('toast.writeOpening') : t('toast.ledgerOpening'));
                   } else {
-                    triggerToast("已安全闔上 Vellichor 密文隨筆本。");
+                    triggerToast(t('toast.bookClosed'));
                   }
                 }}
                 onSaveEntry={handleSaveEntry}
@@ -449,6 +468,7 @@ export default function SkeuomorphicDesk() {
                 onSelectActiveEntry={setActiveEntryId}
                 inkSettings={inkSettings}
                 onOpenInkStudio={() => setShowInkModal(true)}
+                searchFocusToken={searchFocusToken}
               />
             </div>
 
@@ -461,7 +481,7 @@ export default function SkeuomorphicDesk() {
               <WaxSealAndAudit3D
                 onAuditClick={() => {
                   setShowAccountModal(true);
-                  triggerToast("已解印封泥：調閱執筆者主命鑰審計證書。");
+                  triggerToast(t('toast.settingsOpened'));
                 }}
               />
 
@@ -469,7 +489,7 @@ export default function SkeuomorphicDesk() {
               <CrystalInkwell3D
                 onInkClick={() => {
                   setShowInkModal(true);
-                  triggerToast("已開啟「Essence of Time」晶瑩墨水瓶：調配字跡墨色。");
+                  triggerToast(t('toast.inkOpened'));
                 }}
               />
             </div>
@@ -509,7 +529,7 @@ export default function SkeuomorphicDesk() {
             onSave={(newSettings) => {
               setInkSettings(newSettings);
               saveStoredInkSettings(newSettings);
-              triggerToast(`墨色已變更為「${newSettings.colorName}」• 字跡「${newSettings.fontName}」`);
+              triggerToast(t('toast.inkChanged', { color: inkColorLabel(newSettings, t), font: inkFontLabel(newSettings, t) }));
             }}
             onClose={() => setShowInkModal(false)}
           />
@@ -519,7 +539,7 @@ export default function SkeuomorphicDesk() {
           suggestedUsername={suggestedUser}
           onSuccess={() => {
             loadState();
-            triggerToast("隨筆解鎖成功：歡迎歸來，執筆墨客。");
+            triggerToast(t('toast.unlocked'));
           }}
         />
       </AnimatePresence>
@@ -549,7 +569,7 @@ export default function SkeuomorphicDesk() {
       {/* ========================================== */}
       <footer className="relative w-full z-10 py-3 text-center border-t border-[#2d2926]/10 bg-[#fcfaf7]/20 font-serif text-[11px] text-[#2d2926]/65 tracking-wider select-none">
         <div>
-          Vellichor — 紙墨時光，密文相伴「以 PBKDF2 和 AES-256-GCM 離線守護每一頁記憶」
+          {t('desk.footer')}
         </div>
       </footer>
 
