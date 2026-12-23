@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from typing import Iterable, Optional
 
 from ...crypto import EncryptedBlob
-from ...app.ports import EntryMetaRow, EntryRepo, EntryRow, MetaRepo
+from ...app.ports import EntryMetaRow, EntryRepo, EntryRow, MetaRepo, NoteRepo, NoteRow
 
 
 def utc_now_iso() -> str:
@@ -205,3 +205,156 @@ class SqliteEntryRepo(EntryRepo):
             tags=r["tags"] if "tags" in r.keys() else None,
             mood=r["mood"] if "mood" in r.keys() else None,
         )
+
+
+_NOTE_COLUMNS = """
+    id, user_id, entry_id, created_at, updated_at,
+    content_nonce, content_ciphertext, pinned, done, color, consumed_entry_id
+"""
+
+
+def _note_row(r: sqlite3.Row) -> NoteRow:
+    return NoteRow(
+        id=r["id"],
+        user_id=r["user_id"],
+        entry_id=r["entry_id"],
+        created_at=r["created_at"],
+        updated_at=r["updated_at"],
+        encrypted=EncryptedBlob(nonce=r["content_nonce"], ciphertext=r["content_ciphertext"]),
+        pinned=bool(r["pinned"]),
+        done=bool(r["done"]),
+        color=r["color"],
+        consumed_entry_id=r["consumed_entry_id"],
+    )
+
+
+@dataclass(frozen=True)
+class SqliteNoteRepo(NoteRepo):
+    """Every statement filters on user_id in its own WHERE clause, not in the caller."""
+
+    conn: sqlite3.Connection
+
+    def create(
+        self,
+        *,
+        user_id: str,
+        entry_id: Optional[str],
+        encrypted: EncryptedBlob,
+        color: Optional[str] = None,
+    ) -> str:
+        note_id = str(uuid.uuid4())
+        now = utc_now_iso()
+        self.conn.execute(
+            """
+            INSERT INTO notes(
+                id, user_id, entry_id, created_at, updated_at,
+                content_nonce, content_ciphertext, pinned, done, color, consumed_entry_id
+            )
+            VALUES(?, ?, ?, ?, ?, ?, ?, 0, 0, ?, NULL)
+            """,
+            (note_id, user_id, entry_id, now, now, encrypted.nonce, encrypted.ciphertext, color),
+        )
+        self.conn.commit()
+        return note_id
+
+    def update(
+        self,
+        *,
+        user_id: str,
+        note_id: str,
+        encrypted: Optional[EncryptedBlob] = None,
+        pinned: Optional[bool] = None,
+        done: Optional[bool] = None,
+        color: Optional[str] = None,
+        consumed_entry_id: Optional[str] = None,
+        clear_consumed: bool = False,
+    ) -> None:
+        """Only the fields given are written; `clear_consumed` puts the note back on the desk."""
+        sets = ["updated_at = ?"]
+        params: list = [utc_now_iso()]
+        if encrypted is not None:
+            sets.extend(["content_nonce = ?", "content_ciphertext = ?"])
+            params.extend([encrypted.nonce, encrypted.ciphertext])
+        if pinned is not None:
+            sets.append("pinned = ?")
+            params.append(1 if pinned else 0)
+        if done is not None:
+            sets.append("done = ?")
+            params.append(1 if done else 0)
+        if color is not None:
+            sets.append("color = ?")
+            params.append(color)
+        if clear_consumed:
+            sets.append("consumed_entry_id = NULL")
+        elif consumed_entry_id is not None:
+            sets.append("consumed_entry_id = ?")
+            params.append(consumed_entry_id)
+        params.extend([user_id, note_id])
+        cur = self.conn.execute(
+            f"UPDATE notes SET {', '.join(sets)} WHERE user_id = ? AND id = ?",
+            tuple(params),
+        )
+        if cur.rowcount == 0:
+            raise KeyError(note_id)
+        self.conn.commit()
+
+    def delete(self, *, user_id: str, note_id: str) -> None:
+        cur = self.conn.execute("DELETE FROM notes WHERE user_id = ? AND id = ?", (user_id, note_id))
+        if cur.rowcount == 0:
+            raise KeyError(note_id)
+        self.conn.commit()
+
+    def get_row(self, *, user_id: str, note_id: str) -> NoteRow:
+        r = self.conn.execute(
+            f"SELECT {_NOTE_COLUMNS} FROM notes WHERE user_id = ? AND id = ?",
+            (user_id, note_id),
+        ).fetchone()
+        if r is None:
+            raise KeyError(note_id)
+        return _note_row(r)
+
+    def list_pads(self, *, user_id: str, include_finished: bool = False, limit: int = 200) -> Iterable[NoteRow]:
+        clause = "" if include_finished else " AND consumed_entry_id IS NULL"
+        rows = self.conn.execute(
+            f"""
+            SELECT {_NOTE_COLUMNS} FROM notes
+            WHERE user_id = ? AND entry_id IS NULL{clause}
+            ORDER BY pinned DESC, updated_at DESC
+            LIMIT ?
+            """,
+            (user_id, limit),
+        ).fetchall()
+        for r in rows:
+            yield _note_row(r)
+
+    def list_bookmarks(
+        self, *, user_id: str, entry_id: str, include_finished: bool = False, limit: int = 200
+    ) -> Iterable[NoteRow]:
+        clause = "" if include_finished else " AND done = 0"
+        rows = self.conn.execute(
+            f"""
+            SELECT {_NOTE_COLUMNS} FROM notes
+            WHERE user_id = ? AND entry_id = ?{clause}
+            ORDER BY pinned DESC, updated_at DESC
+            LIMIT ?
+            """,
+            (user_id, entry_id, limit),
+        ).fetchall()
+        for r in rows:
+            yield _note_row(r)
+
+    def list_all(self, *, user_id: str) -> Iterable[NoteRow]:
+        """Every note, finished ones included: for re-key and export."""
+        rows = self.conn.execute(
+            f"SELECT {_NOTE_COLUMNS} FROM notes WHERE user_id = ? ORDER BY created_at",
+            (user_id,),
+        ).fetchall()
+        for r in rows:
+            yield _note_row(r)
+
+    def delete_for_entry(self, *, user_id: str, entry_id: str) -> int:
+        """Drop the bookmarks stuck on an entry; returns how many went."""
+        cur = self.conn.execute(
+            "DELETE FROM notes WHERE user_id = ? AND entry_id = ?", (user_id, entry_id)
+        )
+        return int(cur.rowcount)

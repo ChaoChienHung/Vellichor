@@ -7,7 +7,7 @@ function authError(code: AuthErrorCode): Error & { code: AuthErrorCode } {
   return Object.assign(new Error(translate(`auth.${code}`)), { code });
 }
 
-import { DiaryEntry } from '../types';
+import { DiaryEntry, Note } from '../types';
 
 type ApiUser = { username: string; penName: string; isLoggedIn: boolean };
 
@@ -242,4 +242,45 @@ export async function importEntriesJson(entries: any[]): Promise<{ ok: boolean; 
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ entries }),
   });
+}
+
+// --- Notes: pads (entryId null) and bookmarks (entryId set) ------------------
+
+/** List the pads, or the bookmarks stuck on one entry. Finished ones are hidden by default. */
+export async function listNotes(opts: { entryId?: string; includeFinished?: boolean } = {}): Promise<Note[]> {
+  const params = new URLSearchParams();
+  if (opts.entryId) params.set('entry_id', opts.entryId);
+  if (opts.includeFinished) params.set('include_finished', 'true');
+  const query = params.toString();
+  const result = await req<{ notes: Note[] }>(`/api/notes${query ? `?${query}` : ''}`);
+  return result.notes;
+}
+
+export async function createNote(payload: { content: string; entryId?: string | null; color?: string | null }): Promise<string> {
+  const result = await req<{ note_id: string }>('/api/notes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      content: payload.content,
+      entryId: payload.entryId ?? undefined,
+      color: payload.color ?? undefined,
+    }),
+  });
+  return result.note_id;
+}
+
+/** Only the keys present are changed; everything else is left as it is. */
+export async function updateNote(
+  noteId: string,
+  patch: { content?: string; pinned?: boolean; done?: boolean; color?: string; consumedEntryId?: string | null },
+): Promise<{ ok: boolean }> {
+  return req<{ ok: boolean }>(`/api/notes/${encodeURIComponent(noteId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function deleteNote(noteId: string): Promise<{ ok: boolean }> {
+  return req<{ ok: boolean }>(`/api/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
 }

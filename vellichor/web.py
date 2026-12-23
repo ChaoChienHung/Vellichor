@@ -5,7 +5,7 @@ import json
 import secrets
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import Body, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
@@ -14,9 +14,12 @@ from fastapi.templating import Jinja2Templates
 from starlette.status import HTTP_303_SEE_OTHER
 
 from . import core, crypto, export_import
-from .domain.errors import EntryNotFound
+from .domain.errors import EntryNotFound, NoteNotFound
 from .app.services.entries import read_entry_row
 from .infra.sqlite.repos import SqliteEntryRepo
+
+# PATCH 的欄位「沒給」與「給了空值」意思不同，所以需要一個和 None 不同的哨兵。
+_ABSENT: Any = object()
 
 
 def create_app(*, ctx: core.Context) -> FastAPI:
@@ -275,6 +278,94 @@ def create_app(*, ctx: core.Context) -> FastAPI:
             raise HTTPException(status_code=404, detail="隨筆不存在或已被刪除")
         return {"ok": True}
 
+    def _note_json(note) -> dict:
+        return {
+            "id": note.id,
+            "entryId": note.entry_id,
+            "createdAt": note.created_at,
+            "updatedAt": note.updated_at,
+            "content": note.content,
+            "heading": note.heading,
+            "pinned": note.pinned,
+            "done": note.done,
+            "color": note.color,
+            "consumedEntryId": note.consumed_entry_id,
+        }
+
+    @app.get("/api/notes")
+    async def api_list_notes(
+        request: Request,
+        entry_id: Optional[str] = None,
+        include_finished: bool = False,
+        limit: int = 200,
+    ):
+        """With entry_id, the bookmarks stuck on that entry; without it, the pads."""
+        user = _require_user(request)
+        if entry_id:
+            notes = core.list_bookmarks(
+                app.state.ctx, user=user, entry_id=entry_id, include_finished=include_finished, limit=limit
+            )
+        else:
+            notes = core.list_pads(
+                app.state.ctx, user=user, include_finished=include_finished, limit=limit
+            )
+        return {"notes": [_note_json(n) for n in notes]}
+
+    @app.post("/api/notes")
+    async def api_create_note(request: Request, payload: dict = Body(...)):
+        user = _require_user(request)
+        content = str(payload.get("content") or "")
+        if not content.strip():
+            raise HTTPException(status_code=400, detail="筆記內容不可為空")
+        raw_entry_id = payload.get("entryId") or payload.get("entry_id")
+        entry_id = str(raw_entry_id).strip() if raw_entry_id else None
+        if entry_id:
+            # 書籤必須貼在自己的隨筆上，所以先確認那一篇存在且屬於這個使用者。
+            try:
+                core.get_entry(app.state.ctx, user=user, entry_id=entry_id)
+            except EntryNotFound:
+                raise HTTPException(status_code=404, detail="隨筆不存在或已被刪除")
+        color = payload.get("color") or None
+        note_id = core.create_note(
+            app.state.ctx, user=user, content=content, entry_id=entry_id, color=str(color) if color else None
+        )
+        return {"note_id": note_id}
+
+    @app.patch("/api/notes/{note_id}")
+    async def api_update_note(request: Request, note_id: str, payload: dict = Body(...)):
+        """Only the fields present in the body change; the rest are left alone."""
+        user = _require_user(request)
+        content = payload.get("content")
+        if content is not None and not str(content).strip():
+            raise HTTPException(status_code=400, detail="筆記內容不可為空")
+        raw_consumed = payload.get("consumedEntryId", payload.get("consumed_entry_id", _ABSENT))
+        clear_consumed = raw_consumed is not _ABSENT and not raw_consumed
+        consumed = str(raw_consumed).strip() if (raw_consumed is not _ABSENT and raw_consumed) else None
+        try:
+            core.update_note(
+                app.state.ctx,
+                user=user,
+                note_id=note_id,
+                content=str(content) if content is not None else None,
+                pinned=bool(payload["pinned"]) if "pinned" in payload else None,
+                done=bool(payload["done"]) if "done" in payload else None,
+                color=str(payload["color"]) if payload.get("color") else None,
+                consumed_entry_id=consumed,
+                clear_consumed=clear_consumed,
+            )
+        except NoteNotFound:
+            raise HTTPException(status_code=404, detail="筆記不存在或已被刪除")
+        return {"ok": True, "note_id": note_id}
+
+    @app.delete("/api/notes/{note_id}")
+    async def api_delete_note(request: Request, note_id: str):
+        user = _require_user(request)
+        try:
+            core.delete_note(app.state.ctx, user=user, note_id=note_id)
+        except NoteNotFound:
+            raise HTTPException(status_code=404, detail="筆記不存在或已被刪除")
+        return {"ok": True}
+
     @app.get("/api/entries/export")
     async def api_export_entries(
         request: Request,
@@ -316,6 +407,28 @@ def create_app(*, ctx: core.Context) -> FastAPI:
                 }
             )
 
+        # 筆記和隨筆共用同一把 key，備份必須帶上它，否則還原後筆記全部消失。
+        if entry_id:
+            note_rows = core.list_bookmarks(
+                app.state.ctx, user=user, entry_id=entry_id, include_finished=True, limit=10_000
+            )
+        else:
+            note_rows = core.list_all_notes(app.state.ctx, user=user)
+        notes_data = [
+            {
+                "id": n.id,
+                "entryId": n.entry_id,
+                "content": n.content,
+                "pinned": n.pinned,
+                "done": n.done,
+                "color": n.color,
+                "consumedEntryId": n.consumed_entry_id,
+                "createdAt": n.created_at,
+                "updatedAt": n.updated_at,
+            }
+            for n in note_rows
+        ]
+
         user_info = {"username": user.username, "penName": user.pen_name}
         fmt = (format or "zip").lower()
         sec_mode = (mode or "encrypted").lower()
@@ -339,7 +452,9 @@ def create_app(*, ctx: core.Context) -> FastAPI:
                     headers={"Content-Disposition": f'attachment; filename="{filename}"'},
                 )
             else:
-                zip_bytes = export_import.export_to_zip(entries_data, user_info=user_info, mode="encrypted", password=enc_pass)
+                zip_bytes = export_import.export_to_zip(
+                    entries_data, user_info=user_info, mode="encrypted", password=enc_pass, notes=notes_data
+                )
                 filename = f"vellichor-backup-{user.username}-encrypted-{now_str}.zip"
                 return Response(
                     content=zip_bytes,
@@ -349,7 +464,7 @@ def create_app(*, ctx: core.Context) -> FastAPI:
 
         # Plaintext mode
         if fmt == "json":
-            body = export_import.export_to_json(entries_data, user_info=user_info)
+            body = export_import.export_to_json(entries_data, user_info=user_info, notes=notes_data)
             filename = f"vellichor-{user.username}-{now_str}.json"
             return Response(
                 content=body,
@@ -366,7 +481,9 @@ def create_app(*, ctx: core.Context) -> FastAPI:
                 headers={"Content-Disposition": f'attachment; filename="{filename}"'},
             )
         else:
-            zip_bytes = export_import.export_to_zip(entries_data, user_info=user_info, mode="plaintext")
+            zip_bytes = export_import.export_to_zip(
+                entries_data, user_info=user_info, mode="plaintext", notes=notes_data
+            )
             filename = f"vellichor-backup-{user.username}-{now_str}.zip"
             return Response(
                 content=zip_bytes,
@@ -388,6 +505,7 @@ def create_app(*, ctx: core.Context) -> FastAPI:
             filename = file.filename or "import.json"
             try:
                 entries = export_import.parse_import_payload(filename, raw_bytes, password=dec_pass)
+                notes = export_import.parse_import_notes(filename, raw_bytes, password=dec_pass)
             except ValueError as e:
                 raise HTTPException(
                     status_code=400,
@@ -406,6 +524,7 @@ def create_app(*, ctx: core.Context) -> FastAPI:
                     status_code=400,
                     detail={"code": "NO_PAYLOAD", "message": "匯入失敗：未提供任何上傳檔案或 JSON 資料，系統未做任何修改。"}
                 )
+            notes = body.get("notes") if isinstance(body, dict) and isinstance(body.get("notes"), list) else []
             if isinstance(body, dict) and "entries" in body:
                 entries = body["entries"]
             elif isinstance(body, list):
@@ -420,7 +539,12 @@ def create_app(*, ctx: core.Context) -> FastAPI:
             )
 
         result = core.import_entries(app.state.ctx, user=user, entries_data=entries)
-        return {"ok": True, **result}
+        # 書籤指向的是來源庫的 entry id，用剛剛寫入的對照表換成新的。
+        note_result = core.import_notes(
+            app.state.ctx, user=user, notes_data=notes or [], id_map=result.get("id_map")
+        )
+        payload = {k: v for k, v in result.items() if k != "id_map"}
+        return {"ok": True, **payload, "notes": note_result}
 
     @app.patch("/api/me")
     async def api_update_me(request: Request, payload: dict = Body(...)):

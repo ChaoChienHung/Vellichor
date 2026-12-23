@@ -12,6 +12,7 @@ import {
   DEFAULT_MOODS, PRESET_MOOD_ICONS, MoodOption, defaultTags, getMoodDisplay, moodName
 } from '../utils/moods';
 import { useI18n } from '../i18n';
+import BookmarkRibbon from './BookmarkRibbon';
 import { compressImage } from '../utils/imageCompressor';
 import MarkdownRenderer from './MarkdownRenderer';
 import VintageCalendar from './VintageCalendar';
@@ -450,13 +451,19 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
 
         <div className="space-y-5">
           <div className="border-b border-[#2d2926]/10 pb-3">
-            <h2 className="text-xl font-bold tracking-tight text-[#1a1a1a] flex items-center gap-2">
-              <PenTool className="w-5 h-5 text-[#c4a484]" />
-              <span>{editingEntry ? t('writer.editHeading') : t('writer.newHeading')}</span>
-            </h2>
-            <p className="text-xs text-[#2d2926]/60 mt-1 uppercase tracking-wider font-sans font-medium">
-              {editingEntry ? 'Vellichor / Revision Mode' : 'Vellichor / Writer Module'}
-            </p>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold tracking-tight text-[#1a1a1a] flex items-center gap-2">
+                  <PenTool className="w-5 h-5 text-[#c4a484]" />
+                  <span>{editingEntry ? t('writer.editHeading') : t('writer.newHeading')}</span>
+                </h2>
+                <p className="text-xs text-[#2d2926]/60 mt-1 uppercase tracking-wider font-sans font-medium">
+                  {editingEntry ? 'Vellichor / Revision Mode' : 'Vellichor / Writer Module'}
+                </p>
+              </div>
+              {/* 書籤只在改寫既有的一篇時出現：新的一篇還沒有 id 可以貼。 */}
+              {editingEntry && <BookmarkRibbon entryId={editingEntry.id} className="shrink-0" />}
+            </div>
           </div>
 
           {/* Date setting */}

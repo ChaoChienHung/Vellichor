@@ -20,6 +20,17 @@
   - [x] 2026-12-23 已對 Vault 的 `vellichor.db` 跑完 `migrate-mood-notes`：57 筆全部搬進新欄位、0 筆仍為舊格式、`integrity_check` = ok，WAL 已 checkpoint 並提交（`Vellichor-Vault` 的 `79f5f0b`）。
   - Review 重點：寫作頁與 Ledger 的札記顯示（已在瀏覽器用暫存 DB 驗過新舊兩種資料）。
 
+- [ ] 2026-12-23 便箋與書籤（`docs/specs/notes-spec.md` 的實作）
+  - [x] `notes` 表與 `SqliteNoteRepo`：每個查詢都在自己的 `WHERE` 以 `user_id` 過濾；`NotesService` 是唯一解密筆記的地方，內文與隨筆共用同一把 key。
+  - [x] **re-key 涵蓋筆記**：和隨筆、心情札記在同一個交易裡重加密。
+  - [x] **匯出／匯入涵蓋筆記**：明文備份放 JSON 頂層 `notes`，加密備份放 ZIP 內的 `notes.vellichor`。書籤的 `entry_id` 匯入時重新對應到新寫入的隨筆；對不到的變成便箋而不是被丟掉（回報的 `loosened` 就是張數）。Markdown 與單篇 `.vellichor` 不帶筆記，已寫進 api-spec。
+  - [x] 刪除隨筆時在同一個交易裡刪掉它的書籤，便箋不受影響。
+  - [x] `/api/notes` 四個端點（`GET`／`POST`／`PATCH`／`DELETE`），PATCH 只改 body 裡出現的欄位；業務邏輯留在 service 層。
+  - [x] CLI `note list`／`new`／`set`／`rm`，匯出匯入一併帶上筆記。
+  - [x] 前端：`FloatingNotePad`（Ctrl／Cmd + J、非 modal、可拖動、Esc 收起、1.2 秒 debounce）與 `BookmarkRibbon`（閱讀與執筆視圖，可勾掉）。頁首另加便箋按鈕，因為手機沒有鍵盤。
+  - [x] `tests/test_notes.py` 共 14 項：`user_id` 隔離、內文不以明文落盤、便箋與書籤的分辨與預設過濾、釘選排序、更新不動沒給的欄位、刪隨筆連帶書籤、re-key 後仍可解密且密文確實換過、JSON 與加密 ZIP 來回、孤兒書籤變便箋。
+  - Review 重點：Ctrl／Cmd + J 這個快捷鍵；書籤面板掛在工具列（而不是真的從書口露出一角）；對不到隨筆的書籤變成便箋這個取捨。
+
 - [ ] 2026-12-23 CLI 補上免密碼指令與非互動執行
   - [x] 密碼來源：`VELLICHOR_PASSWORD` > 密碼檔（`--password-file`、`VELLICHOR_SECRET_FILE`，預設 gitignored 的 `secret.txt`，取第一行非空非註解）> 互動輸入。`--username` 可改用 `.env` 的 `VELLICHOR_USERNAME`。
   - [x] 三個不需要主密碼、也不解密任何欄位的指令：`status`（路徑、檔案大小、待併入的 WAL、列數、`integrity_check`）、`users`、`checkpoint`（WAL TRUNCATE + 再驗一次 integrity，提交 Vault 前用）。`stats` 需登入但只讀 `mood`／`tags`／日期。

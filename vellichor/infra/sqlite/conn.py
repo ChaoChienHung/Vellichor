@@ -52,6 +52,25 @@ def init_db(conn: sqlite3.Connection) -> None:
         );
 
         CREATE INDEX IF NOT EXISTS idx_entries_created_at ON entries(created_at);
+
+        -- 筆記：entry_id 為 NULL 是便箋（自由漂浮），非 NULL 是貼在該篇上的書籤。
+        -- 內文與隨筆共用同一把由主密碼衍生的 key，明文只存在於記憶體。
+        CREATE TABLE IF NOT EXISTS notes (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            entry_id TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            content_nonce BLOB NOT NULL,
+            content_ciphertext BLOB NOT NULL,
+            pinned INTEGER NOT NULL DEFAULT 0,
+            done INTEGER NOT NULL DEFAULT 0,
+            color TEXT,
+            consumed_entry_id TEXT
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_notes_user_updated ON notes(user_id, updated_at);
+        CREATE INDEX IF NOT EXISTS idx_notes_entry ON notes(entry_id);
         """
     )
 

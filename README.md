@@ -88,6 +88,7 @@ python3 cli.py status                                      # 檔案大小、待�
 python3 cli.py users                                       # 這個 DB 裡的帳號（免密碼）
 python3 cli.py checkpoint                                  # 把 WAL 併回主檔，提交 Vault 前用（免密碼）
 python3 cli.py stats --username <USERNAME>                 # 心情、標籤與日期範圍（不解密內文）
+python3 cli.py note list --username <USERNAME>             # 便箋；加 --entry <ID> 看某篇的書籤
 python3 cli.py migrate-mood-notes --username <USERNAME>    # 把舊格式的心情札記搬進自己的加密欄位（選用）
 ```
 

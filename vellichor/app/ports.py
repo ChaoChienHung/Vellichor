@@ -79,3 +79,57 @@ class MetaRepo(Protocol):
     def get(self, key: str) -> Optional[bytes]: ...
 
     def set(self, key: str, value: bytes) -> None: ...
+
+
+@dataclass(frozen=True)
+class NoteRow:
+    """A note as stored: `entry_id` is NULL for a pad, set for a bookmark."""
+
+    id: str
+    user_id: str
+    entry_id: Optional[str]
+    created_at: str
+    updated_at: str
+    encrypted: EncryptedBlob
+    pinned: bool
+    done: bool
+    color: Optional[str]
+    consumed_entry_id: Optional[str]
+
+
+class NoteRepo(Protocol):
+    def create(
+        self,
+        *,
+        user_id: str,
+        entry_id: Optional[str],
+        encrypted: EncryptedBlob,
+        color: Optional[str] = None,
+    ) -> str: ...
+
+    def update(
+        self,
+        *,
+        user_id: str,
+        note_id: str,
+        encrypted: Optional[EncryptedBlob] = None,
+        pinned: Optional[bool] = None,
+        done: Optional[bool] = None,
+        color: Optional[str] = None,
+        consumed_entry_id: Optional[str] = None,
+        clear_consumed: bool = False,
+    ) -> None: ...
+
+    def delete(self, *, user_id: str, note_id: str) -> None: ...
+
+    def get_row(self, *, user_id: str, note_id: str) -> NoteRow: ...
+
+    def list_pads(self, *, user_id: str, include_finished: bool = False, limit: int = 200) -> Iterable[NoteRow]: ...
+
+    def list_bookmarks(
+        self, *, user_id: str, entry_id: str, include_finished: bool = False, limit: int = 200
+    ) -> Iterable[NoteRow]: ...
+
+    def list_all(self, *, user_id: str) -> Iterable[NoteRow]: ...
+
+    def delete_for_entry(self, *, user_id: str, entry_id: str) -> int: ...

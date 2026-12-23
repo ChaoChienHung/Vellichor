@@ -17,6 +17,8 @@ SCHEMA_VERSION = "1.0"
 SCHEMA_URI = "https://vellichor.local/schemas/diary-backup-v1.json"
 ENCRYPTED_FORMAT_TAG = "vellichor-encrypted-entry-v1"
 ENCRYPTED_BACKUP_TAG = "vellichor-encrypted-backup-v1"
+ENCRYPTED_NOTES_TAG = "vellichor-encrypted-notes-v1"
+NOTES_ARCHIVE_MEMBER = "notes.vellichor"
 
 
 def _sanitize_filename(name: str) -> str:
@@ -147,11 +149,94 @@ def decrypt_entry_data(payload: dict[str, Any], password_or_key: Union[str, byte
 
 
 # ==============================================================================
+# Notes (pads & bookmarks)
+# ==============================================================================
+
+def clean_note_data(note: dict[str, Any]) -> dict[str, Any]:
+    """Normalise one note into the portable shape used by every export format."""
+    entry_id = note.get("entryId") or note.get("entry_id") or None
+    consumed = note.get("consumedEntryId") or note.get("consumed_entry_id") or None
+    return {
+        "id": str(note.get("id") or ""),
+        "entryId": str(entry_id) if entry_id else None,
+        "content": str(note.get("content") or ""),
+        "pinned": bool(note.get("pinned")),
+        "done": bool(note.get("done")),
+        "color": note.get("color") or None,
+        "consumedEntryId": str(consumed) if consumed else None,
+        "createdAt": str(note.get("createdAt") or note.get("created_at") or ""),
+        "updatedAt": str(note.get("updatedAt") or note.get("updated_at") or ""),
+    }
+
+
+def encrypt_notes_data(notes: list[dict[str, Any]], password_or_key: Union[str, bytes]) -> dict[str, Any]:
+    """Encrypt the whole note list into one portable envelope.
+
+    Notes are short, so they travel as a single member rather than one file each;
+    the envelope matches the per-entry one so the same password unlocks both.
+    """
+    plaintext = json.dumps([clean_note_data(n) for n in notes], ensure_ascii=False)
+    salt = crypto.new_salt()
+    if isinstance(password_or_key, str):
+        key = crypto.derive_key(password_or_key, salt=salt)
+    else:
+        key = crypto.derive_key(password_or_key.hex(), salt=salt)
+    blob = crypto.encrypt(plaintext, key=key)
+    return {
+        "format": ENCRYPTED_NOTES_TAG,
+        "version": SCHEMA_VERSION,
+        "count": len(notes),
+        "salt": base64.b64encode(salt).decode("ascii"),
+        "nonce": base64.b64encode(blob.nonce).decode("ascii"),
+        "ciphertext": base64.b64encode(blob.ciphertext).decode("ascii"),
+    }
+
+
+def decrypt_notes_data(payload: dict[str, Any], password_or_key: Union[str, bytes]) -> list[dict[str, Any]]:
+    """Decrypt a note envelope back into a list of notes."""
+    if payload.get("format") != ENCRYPTED_NOTES_TAG:
+        raise ValueError("Invalid encrypted notes format")
+    salt = base64.b64decode(payload["salt"])
+    nonce = base64.b64decode(payload["nonce"])
+    ciphertext = base64.b64decode(payload["ciphertext"])
+    if isinstance(password_or_key, str):
+        key = crypto.derive_key(password_or_key, salt=salt)
+    else:
+        key = crypto.derive_key(password_or_key.hex(), salt=salt)
+    try:
+        plaintext = crypto.decrypt(crypto.EncryptedBlob(nonce=nonce, ciphertext=ciphertext), key=key)
+        data = json.loads(plaintext)
+    except Exception as err:
+        raise ValueError("Invalid decryption password or corrupted notes payload") from err
+    if not isinstance(data, list):
+        raise ValueError("Invalid notes payload (expected a list)")
+    return [clean_note_data(n) for n in data if isinstance(n, dict)]
+
+
+def parse_json_notes(text: str) -> list[dict[str, Any]]:
+    """Read the top-level `notes` list out of a Vellichor JSON backup."""
+    try:
+        data = json.loads(text)
+    except Exception:
+        return []
+    if not isinstance(data, dict):
+        return []
+    raw = data.get("notes")
+    if not isinstance(raw, list):
+        return []
+    return [clean_note_data(n) for n in raw if isinstance(n, dict) and str(n.get("content") or "").strip()]
+
+
+# ==============================================================================
 # Plaintext Exporters
 # ==============================================================================
 
-def export_to_json(entries: list[dict[str, Any]], user_info: Optional[dict[str, Any]] = None) -> str:
-    """Export entries to standard Vellichor JSON format."""
+def export_to_json(
+    entries: list[dict[str, Any]],
+    user_info: Optional[dict[str, Any]] = None,
+    notes: Optional[list[dict[str, Any]]] = None,
+) -> str:
+    """Export entries to standard Vellichor JSON format, notes included."""
     now_iso = datetime.now(timezone.utc).isoformat()
     clean_entries = []
     for e in entries:
@@ -178,6 +263,8 @@ def export_to_json(entries: list[dict[str, Any]], user_info: Optional[dict[str, 
         "user": user_info or {},
         "count": len(clean_entries),
         "entries": clean_entries,
+        "noteCount": len(notes or []),
+        "notes": [clean_note_data(n) for n in (notes or [])],
     }
     return json.dumps(data, ensure_ascii=False, indent=2)
 
@@ -200,6 +287,7 @@ def export_to_zip(
     user_info: Optional[dict[str, Any]] = None,
     mode: str = "plaintext",
     password: Optional[Union[str, bytes]] = None,
+    notes: Optional[list[dict[str, Any]]] = None,
 ) -> bytes:
     """
     Package entries as a compressed ZIP backup archive.
@@ -220,12 +308,21 @@ def export_to_zip(
             "isEncrypted": is_encrypted,
             "user": user_info or {},
             "count": len(entries),
+            "noteCount": len(notes or []),
         }
         zf.writestr("manifest.json", json.dumps(manifest_data, ensure_ascii=False, indent=2).encode("utf-8"))
 
         if not is_encrypted:
-            json_content = export_to_json(entries, user_info=user_info)
+            json_content = export_to_json(entries, user_info=user_info, notes=notes)
             zf.writestr("vellichor-backup.json", json_content.encode("utf-8"))
+        elif notes:
+            # 筆記和隨筆共用同一把 key，所以備份也必須帶上它，否則還原後筆記全部消失。
+            if not password:
+                raise ValueError("Password is required for encrypted export")
+            zf.writestr(
+                NOTES_ARCHIVE_MEMBER,
+                json.dumps(encrypt_notes_data(notes, password), ensure_ascii=False, indent=2).encode("utf-8"),
+            )
 
         # 2. README guide
         readme_lines = [
@@ -242,6 +339,7 @@ def export_to_zip(
             readme_lines.extend([
                 "- `manifest.json`: Backup metadata.",
                 "- `entries/*.vellichor`: Individual encrypted entries (AES-256-GCM).",
+                f"- `{NOTES_ARCHIVE_MEMBER}`: Pads and bookmarks, encrypted the same way.",
                 "",
                 "## How to Restore",
                 "Use Vellichor Web '隨筆匯入' or CLI `python -m vellichor cli import --input <archive.zip>`",
@@ -249,7 +347,7 @@ def export_to_zip(
             ])
         else:
             readme_lines.extend([
-                "- `vellichor-backup.json`: Structured backup manifest.",
+                "- `vellichor-backup.json`: Structured backup manifest, with pads and bookmarks under `notes`.",
                 "- `entries/*.md`: Individual Markdown entries with YAML frontmatter.",
                 "",
                 "## How to Restore",
@@ -587,3 +685,52 @@ def parse_import_payload(
         return parse_json_entries(text)
     except Exception:
         return parse_markdown_entries(text)
+
+
+def parse_zip_notes(
+    zip_bytes: bytes,
+    password: Optional[Union[str, bytes]] = None,
+) -> list[dict[str, Any]]:
+    """Pull the pads and bookmarks out of a ZIP backup, plaintext or encrypted."""
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(zip_bytes), "r")
+    except Exception:
+        return []
+    names = set(zf.namelist())
+    if NOTES_ARCHIVE_MEMBER in names:
+        if not password:
+            raise ValueError("此備份含有加密的便箋與書籤，需要輸入解密密碼")
+        payload = json.loads(zf.read(NOTES_ARCHIVE_MEMBER).decode("utf-8"))
+        return decrypt_notes_data(payload, password)
+    if "vellichor-backup.json" in names:
+        return parse_json_notes(zf.read("vellichor-backup.json").decode("utf-8"))
+    return []
+
+
+def parse_import_notes(
+    filename: str,
+    raw_bytes: bytes,
+    password: Optional[Union[str, bytes]] = None,
+) -> list[dict[str, Any]]:
+    """Find the notes in an import payload; returns an empty list when it carries none.
+
+    Markdown carries no notes: it is a human format with no place to put them, so a
+    Markdown-only backup restores the entries and nothing else.
+    """
+    if not raw_bytes:
+        return []
+    if filename.lower().endswith(".zip"):
+        return parse_zip_notes(raw_bytes, password=password)
+    try:
+        text = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError:
+        return []
+    try:
+        data = json.loads(text)
+    except Exception:
+        return []
+    if isinstance(data, dict) and data.get("format") == ENCRYPTED_NOTES_TAG:
+        if not password:
+            raise ValueError("此檔案為加密的便箋與書籤，需要輸入解密密碼")
+        return decrypt_notes_data(data, password)
+    return parse_json_notes(text)

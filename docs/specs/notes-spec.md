@@ -2,7 +2,7 @@
 
 本篇定義 Vellichor 的「筆記」能力：隨手記下、之後想改或想微調的短片段。它和隨筆（Entry）是不同的東西——隨筆是**已完成、已簽署**的作品，筆記是**還沒收斂**的念頭。兩者不共用資料表，理由見下方「為什麼不放進 entries」。
 
-本篇是規格（以它為準）；實作進度見 [../../TODO.md](../../TODO.md)，端點格式在實作時同步寫進 [api-spec.md](api-spec.md)。系統元件與資料流見 [architecture-spec.md](architecture-spec.md)。
+本篇是規格（以它為準）；端點格式見 [api-spec.md](api-spec.md) 的 `3b. 筆記 API`，系統元件與資料流見 [architecture-spec.md](architecture-spec.md)。已實作。
 
 ## Related
 
@@ -62,7 +62,8 @@ CREATE INDEX IF NOT EXISTS idx_notes_entry ON notes(entry_id);
 由此得出兩條實作時必須一起做到的事，兩者都是會造成資料遺失的硬傷：
 
 - **Re-key 必須涵蓋 notes。** [`core.rekey_user`](../../vellichor/core.py) 目前只重加密 `entries`。notes 要在**同一個交易內**一起重加密，否則輪替主密碼之後筆記永久解不開。流程文件見 [../workflows/rekey-workflow.md](../workflows/rekey-workflow.md)。
-- **匯出／匯入必須涵蓋 notes。** 否則備份還原後筆記全部消失，使用者不會察覺。
+- **匯出／匯入必須涵蓋 notes。** 否則備份還原後筆記全部消失，使用者不會察覺。明文備份把筆記放在 JSON 的頂層 `notes`，加密備份放在 ZIP 內的 `notes.vellichor`（整份一個信封，與隨筆同一把密碼）。Markdown 與單篇 `.vellichor` 是給人讀的單篇格式，沒有地方放筆記，所以只還原隨筆——這一點要在文件裡講明，不能讓使用者以為備份是完整的。
+- **書籤的 `entry_id` 在匯入時必須重新對應。** 它記的是來源庫的 id，直接照抄會指向不存在的隨筆。對不到的書籤變成便箋，不丟掉內文。
 
 ## 刪除與隨筆的關係
 
@@ -83,8 +84,8 @@ CREATE INDEX IF NOT EXISTS idx_notes_entry ON notes(entry_id);
 
 ## 前端
 
-- **浮動便箋**：全域快捷鍵叫出，非 modal、可拖動、Esc 收起，不擋住底下的操作。
-- **書籤側邊欄**：在隨筆的閱讀與執筆視圖中，從書口露出一角；點開顯示該篇的書籤清單，可勾掉。
+- **浮動便箋**：全域快捷鍵（Ctrl／Cmd + J）叫出，非 modal、可拖動、Esc 收起，不擋住底下的操作。手機沒有鍵盤，所以頁首另有一個便箋按鈕——只靠快捷鍵等於在觸控裝置上沒有這個功能。
+- **書籤側邊欄**：在隨筆的閱讀與執筆視圖中，從書口露出一角；點開顯示該篇的書籤清單，可勾掉。面板往右展開而不是往左——書頁本身會裁掉溢出的內容，靠右錨定會讓面板被切掉一半。執筆視圖只在改寫既有的一篇時出現，新的一篇還沒有 id 可以貼。
 - **存檔節流**：每次輸入都寫入會讓 WAL 快速長大，掛在 Vellichor-Vault 時還會更常撞到 single-writer 流程。前端 debounce 約 1–2 秒存一次。
 - 顏色與釘選是純視覺／排序狀態，不影響資料語意。
 

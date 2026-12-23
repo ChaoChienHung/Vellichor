@@ -283,6 +283,96 @@ def cmd_stats(args: argparse.Namespace) -> int:
     return 0
 
 
+def _note_payload(note) -> dict:
+    return {
+        "id": note.id,
+        "entryId": note.entry_id,
+        "createdAt": note.created_at,
+        "updatedAt": note.updated_at,
+        "content": note.content,
+        "pinned": note.pinned,
+        "done": note.done,
+        "color": note.color,
+        "consumedEntryId": note.consumed_entry_id,
+    }
+
+
+def _note_line(note) -> str:
+    marks = "".join(["*" if note.pinned else "", "x" if note.done else ""]) or "-"
+    return f"{marks}\t{note.id}\t{note.heading}"
+
+
+def cmd_note_list(args: argparse.Namespace) -> int:
+    """List the pads, or the bookmarks stuck on one entry."""
+    ctx = _open_ctx(args)
+    try:
+        user = core.authenticate_user(ctx=ctx, username=_username(args), password=_get_password(args))
+        if args.entry:
+            notes = list(
+                core.list_bookmarks(
+                    ctx, user=user, entry_id=args.entry, include_finished=args.all, limit=args.limit
+                )
+            )
+        else:
+            notes = list(core.list_pads(ctx, user=user, include_finished=args.all, limit=args.limit))
+        _emit(args, [_note_payload(n) for n in notes], [_note_line(n) for n in notes])
+    finally:
+        ctx.conn.close()
+    return 0
+
+
+def cmd_note_new(args: argparse.Namespace) -> int:
+    """Write a pad, or a bookmark when --entry names one."""
+    ctx = _open_ctx(args)
+    try:
+        user = core.authenticate_user(ctx=ctx, username=_username(args), password=_get_password(args))
+        content = args.content if args.content is not None else _read_stdin_text()
+        if not content.strip():
+            raise ValueError("筆記內容不可為空")
+        if args.entry:
+            core.get_entry(ctx, user=user, entry_id=args.entry)
+        note_id = core.create_note(
+            ctx, user=user, content=content, entry_id=args.entry, color=args.color
+        )
+        print(note_id)
+    finally:
+        ctx.conn.close()
+    return 0
+
+
+def cmd_note_set(args: argparse.Namespace) -> int:
+    """Change a note's content or its state; omitted flags leave a field alone."""
+    ctx = _open_ctx(args)
+    try:
+        user = core.authenticate_user(ctx=ctx, username=_username(args), password=_get_password(args))
+        pinned = True if args.pin else (False if args.unpin else None)
+        done = True if args.done else (False if args.undone else None)
+        core.update_note(
+            ctx,
+            user=user,
+            note_id=args.id,
+            content=args.content,
+            pinned=pinned,
+            done=done,
+            color=args.color,
+            consumed_entry_id=args.consumed,
+            clear_consumed=bool(args.unconsume),
+        )
+    finally:
+        ctx.conn.close()
+    return 0
+
+
+def cmd_note_rm(args: argparse.Namespace) -> int:
+    ctx = _open_ctx(args)
+    try:
+        user = core.authenticate_user(ctx=ctx, username=_username(args), password=_get_password(args))
+        core.delete_note(ctx, user=user, note_id=args.id)
+    finally:
+        ctx.conn.close()
+    return 0
+
+
 def cmd_export(args: argparse.Namespace) -> int:
     ctx = _open_ctx(args)
     try:
@@ -317,6 +407,15 @@ def cmd_export(args: argparse.Namespace) -> int:
                     "updatedAt": r.updated_at,
                 }
             )
+        # 筆記和隨筆共用同一把 key，備份必須帶上它，否則還原後筆記全部消失。
+        if getattr(args, "id", None):
+            note_rows = core.list_bookmarks(
+                ctx, user=user, entry_id=args.id, include_finished=True, limit=10_000
+            )
+        else:
+            note_rows = core.list_all_notes(ctx, user=user)
+        notes_data = [_note_payload(n) for n in note_rows]
+
         user_info = {"username": user.username, "penName": user.pen_name}
         mode = getattr(args, "mode", "encrypted")
         fmt = (getattr(args, "format", "zip") or "zip").lower()
@@ -349,7 +448,9 @@ def cmd_export(args: argparse.Namespace) -> int:
                 else:
                     print(data)
             else:
-                zip_bytes = export_import.export_to_zip(entries_data, user_info=user_info, mode="encrypted", password=enc_password)
+                zip_bytes = export_import.export_to_zip(
+                    entries_data, user_info=user_info, mode="encrypted", password=enc_password, notes=notes_data
+                )
                 out_path = Path(args.output) if args.output else Path(f"vellichor-backup-{user.username}-encrypted.zip")
                 out_path.write_bytes(zip_bytes)
                 print(f"Exported {len(entries_data)} encrypted entries to {out_path}")
@@ -357,7 +458,7 @@ def cmd_export(args: argparse.Namespace) -> int:
 
         # Plaintext mode
         if fmt == "json":
-            data = export_import.export_to_json(entries_data, user_info=user_info)
+            data = export_import.export_to_json(entries_data, user_info=user_info, notes=notes_data)
             if args.output:
                 Path(args.output).write_text(data, encoding="utf-8")
                 print(f"Exported {len(entries_data)} entries to {args.output}")
@@ -371,13 +472,28 @@ def cmd_export(args: argparse.Namespace) -> int:
             else:
                 print(data)
         else:
-            zip_bytes = export_import.export_to_zip(entries_data, user_info=user_info, mode="plaintext")
+            zip_bytes = export_import.export_to_zip(
+                entries_data, user_info=user_info, mode="plaintext", notes=notes_data
+            )
             out_path = Path(args.output) if args.output else Path(f"vellichor-backup-{user.username}.zip")
             out_path.write_bytes(zip_bytes)
             print(f"Exported {len(entries_data)} entries to {out_path}")
         return 0
     finally:
         ctx.conn.close()
+
+
+def _report_note_import(ctx, *, user, notes: list, id_map: Optional[dict] = None) -> None:
+    """Restore the pads and bookmarks that came with a backup and say what happened."""
+    if not notes:
+        return
+    res = core.import_notes(ctx, user=user, notes_data=notes, id_map=id_map)
+    line = f"Imported {res['imported']} / {res['total']} notes."
+    if res["loosened"]:
+        line += f" {res['loosened']} bookmark(s) had no matching entry and became pads."
+    print(line)
+    for err in res["errors"]:
+        print(f"  - {err}", file=sys.stderr)
 
 
 def cmd_import(args: argparse.Namespace) -> int:
@@ -415,6 +531,7 @@ def cmd_import(args: argparse.Namespace) -> int:
         raw = in_path.read_bytes()
         try:
             entries = export_import.parse_import_payload(in_path.name, raw, password=password)
+            notes = export_import.parse_import_notes(in_path.name, raw, password=password)
         except ValueError as e:
             print(f"Decryption error: {e}", file=sys.stderr)
             return 1
@@ -424,6 +541,7 @@ def cmd_import(args: argparse.Namespace) -> int:
             return 1
         res = core.import_entries(ctx, user=user, entries_data=entries)
         print(f"Imported {res['imported']} / {res['total']} entries into database.")
+        _report_note_import(ctx, user=user, notes=notes, id_map=res.get("id_map"))
         if res["errors"]:
             for err in res["errors"]:
                 print(f"  - {err}", file=sys.stderr)
@@ -518,6 +636,37 @@ def build_parser() -> argparse.ArgumentParser:
         help="Mood, tag and date-range summary, without decrypting any content",
     )
     p_stats.set_defaults(func=cmd_stats)
+
+    p_note = sub.add_parser("note", help="便箋與書籤：便箋自由漂浮，書籤貼在某一篇隨筆上")
+    note_sub = p_note.add_subparsers(dest="note_cmd", required=True)
+
+    p_note_list = note_sub.add_parser("list", parents=[common, as_json], help="列出便箋，或某篇的書籤")
+    p_note_list.add_argument("--entry", default=None, help="列出貼在這篇隨筆上的書籤；省略則列便箋")
+    p_note_list.add_argument("--all", action="store_true", help="連已結束的也列出來")
+    p_note_list.add_argument("--limit", type=int, default=200)
+    p_note_list.set_defaults(func=cmd_note_list)
+
+    p_note_new = note_sub.add_parser("new", parents=[common], help="新增一張便箋或書籤")
+    p_note_new.add_argument("--content", default=None, help="內容；省略則讀 stdin")
+    p_note_new.add_argument("--entry", default=None, help="貼在這篇隨筆上，成為書籤")
+    p_note_new.add_argument("--color", default=None, help="便利貼顏色，純視覺")
+    p_note_new.set_defaults(func=cmd_note_new)
+
+    p_note_set = note_sub.add_parser("set", parents=[common], help="改內文或狀態")
+    p_note_set.add_argument("id")
+    p_note_set.add_argument("--content", default=None)
+    p_note_set.add_argument("--color", default=None)
+    p_note_set.add_argument("--pin", action="store_true", help="釘在最前面")
+    p_note_set.add_argument("--unpin", action="store_true")
+    p_note_set.add_argument("--done", action="store_true", help="勾掉這張書籤")
+    p_note_set.add_argument("--undone", action="store_true")
+    p_note_set.add_argument("--consumed", default=None, help="這張便箋已經寫進哪一篇")
+    p_note_set.add_argument("--unconsume", action="store_true", help="放回桌上")
+    p_note_set.set_defaults(func=cmd_note_set)
+
+    p_note_rm = note_sub.add_parser("rm", parents=[common], help="刪除一張筆記")
+    p_note_rm.add_argument("id")
+    p_note_rm.set_defaults(func=cmd_note_rm)
 
     p_cp = sub.add_parser("change-password", parents=[common])
     p_cp.set_defaults(func=cmd_change_password)

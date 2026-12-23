@@ -7,7 +7,7 @@
 ## Snapshot
 
 - Updated: 2026-12-23. Branch: `main`.
-- Stopping point: 心情札記已改成 `entries` 的加密欄位（`mood_note_*`），Vault 的 `vellichor.db` 也跑完遷移（57 筆、0 筆舊格式、integrity ok、WAL 已 checkpoint，提交在 `Vellichor-Vault` 的 `79f5f0b`）。CLI 接上非互動密碼來源與 `status`／`users`／`checkpoint`／`stats` 四個指令，讀取類指令都有 `--json`。pytest 45 項通過、check_docs 0 問題。待作者驗收見 `REVIEW.md`。
+- Stopping point: 便箋與書籤依 `docs/specs/notes-spec.md` 實作完成——`notes` 表、service、`/api/notes` 四個端點、CLI `note` 子指令，以及前端浮動便箋與書籤面板。re-key、匯出匯入與刪除隨筆的連帶刪除都涵蓋筆記。pytest 59 項通過、tsc 與 build 通過、check_docs 0 問題，並在瀏覽器以暫存 DB 於桌面與手機寬度實際操作過。待作者驗收見 `REVIEW.md`。
 - Working tree: 沒有需要保留的本機變更。以 `git status --short` 為準；本 handoff 可能過時。
 
 ## In-progress work

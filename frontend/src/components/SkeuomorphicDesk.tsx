@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Settings, Bell, Clock, FolderArchive } from 'lucide-react';
+import { Settings, Bell, Clock, FolderArchive, StickyNote } from 'lucide-react';
 import { DiaryEntry, UserProfile, BookViewMode, DatabaseState, InkSettings } from '../types';
 import { createEntry, deleteEntry, getState, rekey, updateEntry, updatePenName, getSuggestedUser, apiLogout } from '../utils/api';
 import VellichorBook from './VellichorBook';
@@ -8,6 +8,7 @@ import UserAccountModal from './UserAccountModal';
 import ImportExportModal from './ImportExportModal';
 import DeskUnlockModal from './DeskUnlockModal';
 import InkStudioModal from './InkStudioModal';
+import FloatingNotePad from './FloatingNotePad';
 import { getStoredInkSettings, saveStoredInkSettings, inkColorLabel, inkFontLabel } from '../utils/inkSettings';
 import { useI18n } from '../i18n';
 import { PenTray3D, WaxSealAndAudit3D, CrystalInkwell3D } from './Stationery3D';
@@ -30,6 +31,8 @@ export default function SkeuomorphicDesk() {
   const [activeEntryId, setActiveEntryId] = useState<string | null>(null);
   // Bumped by Ctrl/Cmd+F so the ledger focuses its search box.
   const [searchFocusToken, setSearchFocusToken] = useState(0);
+  // The floating pad: not a modal, so the desk stays usable behind it.
+  const [showNotePad, setShowNotePad] = useState(false);
 
   const loadState = async () => {
     try {
@@ -255,6 +258,19 @@ export default function SkeuomorphicDesk() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [dbState, needsAuth, showAccountModal, showImportExportModal, showInkModal, viewMode]);
 
+  // Ctrl/Cmd+J: call up the floating pad from any view. Left alone while a
+  // dialog is open, since that would put the pad behind it.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'j') return;
+      if (!dbState || needsAuth || showAccountModal || showImportExportModal || showInkModal) return;
+      e.preventDefault();
+      setShowNotePad((v) => !v);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [dbState, needsAuth, showAccountModal, showImportExportModal, showInkModal]);
+
   if (!dbState && !needsAuth) {
     return (
       <div className="relative min-h-screen bg-[#e5e1da] text-[#1a1a1a] font-serif overflow-hidden select-none flex items-center justify-center">
@@ -321,6 +337,17 @@ export default function SkeuomorphicDesk() {
               <Clock className="w-3.5 h-3.5 text-[#c4a484]" />
               <span>{t('desk.now')} {currentTime || t('common.loading')}</span>
             </div>
+
+            {/* Pads: Ctrl/Cmd+J does the same, but a phone has no keyboard. */}
+            <button
+              onClick={() => setShowNotePad((v) => !v)}
+              aria-pressed={showNotePad}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#2d2926]/20 font-serif text-xs tracking-wide transition-all shadow-xs cursor-pointer hover:scale-[1.02] active:scale-95 ${showNotePad ? 'bg-[#ebd7c4] text-[#2d2926]' : 'bg-[#fcfaf7] hover:bg-[#f4efe6] text-[#2d2926]'}`}
+              title={t('notes.padTitle')}
+            >
+              <StickyNote className="w-3.5 h-3.5 text-[#8b5e3c]" />
+              <span>{t('notes.openPad')}</span>
+            </button>
 
             {/* Import / Export action button */}
             <button
@@ -535,6 +562,10 @@ export default function SkeuomorphicDesk() {
             }}
             onClose={() => setShowInkModal(false)}
           />
+        )}
+        {/* Not inside the modal stack: the pad floats over the desk and leaves it usable. */}
+        {dbState && !needsAuth && (
+          <FloatingNotePad open={showNotePad} onClose={() => setShowNotePad(false)} />
         )}
         <DeskUnlockModal
           isOpen={needsAuth}

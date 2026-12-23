@@ -45,7 +45,7 @@ frontend/src/
 ├── main.tsx                    # ReactDOM 掛載點
 ├── App.tsx                     # 根元件（狀態初始化、載入 SkeuomorphicDesk）
 ├── index.css                   # 全域樣式（字體引入、Tailwind `@theme` design tokens、搜尋高亮 ::highlight）
-├── types.ts                    # 核心介面定義 (DiaryEntry, UserProfile, BookViewMode)
+├── types.ts                    # 核心介面定義 (DiaryEntry, Note, UserProfile, BookViewMode)
 ├── i18n/
 │   ├── index.tsx               # LanguageProvider、useI18n()、translate()（非 React 模組用）
 │   └── messages.ts             # 介面文字：zh-TW 為來源，en 以 Record<MessageKey,string> 強制補齊
@@ -404,6 +404,14 @@ const handleInternalLinkSelect = (targetId: string) => {
 - **日期區間**：起、訖兩個 `VintageCalendar`（各自可留空為不限），含端點；起日晚於訖日時自動對調。
 - **全文搜尋**：Ctrl／Cmd + F 開啟 Ledger 並聚焦搜尋框（寫作中與彈窗開啟時不攔截瀏覽器原生搜尋）。比對標題、內文與標籤；目前隨筆的命中以 CSS Custom Highlight API（`::highlight(vellichor-search)`）標示，不改動 DOM；Enter／Shift+Enter 在命中間切換，只有命中在畫面外才捲動。
 - **窄螢幕**：左右頁改為上下堆疊、不壓縮高度，整本書內部捲動。
+
+### 6.3 便箋與書籤
+
+規格見 [../specs/notes-spec.md](../specs/notes-spec.md)；兩者都用 `/api/notes`，差別只在 `entryId`。
+
+- **浮動便箋（`FloatingNotePad.tsx`）**：Ctrl／Cmd + J 叫出，頁首也有一個便箋按鈕——手機沒有鍵盤，只靠快捷鍵等於在觸控裝置上沒有這個功能。非 modal、可拖動（`motion` 的 `drag`）、Esc 收起，收起前先把待存的編輯寫出去。改既有便箋的內文以 1.2 秒 debounce 存檔，失焦時立即送出；每個鍵都寫會讓 WAL 快速長大，掛在 Vellichor-Vault 時還會更常撞到 single-writer 流程。
+- **書籤（`BookmarkRibbon.tsx`）**：在 Ledger 閱讀視圖的工具列與執筆視圖的標題列各掛一個，點開列出該篇待辦的書籤並可勾掉。面板往**右**展開：書頁本身會裁掉溢出的內容，靠右錨定會讓面板被切掉一半。執筆視圖只在改寫既有的一篇時顯示，新的一篇還沒有 id 可以貼。
+- 勾掉的書籤與被收進隨筆的便箋會從預設清單消失——清單是「還沒做完的事」，不是歷史。
 
 ---
 

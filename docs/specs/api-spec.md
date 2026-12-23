@@ -163,6 +163,76 @@
 }
 ```
 
+### 3.6 刪除的連帶影響
+
+刪除一篇隨筆時，貼在它上面的書籤在同一個交易裡一併刪除，不留孤兒；便箋不受影響（規格見 [notes-spec.md](notes-spec.md)）。
+
+---
+
+## 3b. 筆記 API (`/api/notes`)
+
+便箋與書籤共用同一張表，差別只在 `entryId` 是否為 `null`。內文以使用者主金鑰 AES-GCM 加密，與隨筆同級；每個端點都在 repo 的 `WHERE` 以 `user_id` 過濾。
+
+### 3b.1 列出筆記
+- **Method**: `GET`
+- **Path**: `/api/notes`
+- **Auth**: 需要 Session Cookie (`sid`)
+- **Query Parameters**:
+  - `entry_id`: (可選) 給了就回傳貼在該篇上的書籤；省略則回傳便箋
+  - `include_finished`: (可選，預設 `false`) 連已結束的也回傳。便箋的「結束」是 `consumedEntryId` 有值，書籤的是 `done` 為真
+  - `limit`: (可選，預設 200)
+- **Response** (`200 OK`)：`pinned` 的排最前面，其餘依 `updatedAt` 由新到舊。
+```json
+{
+  "notes": [
+    {
+      "id": "3f2a...",
+      "entryId": null,
+      "createdAt": "2026-12-23T07:21:00+00:00",
+      "updatedAt": "2026-12-23T07:21:00+00:00",
+      "content": "封面的字再大一點",
+      "heading": "封面的字再大一點",
+      "pinned": true,
+      "done": false,
+      "color": "parchment",
+      "consumedEntryId": null
+    }
+  ]
+}
+```
+`heading` 是內文第一行非空的那一行：筆記沒有標題欄位，顯示時用它代替。
+
+### 3b.2 新增筆記
+- **Method**: `POST`
+- **Path**: `/api/notes`
+- **Request Body**：只有 `content` 是必填。
+```json
+{
+  "content": "第二段要重寫",
+  "entryId": "014c6746-983e-4dee-97a1-2de0e6daf965",
+  "color": "rouge"
+}
+```
+- **Response** (`200 OK`): `{"note_id": "..."}`
+- **Error Responses**:
+  - `400 Bad Request`: 內文為空
+  - `404 Not Found`: `entryId` 指的隨筆不存在或不屬於這個使用者
+
+### 3b.3 更新筆記
+- **Method**: `PATCH`
+- **Path**: `/api/notes/{note_id}`
+- **Request Body**：**只有出現在 body 裡的欄位會被改**，其餘維持原值。可給 `content`、`pinned`、`done`、`color`、`consumedEntryId`；`consumedEntryId` 給 `null` 或空字串代表把便箋放回桌上。
+```json
+{ "done": true }
+```
+- **Response** (`200 OK`): `{"ok": true, "note_id": "..."}`
+- **Error Responses**：`400`（內文為空）、`404`（筆記不存在或不屬於這個使用者）
+
+### 3b.4 刪除筆記
+- **Method**: `DELETE`
+- **Path**: `/api/notes/{note_id}`
+- **Response** (`200 OK`): `{"ok": true}`
+
 ---
 
 ## 4. 主密碼輪替 API (`/api/rekey`)
@@ -178,6 +248,7 @@
   "new_password": "super_secure_new_password"
 }
 ```
+輪替會在同一個交易裡重加密隨筆內文、心情札記與**所有筆記**；漏掉任何一項等同資料遺失。
 - **Response** (`200 OK`):
 ```json
 {
@@ -206,6 +277,7 @@
   - `format=zip`: `application/zip` 二進位下載串流（若為 `encrypted` 模式，內含 `entries/*.vellichor` 獨立加密檔；若為 `plaintext` 模式，內含 `entries/*.md` 獨立檔案）
   - `format=json`: `application/json` 結構化資料或單篇 `.vellichor` 封包
   - `format=markdown`: `text/markdown; charset=utf-8` 檔案
+- **筆記**：`zip` 與 `json` 會帶上便箋與書籤——明文模式放在 `vellichor-backup.json` 的頂層 `notes`，加密模式放在 ZIP 內的 `notes.vellichor`（整份筆記一個信封，與隨筆同一把密碼）。給了 `entry_id` 時只帶那一篇的書籤。`markdown` 與單篇 `.vellichor` **不帶筆記**：那兩種是給人讀的單篇格式，沒有地方放。
 
 ### 5.2 匯入隨筆 (Import)
 - **Method**: `POST`
@@ -219,7 +291,11 @@
 ```json
 {
   "imported": 5,
-  "errors": []
+  "total": 5,
+  "errors": [],
+  "notes": { "imported": 3, "total": 3, "loosened": 1, "errors": [] }
 }
 ```
-所有匯入之隨筆在落盤 SQLite 前均自動由後端以當前使用者主金鑰完成 AES-GCM-256 加密。
+所有匯入之隨筆與筆記在落盤 SQLite 前均自動由後端以當前使用者主金鑰完成 AES-GCM-256 加密。
+
+書籤記的是**來源資料庫**的 entry id，匯入時換成這次剛寫入的新 id。找不到對應隨筆的書籤會變成便箋而不是被丟掉——內文一定保住，`notes.loosened` 就是這樣被鬆開的張數。

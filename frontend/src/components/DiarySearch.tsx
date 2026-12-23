@@ -7,6 +7,7 @@ import MarkdownRenderer from './MarkdownRenderer';
 import VintageCalendar from './VintageCalendar';
 import DiaryAnalytics from './DiaryAnalytics';
 import { useI18n } from '../i18n';
+import BookmarkRibbon from './BookmarkRibbon';
 
 // Last Ctrl/Cmd+F request already handled; module-level so a remount does not refocus.
 let lastHandledSearchToken = 0;
@@ -863,6 +864,9 @@ export default function DiarySearch({
 
                   {/* Line 3: Action Toolbar (Edit, Cipher/Hide, Gadget Dropdown, Delete) */}
                   <div className="flex items-center gap-1.5 pt-1 flex-wrap">
+                    {/* 0. 書籤：這一篇還有什麼沒做 */}
+                    <BookmarkRibbon entryId={selectedEntry.id} />
+
                     {/* 1. 編輯 */}
                     {onEdit && (
                       <button

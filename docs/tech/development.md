@@ -99,6 +99,19 @@ python3 cli.py checkpoint  # 把 WAL 併回主檔，提交 Vault 前用
 
 `stats` 需要登入，但只讀 `mood`、`tags` 與日期，不解密內文。
 
+### 便箋與書籤
+
+```bash
+python3 cli.py note list --username <USERNAME>                      # 列出便箋
+python3 cli.py note list --username <USERNAME> --entry <ENTRY_UUID> # 列出某篇待辦的書籤
+python3 cli.py note new --username <USERNAME> --content "之後想改的事"
+python3 cli.py note new --username <USERNAME> --entry <ENTRY_UUID> --content "第二段要重寫"
+python3 cli.py note set --username <USERNAME> <NOTE_UUID> --done    # 勾掉；--pin 釘選，--unconsume 放回桌上
+python3 cli.py note rm --username <USERNAME> <NOTE_UUID>
+```
+
+預設只列還沒結束的（便箋沒被收進隨筆、書籤沒被勾掉），加 `--all` 連已結束的也列。規格見 [../specs/notes-spec.md](../specs/notes-spec.md)。
+
 ### 密碼與帳號的來源
 
 `--username` 可以省略，改在 `.env` 設 `VELLICHOR_USERNAME`。主密碼的優先序是：

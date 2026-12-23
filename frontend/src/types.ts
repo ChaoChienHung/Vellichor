@@ -21,6 +21,28 @@ export interface DiaryEntry {
   salt?: string;
 }
 
+/**
+ * A note: a short scrap that is not finished work yet.
+ * `entryId` null means a pad (free-floating); set means a bookmark stuck on that
+ * entry. `done` only means anything for a bookmark; a pad ends by being written
+ * into an entry (`consumedEntryId`) or by being deleted.
+ */
+export interface Note {
+  id: string;
+  entryId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  content: string; // decrypted plain text, held in memory only
+  heading: string; // first non-empty line, since notes have no title
+  pinned: boolean;
+  done: boolean;
+  color: string | null;
+  consumedEntryId: string | null;
+}
+
+export const NOTE_COLORS = ['parchment', 'rouge', 'sepia', 'accent'] as const;
+export type NoteColor = (typeof NOTE_COLORS)[number];
+
 export interface UserProfile {
   username: string;
   penName: string;

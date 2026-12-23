@@ -10,10 +10,11 @@ import uuid
 
 from . import crypto, storage
 from .app.services.entries import EntriesService
-from .domain.models import EntryDetail, EntrySummary
+from .app.services.notes import NotesService
+from .domain.models import EntryDetail, EntrySummary, Note
 from .domain.mood_note import split_legacy
 from .infra.sqlite import conn as sqlite_conn
-from .infra.sqlite.repos import SqliteEntryRepo
+from .infra.sqlite.repos import SqliteEntryRepo, SqliteNoteRepo
 
 
 PW_CHECK_PLAINTEXT = "vellichor_pw_check_v1"
@@ -202,6 +203,8 @@ def rekey_user(*, ctx: Context, user: AuthenticatedUser, old_password: str, new_
 
     repo = SqliteEntryRepo(ctx.conn)
     rows = list(repo.list_rows(user_id=user.user_id, limit=10_000))
+    # 筆記和隨筆共用同一把 key，所以必須在同一個交易裡一起重加密。
+    note_rows = list(SqliteNoteRepo(ctx.conn).list_all(user_id=user.user_id))
 
     now = storage.utc_now_iso()
     try:
@@ -233,6 +236,17 @@ def rekey_user(*, ctx: Context, user: AuthenticatedUser, old_password: str, new_
                     note_enc.ciphertext if note_enc else None,
                     user.user_id, row.id,
                 ),
+            )
+        for note in note_rows:
+            note_plaintext = crypto.decrypt(note.encrypted, key=old_key)
+            note_blob = crypto.encrypt(note_plaintext, key=new_key)
+            ctx.conn.execute(
+                """
+                UPDATE notes
+                SET content_nonce = ?, content_ciphertext = ?, updated_at = ?
+                WHERE user_id = ? AND id = ?
+                """,
+                (note_blob.nonce, note_blob.ciphertext, now, user.user_id, note.id),
             )
         ctx.conn.commit()
     except Exception:
@@ -371,7 +385,82 @@ def update_entry(
 
 
 def delete_entry(ctx: Context, *, user: AuthenticatedUser, entry_id: str) -> None:
+    """Delete an entry together with the bookmarks stuck on it, in one transaction.
+
+    The bookmark delete does not commit; the entry delete that follows does, so
+    either both go or neither does, and no orphan bookmark is left behind.
+    """
+    _notes_service(ctx=ctx, user=user).delete_bookmarks_for_entry(entry_id=entry_id)
     _entries_service(ctx=ctx, user=user).delete_entry(entry_id=entry_id)
+
+
+def _notes_service(*, ctx: Context, user: AuthenticatedUser) -> NotesService:
+    return NotesService(repo=SqliteNoteRepo(ctx.conn), key=user.key, user_id=user.user_id)
+
+
+def create_note(
+    ctx: Context,
+    *,
+    user: AuthenticatedUser,
+    content: str,
+    entry_id: Optional[str] = None,
+    color: Optional[str] = None,
+) -> str:
+    return _notes_service(ctx=ctx, user=user).create_note(content=content, entry_id=entry_id, color=color)
+
+
+def get_note(ctx: Context, *, user: AuthenticatedUser, note_id: str) -> Note:
+    return _notes_service(ctx=ctx, user=user).get_note(note_id=note_id)
+
+
+def list_pads(
+    ctx: Context, *, user: AuthenticatedUser, include_finished: bool = False, limit: int = 200
+) -> Iterable[Note]:
+    yield from _notes_service(ctx=ctx, user=user).list_pads(include_finished=include_finished, limit=limit)
+
+
+def list_bookmarks(
+    ctx: Context,
+    *,
+    user: AuthenticatedUser,
+    entry_id: str,
+    include_finished: bool = False,
+    limit: int = 200,
+) -> Iterable[Note]:
+    yield from _notes_service(ctx=ctx, user=user).list_bookmarks(
+        entry_id=entry_id, include_finished=include_finished, limit=limit
+    )
+
+
+def list_all_notes(ctx: Context, *, user: AuthenticatedUser) -> Iterable[Note]:
+    yield from _notes_service(ctx=ctx, user=user).list_all()
+
+
+def update_note(
+    ctx: Context,
+    *,
+    user: AuthenticatedUser,
+    note_id: str,
+    content: Optional[str] = None,
+    pinned: Optional[bool] = None,
+    done: Optional[bool] = None,
+    color: Optional[str] = None,
+    consumed_entry_id: Optional[str] = None,
+    clear_consumed: bool = False,
+) -> None:
+    _notes_service(ctx=ctx, user=user).update_note(
+        note_id=note_id,
+        content=content,
+        pinned=pinned,
+        done=done,
+        color=color,
+        consumed_entry_id=consumed_entry_id,
+        clear_consumed=clear_consumed,
+    )
+
+
+def delete_note(ctx: Context, *, user: AuthenticatedUser, note_id: str) -> None:
+    _notes_service(ctx=ctx, user=user).delete_note(note_id=note_id)
 
 
 def search_entries(ctx: Context, *, user: AuthenticatedUser, query: str, limit: int = 200) -> Iterable[EntrySummary]:
@@ -383,6 +472,7 @@ def import_entries(ctx: Context, *, user: AuthenticatedUser, entries_data: list[
     svc = _entries_service(ctx=ctx, user=user)
     imported = 0
     errors: list[str] = []
+    id_map: dict[str, str] = {}
     for idx, item in enumerate(entries_data):
         title = str(item.get("title") or "").strip() or "Untitled"
         content = str(item.get("content") or "").strip()
@@ -400,10 +490,61 @@ def import_entries(ctx: Context, *, user: AuthenticatedUser, entries_data: list[
         # 匯入檔的心情札記可能在 moodNote 欄位，也可能還混在內文的前綴裡。
         mood_note, content = split_legacy(content, item.get("moodNote") or item.get("mood_note") or None)
         try:
-            svc.create_entry(
+            new_id = svc.create_entry(
                 title=title, content=content, entry_date=date_val, tags=tags_str, mood=mood, mood_note=mood_note
             )
+            old_id = str(item.get("id") or "").strip()
+            if old_id:
+                # 書籤記的是來源庫的 entry id，匯入後要換成新的，否則會指向不存在的隨筆。
+                id_map[old_id] = new_id
             imported += 1
         except Exception as e:
             errors.append(f"Entry {idx + 1} ('{title}'): {e}")
-    return {"total": len(entries_data), "imported": imported, "errors": errors}
+    return {"total": len(entries_data), "imported": imported, "errors": errors, "id_map": id_map}
+
+
+def import_notes(
+    ctx: Context,
+    *,
+    user: AuthenticatedUser,
+    notes_data: list[dict],
+    id_map: Optional[dict] = None,
+) -> dict:
+    """Restore pads and bookmarks from a backup.
+
+    `id_map` comes from :func:`import_entries` and maps the backup's entry ids to the
+    ones just written. A bookmark whose entry is not in this import lands as a pad
+    rather than pointing at an entry that is not there; its content is kept either way
+    and the count says how many were loosened.
+    """
+    svc = _notes_service(ctx=ctx, user=user)
+    mapping = id_map or {}
+    imported = 0
+    loosened = 0
+    errors: list[str] = []
+    for idx, item in enumerate(notes_data):
+        content = str(item.get("content") or "").strip()
+        if not content:
+            continue
+        raw_entry_id = item.get("entryId") or item.get("entry_id") or None
+        entry_id = mapping.get(str(raw_entry_id)) if raw_entry_id else None
+        if raw_entry_id and entry_id is None:
+            loosened += 1
+        color = item.get("color") or None
+        try:
+            note_id = svc.create_note(content=content, entry_id=entry_id, color=color)
+            pinned = bool(item.get("pinned"))
+            done = bool(item.get("done")) if entry_id else False
+            raw_consumed = item.get("consumedEntryId") or item.get("consumed_entry_id") or None
+            consumed = mapping.get(str(raw_consumed)) if raw_consumed else None
+            if pinned or done or consumed:
+                svc.update_note(note_id=note_id, pinned=pinned, done=done, consumed_entry_id=consumed)
+            imported += 1
+        except Exception as e:
+            errors.append(f"Note {idx + 1}: {e}")
+    return {
+        "total": len(notes_data),
+        "imported": imported,
+        "loosened": loosened,
+        "errors": errors,
+    }

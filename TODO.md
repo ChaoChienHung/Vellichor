@@ -48,20 +48,6 @@
 
 - [ ] **心情標籤篩選（Mood Filter）**：在隨筆檢索/閱讀頁（`DiarySearch`）支援選定心情進行篩選。點選隨筆的心情徽章或從篩選器選取心緒，能精準過濾特定心情（如：寧靜、沉思、喜悅等）之隨筆，與日期、關鍵字及標籤協同運作
 
-### P1. 便箋與書籤（Notes）
-
-規格見 [docs/specs/notes-spec.md](docs/specs/notes-spec.md)。子項依序交付，每項各自可驗收。
-
-- [ ] **實作筆記：浮動便箋與貼在隨筆上的書籤**。驗收：能在任何頁面用快捷鍵記下一張便箋並在重啟後讀回；能在某篇隨筆上貼書籤、勾掉、刪除；re-key 與匯出／匯入之後筆記內容完好。
-  - [ ] `notes` 表與 repo 層：依 spec 的 schema 建表（含兩個索引），repo 的每個查詢都以 `user_id` 過濾並寫在 `WHERE` 條件裡；刪除隨筆時同交易刪掉貼在它上面的書籤
-  - [ ] service 與 `core.py` 的筆記 API：建立、列出（便箋／某篇的書籤）、改內文與狀態、刪除；內文以 AES-GCM 加密，與隨筆共用同一把 key
-  - [ ] **`rekey_user` 涵蓋 notes**：在同一個交易內把筆記一起重加密。不做會讓輪替主密碼後的筆記永久解不開，屬資料遺失等級
-  - [ ] **匯出／匯入涵蓋 notes**：備份與還原要帶上筆記，否則還原後筆記全部消失且使用者不會察覺
-  - [ ] `/api/notes` 四個端點（`GET`／`POST`／`PATCH`／`DELETE`），業務邏輯留在 service 層，不在 `web.py` 直接呼叫 repo 與 `crypto.decrypt`；完成後同步 [docs/specs/api-spec.md](docs/specs/api-spec.md)
-  - [ ] 前端浮動便箋：全域快捷鍵叫出，非 modal、可拖動、Esc 收起，存檔 debounce 1–2 秒
-  - [ ] 前端書籤側邊欄：在隨筆的閱讀與執筆視圖從書口露出一角，點開列出該篇書籤並可勾掉
-  - [ ] 測試：repo 層的 `user_id` 隔離、re-key 後筆記仍可解密、匯出匯入來回不失真
-
 ### P1. 後端架構改進
 
 - [ ] `storage.py` 與 `infra/sqlite/repos.py` 功能高度重疊：`storage.py` 的 `create_entry`、`update_entry`、`delete_entry`、`list_entry_rows`、`get_entry_row` 等函式與 `SqliteEntryRepo` 做同樣的事但缺少 `user_id` 過濾。應移除 `storage.py` 中已被 repo 取代的重複函式，僅保留 `connect`、`init_db`、`utc_now_iso` 等基礎工具
