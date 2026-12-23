@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BarChart3 } from 'lucide-react';
 import { AnalyticsEntry, getAnalyticsEntries } from '../utils/api';
-import { getMoodDisplay } from '../utils/entryParser';
+import { getMoodDisplay } from '../utils/moods';
 import VintageSelect from './VintageSelect';
 import { useI18n } from '../i18n';
 import type { MessageKey } from '../i18n/messages';

@@ -222,7 +222,8 @@ class TestExportImport(unittest.TestCase):
         parsed = export_import.parse_markdown_entries(md)
         self.assertEqual(len(parsed), 1)
         self.assertEqual(parsed[0]["moodNote"], "今天的心情很平靜。")
-        self.assertIn("今天的心情很平靜。", parsed[0]["content"])
+        # 心情札記只在自己的欄位裡，不再併回內文。
+        self.assertNotIn("今天的心情很平靜。", parsed[0]["content"])
         self.assertIn("這是一篇正文內容。", parsed[0]["content"])
 
         # 3. JSON Export has clean separation

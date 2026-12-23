@@ -97,7 +97,7 @@
 - **Method**: `GET`
 - **Path**: `/api/entries/full`
 - **Auth**: 需要 Session Cookie (`sid`)
-- **說明**：後端利用 Session 內的金鑰全量解密該使用者之日記內文，提供 SPA Ledger 翻閱與內文即時檢索。
+- **說明**：後端利用 Session 內的金鑰全量解密該使用者之日記內文，提供 SPA Ledger 翻閱與內文即時檢索。`content` 只含正文，心情札記在獨立的 `moodNote` 欄位；舊格式的資料由後端在讀取時拆開，前端不再自行解析。
 - **Response** (`200 OK`):
 ```json
 [
@@ -105,6 +105,7 @@
     "id": "550e8400-e29b-41d4-a716-446655440000",
     "title": "初春的夜雨",
     "content": "窗外的雨滴敲打著窗櫺，墨水在紙上緩緩渲染開來...",
+    "moodNote": "下雨天讓我比較靜得下來。",
     "entry_date": "2026-03-15",
     "created_at": "2026-03-15T22:30:00Z",
     "updated_at": "2026-03-15T22:30:00Z",
@@ -132,9 +133,11 @@
 {
   "title": "深夜手記",
   "content": "今夜讀完了《時間的皺摺》，心有所感...",
+  "moodNote": "讀完之後想起小時候。",
   "entry_date": "2026-03-16"
 }
 ```
+`moodNote` 選填：新增時省略等於沒有札記。更新（`PUT /api/entries/{entry_id}`）時省略代表**維持原值**，傳空字串代表清掉，與 `mood`、`tags` 的慣例一致。
 - **Response** (`200 OK`):
 ```json
 {

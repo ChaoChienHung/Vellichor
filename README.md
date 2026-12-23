@@ -33,7 +33,8 @@ Offline-first 日記（本機 SQLite + 內容 AES-256 加密）：local-first di
 - **Re-key（主密碼輪替）**：換主密碼時，把該使用者所有 entries 解密後用新 key 全量重加密；流程見 [docs/workflows/rekey-workflow.md](docs/workflows/rekey-workflow.md)。
 - **`/app`**：前端 SPA 的 build 產物（`vellichor/static/app/`），由後端直接服務。
 - **`/desk`**：舊版 Jinja 桌面（保留）。
-- **心緒（Mood）／標籤（Tags）**：隨筆的 metadata，供 Ledger 統計頁與篩選使用。
+- **心緒（Mood）／標籤（Tags）**：隨筆的 metadata，明文儲存，供 Ledger 統計頁與篩選使用。
+- **心情札記（Mood note）**：隨筆的一句話白話版，一篇一個。屬敏感內容，存在自己的加密欄位（`mood_note_nonce` / `mood_note_ciphertext`），和心緒、標籤不同。寫法見 [docs/guide/diary-writing-guide.md](docs/guide/diary-writing-guide.md)。
 - **便箋（Pad）／書籤（Bookmark）**：筆記的兩種形態；便箋自由漂浮，書籤貼在某一篇隨筆上標記還沒做完的事。定義見 [docs/specs/notes-spec.md](docs/specs/notes-spec.md)。
 - **設定**：SPA 右上角的設定視窗（介面語言、筆名、re-key、安全紀錄）；舊稱「執筆人證」。
 
@@ -83,6 +84,7 @@ cd frontend && npm run lint && npm run build               # 前端型別檢查�
 python -m vellichor cli init --db vellichor.db             # 初始化 DB
 python -m vellichor cli list --username ludwigchao         # 列出 entries（走預設／Vault DB）
 python -m vellichor cli search 日記 --db vellichor.db      # 搜尋指定 DB
+python -m vellichor cli migrate-mood-notes --username ludwigchao  # 把舊格式的心情札記搬進自己的加密欄位（選用）
 ```
 
 新增一篇：

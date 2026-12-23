@@ -17,6 +17,7 @@ class EntrySummary:
     signed_at: Optional[str]
     tags: Optional[str] = None
     mood: Optional[str] = None
+    mood_note: str = ""
 
 
 @dataclass(frozen=True)
@@ -32,3 +33,4 @@ class EntryDetail:
     signed_at: Optional[str]
     tags: Optional[str] = None
     mood: Optional[str] = None
+    mood_note: str = ""

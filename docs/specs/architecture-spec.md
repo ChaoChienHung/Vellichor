@@ -26,6 +26,7 @@ Vellichor 是 offline-first 的加密日記本：SQLite 是唯一真相來源（
 2. Backend 在 handler 內取得 user 與 session key
 3. Domain 將 plaintext 以 AES‑GCM 加密後寫入 SQLite
 4. SQLite 只保存 nonce + ciphertext；明文只存在於記憶體
+5. 心情札記是**另一組**加密欄位（`mood_note_nonce` / `mood_note_ciphertext`），與內文共用同一把 key，不混進內文字串；讀取相容舊格式，見 [../tech/database.md](../tech/database.md)
 
 ## 心緒與標籤統計
 
@@ -38,7 +39,7 @@ Vellichor 是 offline-first 的加密日記本：SQLite 是唯一真相來源（
 1. 使用者提供 old_password + new_password
 2. 後端以 old_password 派生 old_key，驗證 pw_check
 3. 產生新 salt，派生 new_key，更新 pw_check
-4. 逐筆解密舊 entries → 用 new_key 重加密 → 交易提交
+4. 逐筆解密舊 entries → 用 new_key 重加密 → 交易提交；**每一筆的心情札記欄位必須在同一個交易裡一起重加密**，否則輪替後札記解不開
 5. 更新 session 內使用的 key（避免 re-login 才生效）
 
 ## Build / Release Contract

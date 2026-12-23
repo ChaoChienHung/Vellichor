@@ -51,7 +51,7 @@ frontend/src/
 │   └── messages.ts             # 介面文字：zh-TW 為來源，en 以 Record<MessageKey,string> 強制補齊
 ├── utils/
 │   ├── api.ts                  # Fetch API 封裝（處理 Cookie、錯誤彈窗等）
-│   ├── entryParser.ts          # 隨筆心情札記與正文分解打包工具
+│   ├── moods.ts                # 心緒清單、圖示與顯示名稱；建議標籤
 │   ├── imageCompressor.ts      # 客戶端圖片等比規格化壓縮（保障 AES 加密容量與畫質）
 │   └── markdownList.ts         # 多層巢狀 Markdown 清單解析與縮排樹狀建模（無序／有序／待辦混排）
 └── components/
@@ -394,7 +394,7 @@ const handleInternalLinkSelect = (targetId: string) => {
 
 - 支援繁體中文（`zh-TW`，預設）與英文（`en`），在「設定」視窗切換；偏好存在 `localStorage` 的 `vellichor_ui_language`（只是介面偏好，不是日記資料），並同步 `<html lang>`。
 - 所有介面文字都經 `t(key)`／`translate(key)` 取得；`messages.ts` 的英文表型別為 `Record<MessageKey, string>`，漏翻會在 `npm run lint` 失敗。`{name}` 為插值；`<key>.one` 在 `count === 1` 時取代單數形式。
-- 介面只用一種語言：中文介面不附英文、英文介面不夾中文。日記內容（標題、內文、使用者自訂標籤）與內文格式標記（如【心情札記】）不翻譯。
+- 介面只用一種語言：中文介面不附英文、英文介面不夾中文。日記內容（標題、內文、心情札記、使用者自訂標籤）不翻譯。
 - 日期與時間依 `localeOf(lang)` 格式化；API 錯誤以錯誤碼（如 `username_taken`）判斷，不比對中文字串。
 
 ### 6.2 Ledger

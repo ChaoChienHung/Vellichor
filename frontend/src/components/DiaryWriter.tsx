@@ -9,8 +9,8 @@ import {
 import { DiaryEntry, UserProfile, InkSettings } from '../types';
 import PenScribbleAnimation from './PenScribbleAnimation';
 import {
-  parseEntryContent, packEntryContent, DEFAULT_MOODS, PRESET_MOOD_ICONS, MoodOption, defaultTags, getMoodDisplay, moodName
-} from '../utils/entryParser';
+  DEFAULT_MOODS, PRESET_MOOD_ICONS, MoodOption, defaultTags, getMoodDisplay, moodName
+} from '../utils/moods';
 import { useI18n } from '../i18n';
 import { compressImage } from '../utils/imageCompressor';
 import MarkdownRenderer from './MarkdownRenderer';
@@ -30,13 +30,11 @@ interface DiaryWriterProps {
 
 export default function DiaryWriter({ currentUser, onSave, onCancel, securityLogs, editingEntry, existingTags, entries = [], inkSettings }: DiaryWriterProps) {
   const { t, lang } = useI18n();
-  const initialParsed = editingEntry ? parseEntryContent(editingEntry.content || '') : { moodNote: '', body: '' };
-
   const [title, setTitle] = useState(editingEntry ? editingEntry.title : '');
   const [date, setDate] = useState(editingEntry ? editingEntry.date : new Date().toISOString().split('T')[0]);
-  const [content, setContent] = useState(editingEntry ? initialParsed.body : '');
+  const [content, setContent] = useState(editingEntry ? (editingEntry.content || '') : '');
   const [mood, setMood] = useState(editingEntry ? (editingEntry.mood || 'reflective') : 'reflective');
-  const [moodNote, setMoodNote] = useState(editingEntry ? initialParsed.moodNote : '');
+  const [moodNote, setMoodNote] = useState(editingEntry ? (editingEntry.moodNote || '') : '');
   const [validationError, setValidationError] = useState<string | null>(null);
 
   // Tags states & pool management
@@ -429,12 +427,11 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
 
         const finalTags = Array.from(new Set([...selectedTags, ...pendingTokens]));
 
-        const mergedContent = packEntryContent(cleanMoodNote, cleanContent);
-          
         onSave({
           title: cleanTitle,
           date,
-          content: mergedContent,
+          content: cleanContent,
+          moodNote: cleanMoodNote,
           mood,
           tags: finalTags
         }, editingEntry ? editingEntry.id : undefined);
@@ -929,7 +926,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                   </div>
                 ) : (
                   candidateEntries.map((e) => {
-                    const parsedContent = e.content ? parseEntryContent(e.content).body : '';
+                    const parsedContent = e.content || '';
                     return (
                       <div
                         key={e.id}

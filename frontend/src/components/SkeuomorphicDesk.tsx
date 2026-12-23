@@ -121,6 +121,7 @@ export default function SkeuomorphicDesk() {
           date: newFields.date,
           tags: newFields.tags,
           mood: newFields.mood,
+          moodNote: newFields.moodNote || '',
         });
         const state = await getState();
         setDbState({
@@ -137,6 +138,7 @@ export default function SkeuomorphicDesk() {
           date: newFields.date,
           tags: newFields.tags,
           mood: newFields.mood,
+          moodNote: newFields.moodNote || '',
         });
         targetId = createRes?.entry_id;
         const state = await getState();

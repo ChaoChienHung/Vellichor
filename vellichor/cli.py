@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 from . import config, core, crypto, export_import
+from .app.services.entries import read_entry_row
 from .infra.sqlite.repos import SqliteEntryRepo
 
 
@@ -44,7 +45,9 @@ def cmd_new(args: argparse.Namespace) -> int:
     try:
         user = core.authenticate_user(ctx=ctx, username=args.username, password=_get_password(prompt="Password: "))
         content = args.content if args.content is not None else _read_stdin_text()
-        entry_id = core.create_entry(ctx, user=user, title=args.title, content=content)
+        entry_id = core.create_entry(
+            ctx, user=user, title=args.title, content=content, mood_note=getattr(args, "mood_note", None) or ""
+        )
         print(entry_id)
     finally:
         ctx.conn.close()
@@ -70,6 +73,8 @@ def cmd_view(args: argparse.Namespace) -> int:
         print(e.title)
         print(f"created_at: {e.created_at}")
         print(f"updated_at: {e.updated_at}")
+        if e.mood_note:
+            print(f"mood_note: {e.mood_note}")
         print()
         print(e.content)
     finally:
@@ -93,7 +98,10 @@ def cmd_edit(args: argparse.Namespace) -> int:
     try:
         user = core.authenticate_user(ctx=ctx, username=args.username, password=_get_password(prompt="Password: "))
         content = args.content if args.content is not None else _read_stdin_text()
-        core.update_entry(ctx, user=user, entry_id=args.id, title=args.title, content=content)
+        core.update_entry(
+            ctx, user=user, entry_id=args.id, title=args.title, content=content,
+            mood_note=getattr(args, "mood_note", None),
+        )
     finally:
         ctx.conn.close()
     return 0
@@ -113,6 +121,20 @@ def cmd_change_password(args: argparse.Namespace) -> int:
     raise SystemExit("not supported")
 
 
+def cmd_migrate_mood_notes(args: argparse.Namespace) -> int:
+    ctx = _open_ctx(args)
+    try:
+        user = core.authenticate_user(ctx=ctx, username=args.username, password=_get_password(prompt="Password: "))
+        res = core.migrate_mood_notes(ctx, user=user)
+        print(
+            f"Scanned {res['scanned']} legacy entries: moved {res['moved']} mood notes "
+            f"out of the content, marked {res['marked']} as having none."
+        )
+    finally:
+        ctx.conn.close()
+    return 0
+
+
 def cmd_export(args: argparse.Namespace) -> int:
     ctx = _open_ctx(args)
     try:
@@ -126,15 +148,22 @@ def cmd_export(args: argparse.Namespace) -> int:
             rows = list(repo.list_rows(user_id=user.user_id, limit=10_000))
         entries_data = []
         for r in rows:
-            content = crypto.decrypt(r.encrypted, key=user.key)
+            mood_note, content = read_entry_row(r, key=user.key)
+            tags_list = []
+            if r.tags:
+                try:
+                    tags_list = json.loads(r.tags) if isinstance(r.tags, str) else list(r.tags)
+                except Exception:
+                    tags_list = [t.strip() for t in str(r.tags).split(",") if t.strip()]
             entries_data.append(
                 {
                     "id": r.id,
                     "title": r.title,
                     "date": r.entry_date or (r.created_at[:10] if r.created_at else ""),
                     "content": content,
-                    "mood": "reflective",
-                    "tags": [],
+                    "mood": r.mood or "reflective",
+                    "moodNote": mood_note,
+                    "tags": tags_list,
                     "signature": r.signed_by_pen_name or user.pen_name,
                     "createdAt": r.created_at,
                     "updatedAt": r.updated_at,
@@ -269,6 +298,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_new = sub.add_parser("new", parents=[common])
     p_new.add_argument("--title", required=True)
     p_new.add_argument("--content")
+    p_new.add_argument("--mood-note", default=None, help="One plain sentence stored as the entry's mood note")
     p_new.set_defaults(func=cmd_new)
 
     p_list = sub.add_parser("list", parents=[common])
@@ -288,11 +318,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_edit.add_argument("id")
     p_edit.add_argument("--title", required=True)
     p_edit.add_argument("--content")
+    p_edit.add_argument("--mood-note", default=None, help="Replace the mood note; omit to leave it unchanged")
     p_edit.set_defaults(func=cmd_edit)
 
     p_delete = sub.add_parser("delete", parents=[common])
     p_delete.add_argument("id")
     p_delete.set_defaults(func=cmd_delete)
+
+    p_migrate = sub.add_parser(
+        "migrate-mood-notes",
+        parents=[common],
+        help="Move legacy 【心情札記】 prefixes out of entry content into the encrypted mood-note column",
+    )
+    p_migrate.set_defaults(func=cmd_migrate_mood_notes)
 
     p_cp = sub.add_parser("change-password", parents=[common])
     p_cp.set_defaults(func=cmd_change_password)

@@ -10,6 +10,15 @@
 
 ## 待作者驗收（Awaiting review）
 
+- [ ] 2026-12-23 心情札記改成 `entries` 自己的加密欄位
+  - [x] Schema 加 `mood_note_nonce` / `mood_note_ciphertext`（AES-GCM，與內文共用同一把 key），repo、service、`core.py`、`/api/entries`（`moodNote` 欄位）與 CLI 全線接上。
+  - [x] **re-key 一併重加密札記**，在同一個交易裡；`migrate_mood_notes` 之外也加了 `python -m vellichor cli migrate-mood-notes`（選用，沒跑也能用）。
+  - [x] 讀取相容舊格式：`mood_note_*` 為 NULL 的 row 仍以 `【心情札記】` 前綴拆出來，唯一一份實作在 `app/services/entries.read_entry_row`。存一次就會自動轉成新格式。
+  - [x] 匯出／匯入不再把札記併回內文字串；CLI 匯出原本寫死的 `mood="reflective"`、`tags=[]` 改成讀真實欄位。
+  - [x] 前端 `entryParser.ts` 的解析／打包函式移除，檔案更名為 `moods.ts`（只剩心緒與標籤工具），改用 API 的 `moodNote`。
+  - [x] 新增 `tests/test_mood_note.py` 共 10 項：拆解規則、往返、舊資料相容、更新時省略即保留、搜尋命中札記、re-key 後仍可解密、遷移只動有札記的那幾筆且可重複執行。
+  - Review 重點：寫作頁與 Ledger 的札記顯示（已在瀏覽器用暫存 DB 驗過新舊兩種資料）；`migrate-mood-notes` 要不要真的對你的 `vellichor.db` 跑一次（目前沒跑）。
+
 - [ ] 2026-12-23 筆記規格：便箋與書籤（`docs/specs/notes-spec.md`）
   - [x] 定義兩種筆記共用一張 `notes` 表，差別在 `entry_id` 是否為 NULL：便箋自由漂浮（浮動、非 modal、快捷鍵叫出），書籤貼在某一篇上標記還沒做完的事（側邊欄、可勾掉）。
   - [x] Schema、加密契約（與隨筆共用同一把 key）、API 四個端點、前端兩個介面與存檔節流。

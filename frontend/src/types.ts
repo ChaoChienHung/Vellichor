@@ -7,8 +7,9 @@ export interface DiaryEntry {
   id: string;
   title: string;
   date: string; // YYYY-MM-DD
-  content: string; // decrypted plain text (used in memory)
+  content: string; // decrypted plain text (used in memory), body only
   mood: string;
+  moodNote?: string; // one plain sentence; its own encrypted column, not part of content
   tags: string[];
   signature: string; // the pen name signed onto this diary entry
   createdAt: string;

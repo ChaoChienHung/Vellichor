@@ -46,7 +46,9 @@ def init_db(conn: sqlite3.Connection) -> None:
             signed_by_pen_name TEXT,
             signed_at TEXT,
             tags TEXT,
-            mood TEXT
+            mood TEXT,
+            mood_note_nonce BLOB,
+            mood_note_ciphertext BLOB
         );
 
         CREATE INDEX IF NOT EXISTS idx_entries_created_at ON entries(created_at);
@@ -70,5 +72,11 @@ def init_db(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE entries ADD COLUMN tags TEXT")
     if "mood" not in cols:
         conn.execute("ALTER TABLE entries ADD COLUMN mood TEXT")
+    # 心情札記：加密欄位，NULL 代表這筆還是舊格式（札記混在 content 裡），
+    # 讀取時由 service 層以 domain/mood_note.py 拆出來。
+    if "mood_note_nonce" not in cols:
+        conn.execute("ALTER TABLE entries ADD COLUMN mood_note_nonce BLOB")
+    if "mood_note_ciphertext" not in cols:
+        conn.execute("ALTER TABLE entries ADD COLUMN mood_note_ciphertext BLOB")
 
     conn.commit()

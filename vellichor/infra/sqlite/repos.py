@@ -14,6 +14,17 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
+def _mood_note_blob(row: sqlite3.Row) -> Optional[EncryptedBlob]:
+    """讀出加密的心情札記；NULL 代表這筆還是舊格式（札記混在 content 裡）。"""
+    keys = row.keys()
+    if "mood_note_nonce" not in keys or "mood_note_ciphertext" not in keys:
+        return None
+    nonce, ciphertext = row["mood_note_nonce"], row["mood_note_ciphertext"]
+    if nonce is None or ciphertext is None:
+        return None
+    return EncryptedBlob(nonce=nonce, ciphertext=ciphertext)
+
+
 @dataclass(frozen=True)
 class SqliteMetaRepo(MetaRepo):
     conn: sqlite3.Connection
@@ -46,6 +57,7 @@ class SqliteEntryRepo(EntryRepo):
         signed_by_pen_name: str,
         tags: Optional[str] = None,
         mood: Optional[str] = None,
+        mood_note: Optional[EncryptedBlob] = None,
     ) -> str:
         entry_id = str(uuid.uuid4())
         now = utc_now_iso()
@@ -54,11 +66,18 @@ class SqliteEntryRepo(EntryRepo):
             INSERT INTO entries(
                 id, created_at, updated_at, entry_date, title,
                 content_nonce, content_ciphertext, is_encrypted,
-                user_id, signed_by_pen_name, signed_at, tags, mood
+                user_id, signed_by_pen_name, signed_at, tags, mood,
+                mood_note_nonce, mood_note_ciphertext
             )
-            VALUES(?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)
+            VALUES(?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (entry_id, now, now, entry_date, title, encrypted.nonce, encrypted.ciphertext, user_id, signed_by_pen_name, now, tags, mood),
+            (
+                entry_id, now, now, entry_date, title,
+                encrypted.nonce, encrypted.ciphertext,
+                user_id, signed_by_pen_name, now, tags, mood,
+                mood_note.nonce if mood_note else None,
+                mood_note.ciphertext if mood_note else None,
+            ),
         )
         self.conn.commit()
         return entry_id
@@ -73,16 +92,25 @@ class SqliteEntryRepo(EntryRepo):
         signed_by_pen_name: str,
         tags: Optional[str] = None,
         mood: Optional[str] = None,
+        mood_note: Optional[EncryptedBlob] = None,
     ) -> None:
         now = utc_now_iso()
         cur = self.conn.execute(
             """
             UPDATE entries
             SET updated_at = ?, entry_date = ?, title = ?, content_nonce = ?, content_ciphertext = ?, is_encrypted = 1,
-                signed_by_pen_name = ?, signed_at = ?, tags = COALESCE(?, tags), mood = COALESCE(?, mood)
+                signed_by_pen_name = ?, signed_at = ?, tags = COALESCE(?, tags), mood = COALESCE(?, mood),
+                mood_note_nonce = COALESCE(?, mood_note_nonce),
+                mood_note_ciphertext = COALESCE(?, mood_note_ciphertext)
             WHERE id = ?
             """,
-            (now, entry_date, title, encrypted.nonce, encrypted.ciphertext, signed_by_pen_name, now, tags, mood, entry_id),
+            (
+                now, entry_date, title, encrypted.nonce, encrypted.ciphertext,
+                signed_by_pen_name, now, tags, mood,
+                mood_note.nonce if mood_note else None,
+                mood_note.ciphertext if mood_note else None,
+                entry_id,
+            ),
         )
         if cur.rowcount == 0:
             raise KeyError(entry_id)
@@ -95,7 +123,8 @@ class SqliteEntryRepo(EntryRepo):
     def list_rows(self, *, user_id: str, limit: int = 200) -> Iterable[EntryRow]:
         rows = self.conn.execute(
             """
-            SELECT id, created_at, updated_at, entry_date, user_id, title, content_nonce, content_ciphertext, signed_by_pen_name, signed_at, tags, mood
+            SELECT id, created_at, updated_at, entry_date, user_id, title, content_nonce, content_ciphertext, signed_by_pen_name, signed_at, tags, mood,
+                   mood_note_nonce, mood_note_ciphertext
             FROM entries
             WHERE user_id = ?
             ORDER BY COALESCE(entry_date, substr(created_at, 1, 10)) DESC, created_at DESC
@@ -116,12 +145,14 @@ class SqliteEntryRepo(EntryRepo):
                 signed_at=r["signed_at"],
                 tags=r["tags"] if "tags" in r.keys() else None,
                 mood=r["mood"] if "mood" in r.keys() else None,
+                mood_note=_mood_note_blob(r),
             )
 
     def get_row(self, *, user_id: str, entry_id: str) -> EntryRow:
         r = self.conn.execute(
             """
-            SELECT id, created_at, updated_at, entry_date, user_id, title, content_nonce, content_ciphertext, signed_by_pen_name, signed_at, tags, mood
+            SELECT id, created_at, updated_at, entry_date, user_id, title, content_nonce, content_ciphertext, signed_by_pen_name, signed_at, tags, mood,
+                   mood_note_nonce, mood_note_ciphertext
             FROM entries
             WHERE user_id = ? AND id = ?
             """,
@@ -141,6 +172,7 @@ class SqliteEntryRepo(EntryRepo):
             signed_at=r["signed_at"],
             tags=r["tags"] if "tags" in r.keys() else None,
             mood=r["mood"] if "mood" in r.keys() else None,
+            mood_note=_mood_note_blob(r),
         )
 
     def count(self, *, user_id: str) -> int:

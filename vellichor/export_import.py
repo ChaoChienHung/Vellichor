@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Optional, Union
 
 from . import crypto
+from .domain.mood_note import split_legacy
 
 SCHEMA_VERSION = "1.0"
 SCHEMA_URI = "https://vellichor.local/schemas/diary-backup-v1.json"
@@ -25,39 +26,8 @@ def _sanitize_filename(name: str) -> str:
 
 
 def extract_mood_note_and_body(content: str, explicit_note: Optional[str] = None) -> tuple[str, str]:
-    """
-    Extract (mood_note, body) from content.
-    If explicit_note is given, use that and strip any duplicate note from content.
-    Otherwise parse from 【心情札記】 or 心情札記： prefixes.
-    """
-    if explicit_note:
-        clean_note = explicit_note.strip()
-        body = (content or "").strip()
-        m = re.match(r"^(?:【心情札記】|心情札記[:：])\s*[\s\S]*?(?:\n\s*\n|\n(?=【內容】|【?內容】?[:：])|$)([\s\S]*)$", body)
-        if m:
-            body = m.group(1).strip()
-            body = re.sub(r"^(?:【內容】|【?內容】?[:：])\s*", "", body).strip()
-        return clean_note, body
-
-    if not content:
-        return "", ""
-
-    trimmed = content.strip()
-    m = re.match(r"^【心情札記】\s*([\s\S]*?)(?:\n\s*\n|\n(?=【內容】|【?內容】?[:：])|$)([\s\S]*)$", trimmed)
-    if m:
-        mood_note = m.group(1).strip()
-        body = m.group(2).strip()
-        body = re.sub(r"^(?:【內容】|【?內容】?[:：])\s*", "", body).strip()
-        return mood_note, body
-
-    m2 = re.match(r"^(?:心情札記[:：]|【心情札記】)\s*([\s\S]*?)(?:\n\s*\n|\n(?=內容[:：]|【內容】)|$)([\s\S]*)$", trimmed)
-    if m2:
-        mood_note = m2.group(1).strip()
-        body = m2.group(2).strip()
-        body = re.sub(r"^(?:內容[:：]|【內容】)\s*", "", body).strip()
-        return mood_note, body
-
-    return "", trimmed
+    """Extract (mood_note, body) from content; see `vellichor.domain.mood_note`."""
+    return split_legacy(content, explicit_note)
 
 
 def entry_to_frontmatter_markdown(entry: dict[str, Any]) -> str:
@@ -168,10 +138,9 @@ def decrypt_entry_data(payload: dict[str, Any], password_or_key: Union[str, byte
     try:
         plaintext = crypto.decrypt(blob, key=key)
         data = json.loads(plaintext)
-        mood_note = data.get("moodNote") or data.get("mood_note") or ""
-        body = data.get("content") or ""
-        if mood_note and not body.startswith("【心情札記】"):
-            data["content"] = f"【心情札記】{mood_note}\n\n{body}".strip()
+        # 心情札記保持獨立欄位，不再併回內文：儲存端已經有自己的加密欄位。
+        data["moodNote"] = data.get("moodNote") or data.get("mood_note") or ""
+        data["content"] = data.get("content") or ""
         return data
     except Exception as err:
         raise ValueError("Invalid decryption password or corrupted entry payload") from err
@@ -434,18 +403,10 @@ def parse_frontmatter_markdown(text: str) -> dict[str, Any]:
             meta[k] = v
 
     meta["tags"] = tags
-    mood_note = meta.get("moodNote") or meta.get("mood_note") or ""
-    if mood_note:
-        clean_note, body = extract_mood_note_and_body(content, mood_note)
-        meta["moodNote"] = clean_note
-        meta["content"] = f"【心情札記】{clean_note}\n\n{body}".strip() if clean_note else body
-    else:
-        extracted_note, body = extract_mood_note_and_body(content)
-        if extracted_note:
-            meta["moodNote"] = extracted_note
-            meta["content"] = f"【心情札記】{extracted_note}\n\n{body}".strip()
-        else:
-            meta["content"] = content
+    declared_note = meta.get("moodNote") or meta.get("mood_note") or ""
+    mood_note, body = extract_mood_note_and_body(content, declared_note or None)
+    meta["moodNote"] = mood_note
+    meta["content"] = body
 
     if not meta.get("title"):
         meta["title"] = "Untitled"
@@ -503,10 +464,7 @@ def parse_json_entries(text: str) -> list[dict[str, Any]]:
                 clean_item = dict(item)
                 clean_item["title"] = title or "Untitled"
                 clean_item["moodNote"] = mood_note
-                if mood_note and not content.startswith("【心情札記】"):
-                    clean_item["content"] = f"【心情札記】{mood_note}\n\n{body}".strip()
-                else:
-                    clean_item["content"] = content
+                clean_item["content"] = body
                 valid_entries.append(clean_item)
 
     if not valid_entries:

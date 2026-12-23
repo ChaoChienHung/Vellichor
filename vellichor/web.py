@@ -15,6 +15,7 @@ from starlette.status import HTTP_303_SEE_OTHER
 
 from . import core, crypto, export_import
 from .domain.errors import EntryNotFound
+from .app.services.entries import read_entry_row
 from .infra.sqlite.repos import SqliteEntryRepo
 
 
@@ -169,7 +170,7 @@ def create_app(*, ctx: core.Context) -> FastAPI:
             rows = list(repo.list_rows(user_id=user.user_id, limit=limit))
         out = []
         for r in rows:
-            content = crypto.decrypt(r.encrypted, key=user.key)
+            mood_note, content = read_entry_row(r, key=user.key)
             tags_list = []
             if getattr(r, "tags", None):
                 try:
@@ -184,6 +185,7 @@ def create_app(*, ctx: core.Context) -> FastAPI:
                     "date": r.entry_date or (r.created_at[:10] if r.created_at else ""),
                     "content": content,
                     "mood": mood_val,
+                    "moodNote": mood_note,
                     "tags": tags_list,
                     "signature": r.signed_by_pen_name or user.pen_name,
                     "createdAt": r.created_at,
@@ -218,8 +220,10 @@ def create_app(*, ctx: core.Context) -> FastAPI:
         else:
             tags_str = "[]"
         mood = str(payload.get("mood") or "reflective").strip()
+        mood_note = str(payload.get("moodNote") or "")
         entry_id = core.create_entry(
-            app.state.ctx, user=user, title=title, content=content, entry_date=entry_date, tags=tags_str, mood=mood
+            app.state.ctx, user=user, title=title, content=content, entry_date=entry_date, tags=tags_str, mood=mood,
+            mood_note=mood_note,
         )
         return {"entry_id": entry_id}
 
@@ -244,6 +248,8 @@ def create_app(*, ctx: core.Context) -> FastAPI:
             else:
                 tags_str = "[]"
         mood = str(payload.get("mood") or "reflective").strip() if payload.get("mood") is not None else None
+        # 省略 moodNote 代表不動；給空字串代表清掉。
+        mood_note = str(payload.get("moodNote") or "") if payload.get("moodNote") is not None else None
         try:
             core.update_entry(
                 app.state.ctx,
@@ -254,6 +260,7 @@ def create_app(*, ctx: core.Context) -> FastAPI:
                 entry_date=entry_date,
                 tags=tags_str,
                 mood=mood,
+                mood_note=mood_note,
             )
         except EntryNotFound:
             raise HTTPException(status_code=404, detail="隨筆不存在或已被刪除")
@@ -286,7 +293,7 @@ def create_app(*, ctx: core.Context) -> FastAPI:
 
         entries_data = []
         for r in rows:
-            content = crypto.decrypt(r.encrypted, key=user.key)
+            mood_note, content = read_entry_row(r, key=user.key)
             tags_list = []
             if getattr(r, "tags", None):
                 try:
@@ -301,6 +308,7 @@ def create_app(*, ctx: core.Context) -> FastAPI:
                     "date": r.entry_date or (r.created_at[:10] if r.created_at else ""),
                     "content": content,
                     "mood": mood_val,
+                    "moodNote": mood_note,
                     "tags": tags_list,
                     "signature": r.signed_by_pen_name or user.pen_name,
                     "createdAt": r.created_at,

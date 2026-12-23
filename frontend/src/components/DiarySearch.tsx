@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Search, Calendar, ShieldCheck, Eye, EyeOff, Hash, Trash2, Library, ChevronLeft, ChevronRight, ChevronUp, Download, FolderArchive, Edit3, Flame, Plus, X, PenTool, Link2, Copy, Check, ChevronDown, Sparkles, Bookmark, Droplets, BarChart3 } from 'lucide-react';
 import { DiaryEntry, UserProfile, InkSettings } from '../types';
-import { parseEntryContent, getMoodDisplay } from '../utils/entryParser';
+import { getMoodDisplay } from '../utils/moods';
 import MarkdownRenderer from './MarkdownRenderer';
 import VintageCalendar from './VintageCalendar';
 import DiaryAnalytics from './DiaryAnalytics';
@@ -109,7 +109,8 @@ export default function DiarySearch({
   };
 
   const copyEntryAsMarkdown = (entry: DiaryEntry) => {
-    const { moodNote, body } = parseEntryContent(entry.content || '');
+    const moodNote = entry.moodNote || '';
+    const body = entry.content || '';
     const lines = [
       '---',
       `id: "${entry.id}"`,
@@ -612,7 +613,8 @@ export default function DiarySearch({
             {paginatedEntries.length > 0 ? (
               paginatedEntries.map((entry) => {
                 const isSelected = selectedEntryId === entry.id;
-                const { moodNote, body } = parseEntryContent(entry.content || '');
+                const moodNote = entry.moodNote || '';
+                const body = entry.content || '';
                 return (
                   <div
                     key={entry.id}
@@ -1023,7 +1025,8 @@ export default function DiarySearch({
                         className="space-y-4 font-serif select-text"
                       >
                         {(() => {
-                          const { moodNote, body } = parseEntryContent(selectedEntry.content || '');
+                          const moodNote = selectedEntry.moodNote || '';
+                          const body = selectedEntry.content || '';
                           return (
                             <>
                               {/* Mood Note Callout (if present) */}

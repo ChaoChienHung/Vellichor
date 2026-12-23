@@ -19,6 +19,8 @@ class EntryRow:
     signed_at: Optional[str]
     tags: Optional[str] = None
     mood: Optional[str] = None
+    # None 代表這筆還沒有加密的心情札記欄位（舊格式，札記仍混在 content 裡）。
+    mood_note: Optional[EncryptedBlob] = None
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,7 @@ class EntryRepo(Protocol):
         signed_by_pen_name: str,
         tags: Optional[str] = None,
         mood: Optional[str] = None,
+        mood_note: Optional[EncryptedBlob] = None,
     ) -> str: ...
 
     def update(
@@ -58,6 +61,7 @@ class EntryRepo(Protocol):
         signed_by_pen_name: str,
         tags: Optional[str] = None,
         mood: Optional[str] = None,
+        mood_note: Optional[EncryptedBlob] = None,
     ) -> None: ...
 
     def delete(self, *, entry_id: str) -> None: ...

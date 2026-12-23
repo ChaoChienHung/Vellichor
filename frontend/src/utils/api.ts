@@ -135,6 +135,7 @@ export async function createEntry(payload: {
   date?: string;
   tags?: string[];
   mood?: string;
+  moodNote?: string;
 }): Promise<{ entry_id: string }> {
   return req<{ entry_id: string }>('/api/entries', {
     method: 'POST',
@@ -151,6 +152,7 @@ export async function updateEntry(
     date?: string;
     tags?: string[];
     mood?: string;
+    moodNote?: string;
   }
 ): Promise<{ ok: boolean; entry_id: string }> {
   return req<{ ok: boolean; entry_id: string }>(`/api/entries/${encodeURIComponent(entryId)}`, {

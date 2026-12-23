@@ -94,4 +94,4 @@ CREATE INDEX IF NOT EXISTS idx_notes_entry ON notes(entry_id);
 
 ## 和心情札記的區別
 
-[心情札記](../guide/diary-writing-guide.md) 是隨筆自己的一句話欄位，一篇一個，是成品的一部分。筆記是自由漂浮的草稿片段，可以沒有歸屬。兩者不合併。心情札記目前仍以 `【心情札記】` 前綴塞在 `content` 字串裡由前端解析，那是另一個待處理項目，與本篇無關。
+[心情札記](../guide/diary-writing-guide.md) 是隨筆自己的一句話欄位，一篇一個，是成品的一部分。筆記是自由漂浮的草稿片段，可以沒有歸屬。兩者不合併。心情札記本身已經是 `entries` 的加密欄位（`mood_note_*`，見 [../tech/database.md](../tech/database.md)），不再塞在 `content` 字串裡。

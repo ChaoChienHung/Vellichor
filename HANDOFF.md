@@ -7,7 +7,7 @@
 ## Snapshot
 
 - Updated: 2026-12-23. Branch: `main`.
-- Stopping point: 與作者討論後確定筆記的設計並寫成規格 `docs/specs/notes-spec.md`：便箋（自由漂浮）與書籤（貼在某篇上標記待辦）共用一張 `notes` 表。只動文件，沒有程式變更；實作子項在 `TODO.md` 的「P1. 便箋與書籤」，待作者驗收見 `REVIEW.md`。
+- Stopping point: 心情札記從 content 字串改成 `entries` 的加密欄位（`mood_note_*`），re-key、匯出匯入、CLI 與前端都接上了，讀取仍相容舊格式。pytest 31 項通過、lint 與 build 通過、check_docs 0 問題，並在瀏覽器以暫存 DB 驗過新舊資料。`vellichor.db` 沒有跑遷移（`cli migrate-mood-notes` 是選用的）。待作者驗收見 `REVIEW.md`。
 - Working tree: 沒有需要保留的本機變更。以 `git status --short` 為準；本 handoff 可能過時。
 
 ## In-progress work

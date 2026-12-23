@@ -77,7 +77,11 @@ CREATE TABLE IF NOT EXISTS entries (
     is_encrypted INTEGER NOT NULL,      -- 是否加密旗標（固定為 1）
     user_id TEXT,                       -- 所屬使用者 UUID
     signed_by_pen_name TEXT,           -- 落款執筆人姓名
-    signed_at TEXT                      -- 落款時間戳記 (ISO 8601 UTC)
+    signed_at TEXT,                     -- 落款時間戳記 (ISO 8601 UTC)
+    tags TEXT,                          -- JSON 字串陣列（明文，非敏感）
+    mood TEXT,                          -- 心緒代號（明文，非敏感）
+    mood_note_nonce BLOB,               -- 心情札記 AES-256-GCM Nonce；NULL 代表舊格式
+    mood_note_ciphertext BLOB           -- 心情札記密文；內容屬敏感資料，與內文同一把 key
 );
 ```
 
@@ -114,7 +118,9 @@ Vellichor 在設計資料表時，明確劃分了**敏感資料**與**檢索中�
 ### 當前現狀
 目前採用輕量級的啟動期 Schema 檢查（見 [conn.py](../../vellichor/infra/sqlite/conn.py)）：
 1. 透過 `PRAGMA table_info(entries)` 檢查各欄位是否存在。
-2. 若缺少 `user_id`、`signed_by_pen_name`、`signed_at` 等後續新增欄位，透過動態 `ALTER TABLE entries ADD COLUMN ...` 進行就地補齊。
+2. 若缺少 `user_id`、`signed_by_pen_name`、`signed_at`、`tags`、`mood`、`mood_note_nonce`、`mood_note_ciphertext` 等後續新增欄位，透過動態 `ALTER TABLE entries ADD COLUMN ...` 進行就地補齊。
+
+心情札記（`mood_note_*`）的兩個欄位允許為 NULL，代表那一筆還是舊格式：札記以 `【心情札記】` 前綴混在內文裡。讀取時由 `app/services/entries.read_entry_row` 拆開，所以兩種格式都讀得到，不必先遷移；要一次整理掉可以執行 `python -m vellichor cli migrate-mood-notes`。
 
 ### 待改進方向（見 TODO P3）
 - 引入版本化 Migration 腳本（例如 Alembic 或輕量 SQL Migration Runner），維護 `schema_version` 表。

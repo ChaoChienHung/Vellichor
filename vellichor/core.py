@@ -11,6 +11,7 @@ import uuid
 from . import crypto, storage
 from .app.services.entries import EntriesService
 from .domain.models import EntryDetail, EntrySummary
+from .domain.mood_note import split_legacy
 from .infra.sqlite.repos import SqliteEntryRepo
 
 
@@ -169,13 +170,26 @@ def rekey_user(*, ctx: Context, user: AuthenticatedUser, old_password: str, new_
         for row in rows:
             plaintext = crypto.decrypt(row.encrypted, key=old_key)
             enc = crypto.encrypt(plaintext, key=new_key)
+            # 心情札記是另一個加密欄位，必須在同一個交易裡一起重加密，
+            # 否則輪替之後札記就永遠解不開了。舊格式的 row 沒有這個欄位，跳過。
+            note_enc = None
+            if row.mood_note is not None:
+                note_plain = crypto.decrypt(row.mood_note, key=old_key)
+                note_enc = crypto.encrypt(note_plain, key=new_key)
             ctx.conn.execute(
                 """
                 UPDATE entries
-                SET content_nonce = ?, content_ciphertext = ?, updated_at = ?
+                SET content_nonce = ?, content_ciphertext = ?, updated_at = ?,
+                    mood_note_nonce = COALESCE(?, mood_note_nonce),
+                    mood_note_ciphertext = COALESCE(?, mood_note_ciphertext)
                 WHERE user_id = ? AND id = ?
                 """,
-                (enc.nonce, enc.ciphertext, now, user.user_id, row.id),
+                (
+                    enc.nonce, enc.ciphertext, now,
+                    note_enc.nonce if note_enc else None,
+                    note_enc.ciphertext if note_enc else None,
+                    user.user_id, row.id,
+                ),
             )
         ctx.conn.commit()
     except Exception:
@@ -183,6 +197,56 @@ def rekey_user(*, ctx: Context, user: AuthenticatedUser, old_password: str, new_
         raise
 
     return new_key
+
+
+def migrate_mood_notes(ctx: Context, *, user: AuthenticatedUser) -> dict:
+    """把舊格式的心情札記從內文搬進自己的加密欄位。
+
+    讀取本來就相容兩種格式（見 `app/services/entries.read_entry_row`），所以這個
+    遷移是選用的；跑過之後 `【心情札記】` 前綴就不再留在內文裡。只處理
+    `mood_note_ciphertext IS NULL` 的 row，重複執行不會有副作用。
+    """
+    repo = SqliteEntryRepo(ctx.conn)
+    rows = [r for r in repo.list_rows(user_id=user.user_id, limit=100_000) if r.mood_note is None]
+    now = storage.utc_now_iso()
+    split = 0
+    try:
+        ctx.conn.execute("BEGIN")
+        for row in rows:
+            content = crypto.decrypt(row.encrypted, key=user.key)
+            note, body = split_legacy(content)
+            note_enc = crypto.encrypt(note, key=user.key)
+            if note:
+                body_enc = crypto.encrypt(body, key=user.key)
+                ctx.conn.execute(
+                    """
+                    UPDATE entries
+                    SET content_nonce = ?, content_ciphertext = ?,
+                        mood_note_nonce = ?, mood_note_ciphertext = ?, updated_at = ?
+                    WHERE user_id = ? AND id = ?
+                    """,
+                    (
+                        body_enc.nonce, body_enc.ciphertext,
+                        note_enc.nonce, note_enc.ciphertext, now,
+                        user.user_id, row.id,
+                    ),
+                )
+                split += 1
+            else:
+                # 沒有札記的 row 只標記成新格式，內文一個 byte 都不動。
+                ctx.conn.execute(
+                    """
+                    UPDATE entries
+                    SET mood_note_nonce = ?, mood_note_ciphertext = ?
+                    WHERE user_id = ? AND id = ?
+                    """,
+                    (note_enc.nonce, note_enc.ciphertext, user.user_id, row.id),
+                )
+        ctx.conn.commit()
+    except Exception:
+        ctx.conn.rollback()
+        raise
+    return {"scanned": len(rows), "moved": split, "marked": len(rows) - split}
 
 
 def _entries_service(*, ctx: Context, user: AuthenticatedUser) -> EntriesService:
@@ -238,9 +302,10 @@ def create_entry(
     entry_date: Optional[str] = None,
     tags: Optional[str] = None,
     mood: Optional[str] = None,
+    mood_note: Optional[str] = None,
 ) -> str:
     return _entries_service(ctx=ctx, user=user).create_entry(
-        title=title, content=content, entry_date=entry_date, tags=tags, mood=mood
+        title=title, content=content, entry_date=entry_date, tags=tags, mood=mood, mood_note=mood_note
     )
 
 
@@ -254,9 +319,11 @@ def update_entry(
     entry_date: Optional[str] = None,
     tags: Optional[str] = None,
     mood: Optional[str] = None,
+    mood_note: Optional[str] = None,
 ) -> None:
     _entries_service(ctx=ctx, user=user).update_entry(
-        entry_id=entry_id, title=title, content=content, entry_date=entry_date, tags=tags, mood=mood
+        entry_id=entry_id, title=title, content=content, entry_date=entry_date, tags=tags, mood=mood,
+        mood_note=mood_note,
     )
 
 
@@ -287,8 +354,12 @@ def import_entries(ctx: Context, *, user: AuthenticatedUser, entries_data: list[
         else:
             tags_str = "[]"
         mood = str(item.get("mood") or "reflective").strip()
+        # 匯入檔的心情札記可能在 moodNote 欄位，也可能還混在內文的前綴裡。
+        mood_note, content = split_legacy(content, item.get("moodNote") or item.get("mood_note") or None)
         try:
-            svc.create_entry(title=title, content=content, entry_date=date_val, tags=tags_str, mood=mood)
+            svc.create_entry(
+                title=title, content=content, entry_date=date_val, tags=tags_str, mood=mood, mood_note=mood_note
+            )
             imported += 1
         except Exception as e:
             errors.append(f"Entry {idx + 1} ('{title}'): {e}")
