@@ -19,7 +19,7 @@ Vellichor 預設是小團隊/個人也能維運的結構，但仍需要清楚的
   - `vellichor/infra/sqlite/`：SQLite 連線、repo、資料存取細節。
 - **Interface（入口）**
   - `vellichor/web.py`：HTTP/Session/SPA routing；不在此放業務核心邏輯。
-  - `vellichor/cli.py`：CLI 入口；作為本機自動化/批次操作第一公民（匯出/匯入也應納入）。
+  - `vellichor/cli.py`：CLI 入口；作為本機自動化/批次操作第一公民（匯出/匯入也應納入）。根目錄的 `cli.py` 只是轉呼叫它的薄殼，不得在那裡放任何邏輯。
 - **Frontend（呈現層）**
   - `frontend/src/`：UI、動畫與 API client；不得把資料安全責任搬到瀏覽器儲存（例如 localStorage 存密文/金鑰）。
 - **Build Artifacts（生成物）**

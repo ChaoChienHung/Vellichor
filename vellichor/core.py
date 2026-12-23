@@ -12,6 +12,7 @@ from . import crypto, storage
 from .app.services.entries import EntriesService
 from .domain.models import EntryDetail, EntrySummary
 from .domain.mood_note import split_legacy
+from .infra.sqlite import conn as sqlite_conn
 from .infra.sqlite.repos import SqliteEntryRepo
 
 
@@ -59,6 +60,48 @@ def list_entry_analytics(*, ctx: Context, user: AuthenticatedUser) -> list[dict]
             "tags": [tag for tag in tags if isinstance(tag, str)] if isinstance(tags, list) else [],
         })
     return result
+
+
+@dataclass(frozen=True)
+class DatabaseStatus:
+    """Facts about the database file that need no master password."""
+
+    db_path: str
+    db_bytes: int
+    wal_bytes: int
+    users: int
+    entries: int
+    legacy_mood_notes: int
+    integrity: str
+
+
+def database_status(ctx: Context) -> DatabaseStatus:
+    """Describe the database file: size, pending WAL, row counts and integrity."""
+    db_file = Path(ctx.db_path)
+    wal_file = db_file.with_name(db_file.name + "-wal")
+    counts = sqlite_conn.table_counts(ctx.conn)
+    return DatabaseStatus(
+        db_path=str(db_file),
+        db_bytes=db_file.stat().st_size if db_file.is_file() else 0,
+        wal_bytes=wal_file.stat().st_size if wal_file.is_file() else 0,
+        users=counts["users"],
+        entries=counts["entries"],
+        legacy_mood_notes=counts["legacy_mood_notes"],
+        integrity=sqlite_conn.integrity_check(ctx.conn),
+    )
+
+
+def checkpoint_database(ctx: Context) -> dict:
+    """Fold the WAL into the main file and re-check integrity, ready for a Vault commit."""
+    result: dict = dict(sqlite_conn.checkpoint_wal(ctx.conn))
+    result["integrity"] = sqlite_conn.integrity_check(ctx.conn)
+    return result
+
+
+def list_usernames(ctx: Context) -> list[str]:
+    """Account names in this database, so a CLI run can find the one to authenticate as."""
+    rows = ctx.conn.execute("SELECT username FROM users ORDER BY username").fetchall()
+    return [str(row["username"]) for row in rows]
 
 
 def create_user(*, ctx: Context, username: str, password: str, pen_name: str) -> str:

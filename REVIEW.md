@@ -17,7 +17,16 @@
   - [x] 匯出／匯入不再把札記併回內文字串；CLI 匯出原本寫死的 `mood="reflective"`、`tags=[]` 改成讀真實欄位。
   - [x] 前端 `entryParser.ts` 的解析／打包函式移除，檔案更名為 `moods.ts`（只剩心緒與標籤工具），改用 API 的 `moodNote`。
   - [x] 新增 `tests/test_mood_note.py` 共 10 項：拆解規則、往返、舊資料相容、更新時省略即保留、搜尋命中札記、re-key 後仍可解密、遷移只動有札記的那幾筆且可重複執行。
-  - Review 重點：寫作頁與 Ledger 的札記顯示（已在瀏覽器用暫存 DB 驗過新舊兩種資料）；`migrate-mood-notes` 要不要真的對你的 `vellichor.db` 跑一次（目前沒跑）。
+  - [x] 2026-12-23 已對 Vault 的 `vellichor.db` 跑完 `migrate-mood-notes`：57 筆全部搬進新欄位、0 筆仍為舊格式、`integrity_check` = ok，WAL 已 checkpoint 並提交（`Vellichor-Vault` 的 `79f5f0b`）。
+  - Review 重點：寫作頁與 Ledger 的札記顯示（已在瀏覽器用暫存 DB 驗過新舊兩種資料）。
+
+- [ ] 2026-12-23 CLI 補上免密碼指令與非互動執行
+  - [x] 密碼來源：`VELLICHOR_PASSWORD` > 密碼檔（`--password-file`、`VELLICHOR_SECRET_FILE`，預設 gitignored 的 `secret.txt`，取第一行非空非註解）> 互動輸入。`--username` 可改用 `.env` 的 `VELLICHOR_USERNAME`。
+  - [x] 三個不需要主密碼、也不解密任何欄位的指令：`status`（路徑、檔案大小、待併入的 WAL、列數、`integrity_check`）、`users`、`checkpoint`（WAL TRUNCATE + 再驗一次 integrity，提交 Vault 前用）。`stats` 需登入但只讀 `mood`／`tags`／日期。
+  - [x] `list`／`view`／`search`／`status`／`users`／`checkpoint`／`stats` 都接受 `--json`。
+  - [x] 查詢放在 `infra/sqlite/conn.py`，`core.py` 只做包裝；根目錄 `cli.py` 是轉呼叫 `vellichor.cli` 的薄殼，沒有自己的邏輯。
+  - [x] `tests/test_cli_runtime.py` 共 14 項：密碼檔與帳號的解析優先序、有密碼檔時不跳互動提示、環境變數壓過密碼檔、缺帳號時的錯誤訊息、`status`／`checkpoint`／`users` 的回報。
+  - Review 重點：要不要真的建立 `secret.txt`（等於把主密碼以明文留在磁碟上）；`status` 回報絕對路徑是否可接受。
 
 - [ ] 2026-12-23 筆記規格：便箋與書籤（`docs/specs/notes-spec.md`）
   - [x] 定義兩種筆記共用一張 `notes` 表，差別在 `entry_id` 是否為 NULL：便箋自由漂浮（浮動、非 modal、快捷鍵叫出），書籤貼在某一篇上標記還沒做完的事（側邊欄、可勾掉）。

@@ -14,6 +14,8 @@
 - re-key 成功後必須更新 session key，且舊 entries 仍可讀。
 - re-key 必須在同一個交易內重加密 entries 的**每一個**加密欄位，含心情札記（`mood_note_*`）；漏掉任何一個等同資料遺失。
 - 心情札記是加密欄位，不得以明文存入 DB、匯出檔或 API 回應以外的任何地方；匯出與匯入必須帶上它。
+- 密碼檔（`secret.txt`、`VELLICHOR_SECRET_FILE`）只被讀來解鎖，內容不得印出、寫進 log、回報或進版本控制；新增讀取它的程式碼時，連同這條一起檢查。
+- 不需要主密碼的指令（`status`、`users`、`checkpoint`）不得解密任何欄位，也不得回報標題或內文。
 
 ## Import / Export
 

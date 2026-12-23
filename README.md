@@ -81,19 +81,25 @@ python -m vellichor web --port 8000                          # 本機 Web（自�
 python -m vellichor web --db vellichor.db --port 8000      # 明確指定 DB 路徑（覆蓋 .env / Vault）
 python3 -m pytest -q                                       # 後端測試
 cd frontend && npm run lint && npm run build               # 前端型別檢查與建置
-python -m vellichor cli init --db vellichor.db             # 初始化 DB
-python -m vellichor cli list --username ludwigchao         # 列出 entries（走預設／Vault DB）
-python -m vellichor cli search 日記 --db vellichor.db      # 搜尋指定 DB
-python -m vellichor cli migrate-mood-notes --username ludwigchao  # 把舊格式的心情札記搬進自己的加密欄位（選用）
+python3 cli.py init --db vellichor.db                      # 初始化 DB
+python3 cli.py list --username <USERNAME>                  # 列出 entries（走預設／Vault DB）
+python3 cli.py search 日記 --db vellichor.db               # 搜尋指定 DB
+python3 cli.py status                                      # 檔案大小、待併入的 WAL、列數、integrity（免密碼）
+python3 cli.py users                                       # 這個 DB 裡的帳號（免密碼）
+python3 cli.py checkpoint                                  # 把 WAL 併回主檔，提交 Vault 前用（免密碼）
+python3 cli.py stats --username <USERNAME>                 # 心情、標籤與日期範圍（不解密內文）
+python3 cli.py migrate-mood-notes --username <USERNAME>    # 把舊格式的心情札記搬進自己的加密欄位（選用）
 ```
 
 新增一篇：
 
 ```bash
-python -m vellichor cli new --title "2026-05-30" --db vellichor.db <<'EOF'
+python3 cli.py new --title "2026-05-30" --db vellichor.db <<'EOF'
 今天開始寫日記。
 EOF
 ```
+
+`python3 cli.py` 與 `python -m vellichor cli` 是同一份實作。讀取類指令都接受 `--json`；`--username` 可改用 `.env` 的 `VELLICHOR_USERNAME`，主密碼可放在 gitignored 的密碼檔（`--password-file`、`VELLICHOR_SECRET_FILE`，預設 `secret.txt`）讓本機自動化免互動執行。細節見 [docs/tech/development.md](docs/tech/development.md)。
 
 ### 測試帳號（本機）
 

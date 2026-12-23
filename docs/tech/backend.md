@@ -70,7 +70,7 @@ Vellichor 後端遵循依賴反轉原則（Ports and Adapters），將業務核�
 
 #### 6. `web.py` 與 `cli.py`（介面入口層）
 - `web.py`：FastAPI 實例、依賴注入（`Depends(get_db)`）、Session Cookie 讀取、路由派送。
-- `cli.py`：命令列介面，以本機第一公民身分提供 `init`、`entry add`、`entry list`、`rekey` 等批次與離線操作。
+- `cli.py`：命令列介面，以本機第一公民身分提供 `init`、`new`、`list`、`view`、`search`、`export`／`import`，以及免密碼的 `status`、`users`、`checkpoint` 等批次與離線操作；根目錄的 `cli.py` 只是轉呼叫它的入口。
 
 ---
 

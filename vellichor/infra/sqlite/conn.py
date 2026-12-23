@@ -80,3 +80,41 @@ def init_db(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE entries ADD COLUMN mood_note_ciphertext BLOB")
 
     conn.commit()
+
+
+def table_counts(conn: sqlite3.Connection) -> dict[str, int]:
+    """Row counts that need no master password: users, entries and unmigrated mood notes."""
+    counts = {
+        "users": int(conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"]),
+        "entries": int(conn.execute("SELECT COUNT(*) AS n FROM entries").fetchone()["n"]),
+    }
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(entries)").fetchall()}
+    if "mood_note_ciphertext" in cols:
+        counts["legacy_mood_notes"] = int(
+            conn.execute(
+                "SELECT COUNT(*) AS n FROM entries WHERE mood_note_ciphertext IS NULL"
+            ).fetchone()["n"]
+        )
+    else:
+        # 欄位還沒建立時，每一筆都還是舊格式。
+        counts["legacy_mood_notes"] = counts["entries"]
+    return counts
+
+
+def integrity_check(conn: sqlite3.Connection) -> str:
+    """Return SQLite's own verdict on the file; `ok` means no corruption was found."""
+    row = conn.execute("PRAGMA integrity_check").fetchone()
+    return str(row[0]) if row is not None else "unknown"
+
+
+def checkpoint_wal(conn: sqlite3.Connection) -> dict[str, int]:
+    """Fold the write-ahead log back into the main file so the database can be committed."""
+    conn.commit()
+    row = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+    if row is None:
+        return {"busy": 1, "log_pages": -1, "checkpointed_pages": -1}
+    return {
+        "busy": int(row[0]),
+        "log_pages": int(row[1]),
+        "checkpointed_pages": int(row[2]),
+    }

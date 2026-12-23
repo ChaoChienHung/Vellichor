@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import sys
+from collections import Counter
 from getpass import getpass
 from pathlib import Path
 from typing import Optional
@@ -21,20 +22,46 @@ def _read_stdin_text() -> str:
     return sys.stdin.read()
 
 
-def _get_password(*, prompt: str = "Password: ") -> str:
+def _get_password(args: Optional[argparse.Namespace] = None, *, prompt: str = "Password: ") -> str:
+    """Find the master password without ever printing it.
+
+    Precedence: VELLICHOR_PASSWORD, then the secret file (``--password-file``,
+    VELLICHOR_SECRET_FILE, or ``secret.txt``), then an interactive prompt.
+    """
     pw = os.environ.get("VELLICHOR_PASSWORD")
     if pw:
         return pw
+    secret_path = config.resolve_secret_path(getattr(args, "password_file", None) if args else None)
+    secret = config.read_secret_file(secret_path)
+    if secret:
+        return secret
     try:
         return getpass(prompt)
     except Exception:
         return input(prompt)
 
 
+def _username(args: argparse.Namespace) -> str:
+    """Resolve the account name from --username or VELLICHOR_USERNAME."""
+    name = config.resolve_username(getattr(args, "username", None))
+    if not name:
+        raise ValueError("需要帳號名稱：請給 --username，或在 .env 設定 VELLICHOR_USERNAME")
+    return name
+
+
+def _emit(args: argparse.Namespace, payload: object, lines: list[str]) -> None:
+    """Print JSON when --json was given, otherwise the plain lines."""
+    if getattr(args, "json", False):
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return
+    for line in lines:
+        print(line)
+
+
 def cmd_init(args: argparse.Namespace) -> int:
     ctx = _open_ctx(args)
     try:
-        core.create_user(ctx=ctx, username=args.username, password=_get_password(prompt="Password: "), pen_name=args.pen_name)
+        core.create_user(ctx=ctx, username=_username(args), password=_get_password(args), pen_name=args.pen_name)
     finally:
         ctx.conn.close()
     return 0
@@ -43,7 +70,7 @@ def cmd_init(args: argparse.Namespace) -> int:
 def cmd_new(args: argparse.Namespace) -> int:
     ctx = _open_ctx(args)
     try:
-        user = core.authenticate_user(ctx=ctx, username=args.username, password=_get_password(prompt="Password: "))
+        user = core.authenticate_user(ctx=ctx, username=_username(args), password=_get_password(args))
         content = args.content if args.content is not None else _read_stdin_text()
         entry_id = core.create_entry(
             ctx, user=user, title=args.title, content=content, mood_note=getattr(args, "mood_note", None) or ""
@@ -57,9 +84,16 @@ def cmd_new(args: argparse.Namespace) -> int:
 def cmd_list(args: argparse.Namespace) -> int:
     ctx = _open_ctx(args)
     try:
-        user = core.authenticate_user(ctx=ctx, username=args.username, password=_get_password(prompt="Password: "))
-        for e in core.list_entries(ctx, user=user, limit=args.limit):
-            print(f"{e.created_at}\t{e.id}\t{e.title}")
+        user = core.authenticate_user(ctx=ctx, username=_username(args), password=_get_password(args))
+        entries = list(core.list_entries(ctx, user=user, limit=args.limit))
+        _emit(
+            args,
+            [
+                {"id": e.id, "createdAt": e.created_at, "title": e.title, "moodNote": e.mood_note}
+                for e in entries
+            ],
+            [f"{e.created_at}\t{e.id}\t{e.title}" for e in entries],
+        )
     finally:
         ctx.conn.close()
     return 0
@@ -68,15 +102,24 @@ def cmd_list(args: argparse.Namespace) -> int:
 def cmd_view(args: argparse.Namespace) -> int:
     ctx = _open_ctx(args)
     try:
-        user = core.authenticate_user(ctx=ctx, username=args.username, password=_get_password(prompt="Password: "))
+        user = core.authenticate_user(ctx=ctx, username=_username(args), password=_get_password(args))
         e = core.get_entry(ctx, user=user, entry_id=args.id)
-        print(e.title)
-        print(f"created_at: {e.created_at}")
-        print(f"updated_at: {e.updated_at}")
+        lines = [e.title, f"created_at: {e.created_at}", f"updated_at: {e.updated_at}"]
         if e.mood_note:
-            print(f"mood_note: {e.mood_note}")
-        print()
-        print(e.content)
+            lines.append(f"mood_note: {e.mood_note}")
+        lines.extend(["", e.content])
+        _emit(
+            args,
+            {
+                "id": e.id,
+                "title": e.title,
+                "createdAt": e.created_at,
+                "updatedAt": e.updated_at,
+                "moodNote": e.mood_note,
+                "content": e.content,
+            },
+            lines,
+        )
     finally:
         ctx.conn.close()
     return 0
@@ -85,9 +128,22 @@ def cmd_view(args: argparse.Namespace) -> int:
 def cmd_search(args: argparse.Namespace) -> int:
     ctx = _open_ctx(args)
     try:
-        user = core.authenticate_user(ctx=ctx, username=args.username, password=_get_password(prompt="Password: "))
-        for e in core.search_entries(ctx, user=user, query=args.query, limit=args.limit):
-            print(f"{e.created_at}\t{e.id}\t{e.title}\t{e.preview}")
+        user = core.authenticate_user(ctx=ctx, username=_username(args), password=_get_password(args))
+        hits = list(core.search_entries(ctx, user=user, query=args.query, limit=args.limit))
+        _emit(
+            args,
+            [
+                {
+                    "id": e.id,
+                    "createdAt": e.created_at,
+                    "title": e.title,
+                    "moodNote": e.mood_note,
+                    "preview": e.preview,
+                }
+                for e in hits
+            ],
+            [f"{e.created_at}\t{e.id}\t{e.title}\t{e.preview}" for e in hits],
+        )
     finally:
         ctx.conn.close()
     return 0
@@ -96,7 +152,7 @@ def cmd_search(args: argparse.Namespace) -> int:
 def cmd_edit(args: argparse.Namespace) -> int:
     ctx = _open_ctx(args)
     try:
-        user = core.authenticate_user(ctx=ctx, username=args.username, password=_get_password(prompt="Password: "))
+        user = core.authenticate_user(ctx=ctx, username=_username(args), password=_get_password(args))
         content = args.content if args.content is not None else _read_stdin_text()
         core.update_entry(
             ctx, user=user, entry_id=args.id, title=args.title, content=content,
@@ -110,7 +166,7 @@ def cmd_edit(args: argparse.Namespace) -> int:
 def cmd_delete(args: argparse.Namespace) -> int:
     ctx = _open_ctx(args)
     try:
-        user = core.authenticate_user(ctx=ctx, username=args.username, password=_get_password(prompt="Password: "))
+        user = core.authenticate_user(ctx=ctx, username=_username(args), password=_get_password(args))
         core.delete_entry(ctx, user=user, entry_id=args.id)
     finally:
         ctx.conn.close()
@@ -124,7 +180,7 @@ def cmd_change_password(args: argparse.Namespace) -> int:
 def cmd_migrate_mood_notes(args: argparse.Namespace) -> int:
     ctx = _open_ctx(args)
     try:
-        user = core.authenticate_user(ctx=ctx, username=args.username, password=_get_password(prompt="Password: "))
+        user = core.authenticate_user(ctx=ctx, username=_username(args), password=_get_password(args))
         res = core.migrate_mood_notes(ctx, user=user)
         print(
             f"Scanned {res['scanned']} legacy entries: moved {res['moved']} mood notes "
@@ -135,11 +191,103 @@ def cmd_migrate_mood_notes(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_status(args: argparse.Namespace) -> int:
+    """Report on the database file itself; needs no master password."""
+    ctx = _open_ctx(args)
+    try:
+        st = core.database_status(ctx)
+        _emit(
+            args,
+            {
+                "dbPath": st.db_path,
+                "dbBytes": st.db_bytes,
+                "walBytes": st.wal_bytes,
+                "users": st.users,
+                "entries": st.entries,
+                "legacyMoodNotes": st.legacy_mood_notes,
+                "integrity": st.integrity,
+            },
+            [
+                f"db: {st.db_path}",
+                f"size: {st.db_bytes} bytes (wal {st.wal_bytes} bytes)",
+                f"users: {st.users}",
+                f"entries: {st.entries} (legacy mood notes: {st.legacy_mood_notes})",
+                f"integrity: {st.integrity}",
+            ],
+        )
+    finally:
+        ctx.conn.close()
+    return 0
+
+
+def cmd_users(args: argparse.Namespace) -> int:
+    """List the account names in this database; needs no master password."""
+    ctx = _open_ctx(args)
+    try:
+        names = core.list_usernames(ctx)
+        _emit(args, names, names)
+    finally:
+        ctx.conn.close()
+    return 0
+
+
+def cmd_checkpoint(args: argparse.Namespace) -> int:
+    """Fold the WAL into the main file so the Vault can commit it; needs no master password."""
+    ctx = _open_ctx(args)
+    try:
+        res = core.checkpoint_database(ctx)
+        _emit(
+            args,
+            res,
+            [
+                f"busy: {res['busy']}",
+                f"log pages left: {res['log_pages']}",
+                f"checkpointed pages: {res['checkpointed_pages']}",
+                f"integrity: {res['integrity']}",
+            ],
+        )
+        if res["busy"] or res["integrity"] != "ok":
+            return 1
+    finally:
+        ctx.conn.close()
+    return 0
+
+
+def cmd_stats(args: argparse.Namespace) -> int:
+    """Summarise moods, tags and the date range without decrypting any content."""
+    ctx = _open_ctx(args)
+    try:
+        user = core.authenticate_user(ctx=ctx, username=_username(args), password=_get_password(args))
+        rows = core.list_entry_analytics(ctx=ctx, user=user)
+        moods = Counter(row["mood"] for row in rows)
+        tags: Counter = Counter()
+        for row in rows:
+            tags.update(row["tags"])
+        dates = sorted(row["date"] for row in rows if row["date"])
+        payload = {
+            "entries": len(rows),
+            "firstDate": dates[0] if dates else None,
+            "lastDate": dates[-1] if dates else None,
+            "moods": dict(moods.most_common()),
+            "tags": dict(tags.most_common()),
+        }
+        lines = [
+            f"entries: {payload['entries']}",
+            f"range: {payload['firstDate'] or '-'} .. {payload['lastDate'] or '-'}",
+            "moods: " + (", ".join(f"{m} {n}" for m, n in moods.most_common()) or "-"),
+            "tags: " + (", ".join(f"{t} {n}" for t, n in tags.most_common()) or "-"),
+        ]
+        _emit(args, payload, lines)
+    finally:
+        ctx.conn.close()
+    return 0
+
+
 def cmd_export(args: argparse.Namespace) -> int:
     ctx = _open_ctx(args)
     try:
-        user_pass = getattr(args, "password", None) or _get_password(prompt="Password: ")
-        user = core.authenticate_user(ctx=ctx, username=args.username, password=user_pass)
+        user_pass = getattr(args, "password", None) or _get_password(args)
+        user = core.authenticate_user(ctx=ctx, username=_username(args), password=user_pass)
         repo = SqliteEntryRepo(ctx.conn)
         if getattr(args, "id", None):
             row = repo.get_row(user_id=user.user_id, entry_id=args.id)
@@ -235,8 +383,8 @@ def cmd_export(args: argparse.Namespace) -> int:
 def cmd_import(args: argparse.Namespace) -> int:
     ctx = _open_ctx(args)
     try:
-        user_pass = getattr(args, "password", None) or _get_password(prompt="Password: ")
-        user = core.authenticate_user(ctx=ctx, username=args.username, password=user_pass)
+        user_pass = getattr(args, "password", None) or _get_password(args)
+        user = core.authenticate_user(ctx=ctx, username=_username(args), password=user_pass)
         password = getattr(args, "file_password", None) or getattr(args, "password", None) or user.key
 
         # Directory-based import: import all individual diary files in directory
@@ -287,9 +435,20 @@ def cmd_import(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="vellichor")
     sub = p.add_subparsers(dest="cmd", required=True)
-    common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--db", type=Path, default=None, help="SQLite database path (overrides VELLICHOR_DB and VELLICHOR_VAULT_DIR)")
-    common.add_argument("--username", required=True)
+    db_only = argparse.ArgumentParser(add_help=False)
+    db_only.add_argument("--db", type=Path, default=None, help="SQLite database path (overrides VELLICHOR_DB and VELLICHOR_VAULT_DIR)")
+
+    as_json = argparse.ArgumentParser(add_help=False)
+    as_json.add_argument("--json", action="store_true", help="Print the result as JSON")
+
+    common = argparse.ArgumentParser(add_help=False, parents=[db_only])
+    common.add_argument("--username", default=None, help="Account name (defaults to VELLICHOR_USERNAME)")
+    common.add_argument(
+        "--password-file",
+        type=Path,
+        default=None,
+        help="File holding the master password (defaults to VELLICHOR_SECRET_FILE, then secret.txt)",
+    )
 
     p_init = sub.add_parser("init", parents=[common])
     p_init.add_argument("--pen-name", required=True)
@@ -301,15 +460,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_new.add_argument("--mood-note", default=None, help="One plain sentence stored as the entry's mood note")
     p_new.set_defaults(func=cmd_new)
 
-    p_list = sub.add_parser("list", parents=[common])
+    p_list = sub.add_parser("list", parents=[common, as_json])
     p_list.add_argument("--limit", type=int, default=200)
     p_list.set_defaults(func=cmd_list)
 
-    p_view = sub.add_parser("view", parents=[common])
+    p_view = sub.add_parser("view", parents=[common, as_json])
     p_view.add_argument("id")
     p_view.set_defaults(func=cmd_view)
 
-    p_search = sub.add_parser("search", parents=[common])
+    p_search = sub.add_parser("search", parents=[common, as_json])
     p_search.add_argument("query")
     p_search.add_argument("--limit", type=int, default=200)
     p_search.set_defaults(func=cmd_search)
@@ -331,6 +490,34 @@ def build_parser() -> argparse.ArgumentParser:
         help="Move legacy 【心情札記】 prefixes out of entry content into the encrypted mood-note column",
     )
     p_migrate.set_defaults(func=cmd_migrate_mood_notes)
+
+    p_status = sub.add_parser(
+        "status",
+        parents=[db_only, as_json],
+        help="Database path, size, pending WAL, row counts and integrity (no password needed)",
+    )
+    p_status.set_defaults(func=cmd_status)
+
+    p_users = sub.add_parser(
+        "users",
+        parents=[db_only, as_json],
+        help="Account names in this database (no password needed)",
+    )
+    p_users.set_defaults(func=cmd_users)
+
+    p_checkpoint = sub.add_parser(
+        "checkpoint",
+        parents=[db_only, as_json],
+        help="Fold the WAL into the main file before committing the Vault (no password needed)",
+    )
+    p_checkpoint.set_defaults(func=cmd_checkpoint)
+
+    p_stats = sub.add_parser(
+        "stats",
+        parents=[common, as_json],
+        help="Mood, tag and date-range summary, without decrypting any content",
+    )
+    p_stats.set_defaults(func=cmd_stats)
 
     p_cp = sub.add_parser("change-password", parents=[common])
     p_cp.set_defaults(func=cmd_change_password)
