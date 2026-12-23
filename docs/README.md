@@ -15,6 +15,7 @@
 - 新加入或要理解規格：[tech/README.md](tech/README.md) → [specs/architecture-spec.md](specs/architecture-spec.md) → [rules/non-regression-rules.md](rules/non-regression-rules.md)。
 - 要改功能前確認不會退化：[rules/non-regression-rules.md](rules/non-regression-rules.md) → [rules/verification-rules.md](rules/verification-rules.md)。
 - 寫一篇有論證、有規劃的新日記：[guide/diary-writing-guide.md](guide/diary-writing-guide.md)（主旨、骨架、段落地圖與連貫檢查）。
+- 要動到筆記（浮動便箋、貼在某篇上的書籤）：[specs/notes-spec.md](specs/notes-spec.md)。
 - 審閱、修訂已寫好的舊日記：[guide/diary-reviewing-guide.md](guide/diary-reviewing-guide.md)（萃取主旨、骨架、段落地圖，再依修改邊界修正）。
 - 修改功能或子系統前：依下方功能導覽閱讀對應契約與相鄰程式碼；模組邊界見 [rules/ownership-rules.md](rules/ownership-rules.md)。
 - 執行本 repo 的固定流程（本機啟動、build、re-key、文件同步）：讀對應的 `workflows/*-workflow.md`，逐步照做。
@@ -29,6 +30,7 @@
 | 資料庫與 schema | `vellichor/infra/sqlite/` | [tech/database.md](tech/database.md)、[specs/architecture-spec.md](specs/architecture-spec.md) |
 | 後端分層、Web 與 CLI | `vellichor/` | [rules/ownership-rules.md](rules/ownership-rules.md)、[tech/backend.md](tech/backend.md)、[specs/api-spec.md](specs/api-spec.md) |
 | 登入、Session 與安全邊界 | `vellichor/`（`web.py`） | [tech/auth-session.md](tech/auth-session.md)、[rules/non-regression-rules.md](rules/non-regression-rules.md) |
+| 便箋與書籤（筆記） | `vellichor/`、`frontend/` | [specs/notes-spec.md](specs/notes-spec.md)、[rules/ownership-rules.md](rules/ownership-rules.md) |
 | 匯出／匯入 | `vellichor/`（`export_import.py`、`cli.py`） | [rules/non-regression-rules.md](rules/non-regression-rules.md) 的 Import / Export、[specs/api-spec.md](specs/api-spec.md) |
 | 前端 SPA（`/app`）、擬物化與動畫、心緒統計 | `frontend/`、`vellichor/static/app/` | [tech/frontend.md](tech/frontend.md)、[specs/architecture-spec.md](specs/architecture-spec.md)、[workflows/local-development-workflow.md](workflows/local-development-workflow.md) |
 | 建置、測試與交付 | `tests/`、`frontend/` | [tech/development.md](tech/development.md)、[rules/verification-rules.md](rules/verification-rules.md) |
@@ -42,7 +44,7 @@
 
 | 資料夾 | 回答的問題 | 約束力 | 例子 |
 | --- | --- | --- | --- |
-| `specs/` | 系統精確怎麼運作：架構、schema、資料流與行為 | 描述，以它為準 | 架構與資料流、API 規格 |
+| `specs/` | 系統精確怎麼運作：架構、schema、資料流與行為 | 描述，以它為準 | 架構與資料流、API 規格、便箋與書籤 |
 | `rules/` | 什麼不能退化、交付前要檢查什麼 | 必須遵守 | 不可退化守則、驗收清單、角色與模組邊界、文件規則 |
 | `workflows/` | 本 repo 的一件事從頭到尾依序怎麼做 | 照步驟執行 | 本機啟動與 build、re-key、文件同步 |
 | `guide/` | 做判斷需要的知識：原則、影響範圍、維護與排查要點 | 照原則判斷 | 日記寫作指南、日記審閱指南 |

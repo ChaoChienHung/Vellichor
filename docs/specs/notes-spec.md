@@ -1,0 +1,97 @@
+# Notes Spec（便箋與書籤）
+
+本篇定義 Vellichor 的「筆記」能力：隨手記下、之後想改或想微調的短片段。它和隨筆（Entry）是不同的東西——隨筆是**已完成、已簽署**的作品，筆記是**還沒收斂**的念頭。兩者不共用資料表，理由見下方「為什麼不放進 entries」。
+
+本篇是規格（以它為準）；實作進度見 [../../TODO.md](../../TODO.md)，端點格式在實作時同步寫進 [api-spec.md](api-spec.md)。系統元件與資料流見 [architecture-spec.md](architecture-spec.md)。
+
+## Related
+
+- [architecture-spec.md](architecture-spec.md)：系統元件、寫入資料流與 re-key。
+- [../rules/non-regression-rules.md](../rules/non-regression-rules.md)：不可退化約束。
+- [../rules/ownership-rules.md](../rules/ownership-rules.md)：業務邏輯收斂在 `core.py`，不散在 web handler。
+- [../tech/cryptography.md](../tech/cryptography.md)：AES-GCM 與 key 衍生。
+
+## 兩種筆記，一張表
+
+同一張 `notes` 表，差別只在「有沒有貼在某一篇隨筆上」：
+
+| | 便箋（Pad） | 書籤（Bookmark） |
+| --- | --- | --- |
+| `entry_id` | `NULL` | 指向某篇隨筆 |
+| 放在哪 | 任何頁面叫出的浮動便箋，不是 modal | 該篇隨筆旁的側邊欄，書口露出一角 |
+| 用來記什麼 | 還沒決定要寫進哪裡的念頭、之後想改或微調的事 | 這一篇還有什麼沒做：主旨和整理對不上、某段要重寫、某個數字要查證 |
+| 怎麼結束 | 收進某篇隨筆，或直接刪掉 | 勾掉 `done` |
+
+這樣分的理由：擷取和取用是兩個不同的時刻。擷取要快，所以是浮動、非 modal、Esc 就收起來；取用是在審閱或改寫某一篇的時候，那時筆記必須一直在旁邊看得到，所以是側邊欄。兩者讀寫同一張表，不是兩個功能。
+
+書籤這一半正好承接 [../guide/diary-reviewing-guide.md](../guide/diary-reviewing-guide.md) 的「審閱順序」第 2、3 步：列出問題、逐項修正。審閱時列出的每一項就是一張貼在該篇上的書籤。
+
+## Schema
+
+```sql
+CREATE TABLE IF NOT EXISTS notes (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    entry_id TEXT,                   -- NULL = 便箋；非 NULL = 貼在該篇的書籤
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    content_nonce BLOB NOT NULL,
+    content_ciphertext BLOB NOT NULL,
+    pinned INTEGER NOT NULL DEFAULT 0,
+    done INTEGER NOT NULL DEFAULT 0,
+    color TEXT,                      -- 便利貼顏色，純視覺
+    consumed_entry_id TEXT           -- 被收進哪一篇；NULL = 還在桌上
+);
+
+CREATE INDEX IF NOT EXISTS idx_notes_user_updated ON notes(user_id, updated_at);
+CREATE INDEX IF NOT EXISTS idx_notes_entry ON notes(entry_id);
+```
+
+欄位的刻意決定：
+
+- **沒有 title、沒有 mood、沒有 tags。** 一旦有欄位要填，它就不是便利貼了。標題由內文第一行代替顯示。
+- **`entry_id` 和 `consumed_entry_id` 是兩個不同的欄位。** 「貼在第 12 篇上提醒我改那一段」和「這張便箋的內容被我寫進第 12 篇了」不是同一件事：前者還活著，後者已經結束。合併成一欄會讓「貼著的待辦」在被收進去的瞬間消失。
+- **`done` 只對書籤有意義**，但放在同一張表比拆兩張表簡單；便箋用 `consumed_entry_id` 或刪除來結束。
+- **預設清單只顯示還沒結束的**：便箋是 `entry_id IS NULL AND consumed_entry_id IS NULL`，書籤是 `entry_id = ? AND done = 0`。`pinned` 的永遠排最前面，用來長期釘住像寫作檢查清單這類反覆要看的東西。
+- **沒有頁內位置（字元偏移量）。** 書籤貼在「這一篇」，不貼在「第 3 段第 2 句」。偏移量在隨筆被編輯的當下就失效，而書籤存在的理由正好就是「這一篇要改」——標記的東西一改，錨點就錯位。需要指出位置時，把那句話引在筆記內文裡，壞掉時至少還讀得懂。
+
+## 加密與一致性
+
+筆記內文**照隨筆的規格加密**：AES-GCM，和隨筆共用同一把由主密碼衍生的 key，明文只存在於記憶體。不因為「只是筆記」就存明文——那會在 repo 的安全契約上開一個例外。
+
+由此得出兩條實作時必須一起做到的事，兩者都是會造成資料遺失的硬傷：
+
+- **Re-key 必須涵蓋 notes。** [`core.rekey_user`](../../vellichor/core.py) 目前只重加密 `entries`。notes 要在**同一個交易內**一起重加密，否則輪替主密碼之後筆記永久解不開。流程文件見 [../workflows/rekey-workflow.md](../workflows/rekey-workflow.md)。
+- **匯出／匯入必須涵蓋 notes。** 否則備份還原後筆記全部消失，使用者不會察覺。
+
+## 刪除與隨筆的關係
+
+刪除一篇隨筆時，貼在它上面的書籤跟著刪除（`ON DELETE CASCADE` 或在 service 層同交易處理）。不要留下孤兒書籤，也不要因此擋住隨筆的刪除。
+
+## API
+
+四個端點，業務邏輯收斂在 service 層，不在 `web.py` 直接呼叫 repo 與 `crypto.decrypt`（邊界見 [../rules/ownership-rules.md](../rules/ownership-rules.md)）：
+
+| 方法 | 路徑 | 說明 |
+| --- | --- | --- |
+| `GET` | `/api/notes` | 列出筆記；`entry_id` 參數篩出某篇的書籤，省略則回傳便箋 |
+| `POST` | `/api/notes` | 新增；body 只有 `content`，以及選填的 `entry_id`、`color` |
+| `PATCH` | `/api/notes/{note_id}` | 改內文或狀態（`pinned`、`done`、`consumed_entry_id`） |
+| `DELETE` | `/api/notes/{note_id}` | 刪除 |
+
+每個端點都要以 `user_id` 過濾，寫在 repo 的 `WHERE` 條件裡，不只靠 handler 檢查。
+
+## 前端
+
+- **浮動便箋**：全域快捷鍵叫出，非 modal、可拖動、Esc 收起，不擋住底下的操作。
+- **書籤側邊欄**：在隨筆的閱讀與執筆視圖中，從書口露出一角；點開顯示該篇的書籤清單，可勾掉。
+- **存檔節流**：每次輸入都寫入會讓 WAL 快速長大，掛在 Vellichor-Vault 時還會更常撞到 single-writer 流程。前端 debounce 約 1–2 秒存一次。
+- 顏色與釘選是純視覺／排序狀態，不影響資料語意。
+
+## 為什麼不放進 entries
+
+不在 `entries` 加一個 `kind` 欄位共用同一張表，理由是 `entries` 帶有「簽署」的語意（`signed_by_pen_name`、`signed_at`），而且 Ledger 的篇數統計、心緒分佈與搜尋都建立在「一筆 entry = 一篇已完成的隨筆」上。把草稿片段混進去，上面那些數字會全部被汙染，而且每個查詢都得記得加 `WHERE kind = 'entry'`，漏一個就出錯。
+
+## 和心情札記的區別
+
+[心情札記](../guide/diary-writing-guide.md) 是隨筆自己的一句話欄位，一篇一個，是成品的一部分。筆記是自由漂浮的草稿片段，可以沒有歸屬。兩者不合併。心情札記目前仍以 `【心情札記】` 前綴塞在 `content` 字串裡由前端解析，那是另一個待處理項目，與本篇無關。

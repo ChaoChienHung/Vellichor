@@ -6,8 +6,8 @@
 
 ## Snapshot
 
-- Updated: 2026-12-19. Branch: `main`.
-- Stopping point: 前端十項修正已完成並 commit／push（固定大小卡片、頁碼輸入、撰寫、SVG 鋼筆、設定視窗與柔和配色、繁中／英文介面 `frontend/src/i18n/`、日期區間、連續統計年／月／日、Ctrl/Cmd+F 搜尋高亮）。lint、build、pytest 通過；以暫存 DB 在桌面與手機寬度驗過。待作者驗收見 `REVIEW.md`。
+- Updated: 2026-12-23. Branch: `main`.
+- Stopping point: 與作者討論後確定筆記的設計並寫成規格 `docs/specs/notes-spec.md`：便箋（自由漂浮）與書籤（貼在某篇上標記待辦）共用一張 `notes` 表。只動文件，沒有程式變更；實作子項在 `TODO.md` 的「P1. 便箋與書籤」，待作者驗收見 `REVIEW.md`。
 - Working tree: 沒有需要保留的本機變更。以 `git status --short` 為準；本 handoff 可能過時。
 
 ## In-progress work
