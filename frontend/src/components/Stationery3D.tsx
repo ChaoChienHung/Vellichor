@@ -526,7 +526,7 @@ export function CrystalInkwell3D({ onInkClick }: { onInkClick: () => void }) {
 }
 
 /**
- * The clothbound notebook on the desk: guides, checklists and other pages worth
+ * The pocket notebook on the desk: guides, checklists and other pages worth
  * coming back to. Ctrl/Cmd + J opens it too; this is what a phone has instead.
  */
 export function Notebook3D({ onOpen, active = false }: { onOpen: () => void; active?: boolean }) {
@@ -555,45 +555,38 @@ export function Notebook3D({ onOpen, active = false }: { onOpen: () => void; act
           transition={LIFT_SPRING}
           className="relative pointer-events-none"
         >
-          <svg viewBox="0 0 68 84" fill="none" aria-hidden="true" className="w-14 h-17.5 sm:w-15 sm:h-18.5 xl:w-17 xl:h-21">
+          <svg viewBox="0 0 48 70" fill="none" aria-hidden="true" className="w-10 h-14.5 sm:w-11 sm:h-16 xl:w-12 xl:h-17.5">
             <defs>
               <linearGradient id={id('cloth')} x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#5d6b55" />
-                <stop offset="0.5" stopColor="#445039" />
+                <stop offset="0" stopColor="#64735b" />
+                <stop offset="0.5" stopColor="#465239" />
                 <stop offset="1" stopColor="#2f3928" />
               </linearGradient>
               <linearGradient id={id('spine')} x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0" stopColor="#1f271a" />
-                <stop offset="0.45" stopColor="#4c5842" />
-                <stop offset="1" stopColor="#2a3323" />
+                <stop offset="0.5" stopColor="#55624a" />
+                <stop offset="1" stopColor="#313b29" />
               </linearGradient>
-              <pattern id={id('weave')} width="2" height="2" patternUnits="userSpaceOnUse">
-                <path d="M0 0.5 H2 M0.5 0 V2" stroke="#ffffff" strokeOpacity="0.07" strokeWidth="0.4" />
-              </pattern>
             </defs>
 
-            {/* Page block showing at the fore edge and foot, then the back cover's edge */}
-            <path d="M5 4 H63 Q66 4 66 7 V79 Q66 82 63 82 H5 Z" fill="#263020" />
-            <path d="M5 4 H61.5 Q64 4 64 6.5 V77.5 Q64 80 61.5 80 H5 Z" fill="#efe6d2" />
-            <path d="M62 6 V78 M63 6 V78 M6 78.4 H62 M6 79.3 H62" stroke="#b9a988" strokeOpacity="0.7" strokeWidth="0.35" />
+            {/* Back cover, then a slim block of round-cornered leaves */}
+            <path d="M4 3 H40 Q46 3 46 9 V61 Q46 67 40 67 H4 Z" fill="#232c1d" />
+            <path d="M4 3 H39 Q44.8 3 44.8 9 V59.8 Q44.8 65.6 39 65.6 H4 Z" fill="#efe6d2" />
 
-            {/* Front cover in green cloth */}
-            <path d="M4 2 H58.5 Q61.5 2 61.5 5 V74.5 Q61.5 77.5 58.5 77.5 H4 Q2 77.5 2 75.5 V4 Q2 2 4 2 Z" fill={`url(#${id('cloth')})`} />
-            <path d="M4 2 H58.5 Q61.5 2 61.5 5 V74.5 Q61.5 77.5 58.5 77.5 H4 Q2 77.5 2 75.5 V4 Q2 2 4 2 Z" fill={`url(#${id('weave')})`} />
-            <path d="M4 2 H9.5 V77.5 H4 Q2 77.5 2 75.5 V4 Q2 2 4 2 Z" fill={`url(#${id('spine')})`} />
-            <path d="M11 3 V76.5" stroke="#1a2115" strokeOpacity="0.6" strokeWidth="0.7" />
-            <path d="M11 2.7 H58.3 Q60.8 2.7 60.8 5.2 V74" stroke="#ffffff" strokeOpacity="0.22" strokeWidth="0.6" />
+            {/* Soft cover in green cloth */}
+            <path d="M4 1.5 H38 Q43.5 1.5 43.5 7 V58.5 Q43.5 64 38 64 H4 Q2 64 2 62 V3.5 Q2 1.5 4 1.5 Z" fill={`url(#${id('cloth')})`} />
+            <path d="M4 1.5 H7 V64 H4 Q2 64 2 62 V3.5 Q2 1.5 4 1.5 Z" fill={`url(#${id('spine')})`} />
+            <path d="M8 2.2 H37.8 Q42.8 2.2 42.8 7.2 V56" stroke="#ffffff" strokeOpacity="0.25" strokeWidth="0.6" />
 
-            {/* Paper label pasted on the cover */}
-            <rect x="17" y="15" width="30" height="20" rx="0.8" fill="#f6efdf" stroke="#c4a484" strokeWidth="0.5" />
-            <rect x="18.6" y="16.6" width="26.8" height="16.8" stroke="#8b5e3c" strokeOpacity="0.6" strokeWidth="0.35" />
-            <text x="32" y="25" textAnchor="middle" fontSize="6.4" fontStyle="italic" fontWeight="600" fill="#2d2926" fontFamily='"EB Garamond", serif'>Notes</text>
-            <path d="M22 28 H42 M25 30.6 H39" stroke="#8b5e3c" strokeOpacity="0.55" strokeWidth="0.4" />
+            {/* Stitching along the edge, and a monogram pressed into the cloth */}
+            <path d="M10 4.5 H37 Q40.5 4.5 40.5 8 V57.5 Q40.5 61 37 61 H10 Z" stroke="#c9d3bb" strokeOpacity="0.35" strokeWidth="0.45" strokeDasharray="1.6 1.2" />
+            <text x="21.5" y="35.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="#d9b06c" fillOpacity="0.9" fontFamily='"EB Garamond", serif'>V</text>
+            <path d="M16 39.5 H27" stroke="#d9b06c" strokeOpacity="0.6" strokeWidth="0.5" />
 
             {/* Elastic band and ribbon */}
-            <path d="M53 2 V77.5" stroke="#181d13" strokeWidth="2.4" />
-            <path d="M52.4 2 V77.5" stroke="#ffffff" strokeOpacity="0.14" strokeWidth="0.5" />
-            <path d="M22 79.6 L21.4 83.6 L23.4 82.4 L25.2 83.8 L25 79.6 Z" fill="#9c2f2a" />
+            <path d="M35 1.5 V64" stroke="#161b11" strokeWidth="2.2" />
+            <path d="M34.4 1.5 V64" stroke="#ffffff" strokeOpacity="0.16" strokeWidth="0.45" />
+            <path d="M13 65.2 V69.6 L14.4 68.4 L15.8 69.6 V65.2 Z" fill="#9c2f2a" />
           </svg>
         </motion.div>
       </div>
