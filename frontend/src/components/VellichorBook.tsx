@@ -4,6 +4,7 @@ import { DiaryEntry, UserProfile, BookViewMode, InkSettings } from '../types';
 import DiaryWriter from './DiaryWriter';
 import DiarySearch from './DiarySearch';
 import { useI18n } from '../i18n';
+import type { SignatureStyle } from '../utils/signatureStyle';
 
 interface VellichorBookProps {
   viewMode: BookViewMode;
@@ -17,6 +18,7 @@ interface VellichorBookProps {
   activeEntryId?: string | null;
   onSelectActiveEntry?: (id: string | null) => void;
   inkSettings?: InkSettings;
+  signatureStyle: SignatureStyle;
   onOpenInkStudio?: () => void;
   searchFocusToken?: number;
 }
@@ -33,6 +35,7 @@ export default function VellichorBook({
   activeEntryId,
   onSelectActiveEntry,
   inkSettings,
+  signatureStyle,
   onOpenInkStudio,
   searchFocusToken
 }: VellichorBookProps) {
@@ -273,6 +276,7 @@ export default function VellichorBook({
                     existingTags={existingTags}
                     entries={entries}
                     inkSettings={inkSettings}
+                    signatureStyle={signatureStyle}
                   />
                 ) : (
                   <DiarySearch
@@ -293,6 +297,7 @@ export default function VellichorBook({
                     }}
                     onOpenImportExport={onOpenImportExport}
                     inkSettings={inkSettings}
+                    signatureStyle={signatureStyle}
                     onOpenInkStudio={onOpenInkStudio}
                     searchFocusToken={searchFocusToken}
                   />

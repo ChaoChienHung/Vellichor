@@ -8,10 +8,12 @@ import UserAccountModal from './UserAccountModal';
 import ImportExportModal from './ImportExportModal';
 import DeskUnlockModal from './DeskUnlockModal';
 import InkStudioModal from './InkStudioModal';
+import SignatureModal from './SignatureModal';
+import { getStoredSignatureStyle, saveStoredSignatureStyle, signatureStyleKey, type SignatureStyle } from '../utils/signatureStyle';
 import Notebook from './Notebook';
 import { getStoredInkSettings, saveStoredInkSettings, inkColorLabel, inkFontLabel } from '../utils/inkSettings';
 import { useI18n } from '../i18n';
-import { PenTray3D, WaxSealAndAudit3D, CrystalInkwell3D, Notebook3D } from './Stationery3D';
+import { PenTray3D, WaxSeal3D, CrystalInkwell3D, Notebook3D } from './Stationery3D';
 
 /** Closed cover width on lg+ (see VellichorBook) and the air left between it and the tools. */
 const CLOSED_BOOK_WIDTH = 510;
@@ -49,6 +51,8 @@ export default function SkeuomorphicDesk() {
   const [showImportExportModal, setShowImportExportModal] = useState(false);
   const [showInkModal, setShowInkModal] = useState(false);
   const [inkSettings, setInkSettings] = useState<InkSettings>(() => getStoredInkSettings());
+  const [showSignatureModal, setShowSignatureModal] = useState(false);
+  const [signatureStyle, setSignatureStyle] = useState<SignatureStyle>(() => getStoredSignatureStyle());
   const [importExportTab, setImportExportTab] = useState<'export' | 'import'>('export');
   const [importExportEntry, setImportExportEntry] = useState<DiaryEntry | undefined>(undefined);
   const [currentTime, setCurrentTime] = useState<string>('');
@@ -206,11 +210,16 @@ export default function SkeuomorphicDesk() {
     }
   };
 
-  // Update user profile properties
-  const handleUpdateUserProfile = async (updatedFields: Partial<UserProfile>) => {
+  // Sign with this name from now on, and draw every signature in this style.
+  const handleSaveSignature = async (penName: string, style: SignatureStyle) => {
     if (!dbState) return;
-    const pn = (updatedFields.penName || '').trim();
-    if (!pn) return;
+    setSignatureStyle(style);
+    saveStoredSignatureStyle(style);
+    const pn = penName.trim();
+    if (!pn || pn === dbState.currentUser.penName) {
+      if (style !== signatureStyle) triggerToast(t('toast.signatureStyle', { style: t(signatureStyleKey(style)) }));
+      return;
+    }
     try {
       await updatePenName(pn);
       const state = await getState();
@@ -271,7 +280,7 @@ export default function SkeuomorphicDesk() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'f') return;
-      if (!dbState || needsAuth || showAccountModal || showImportExportModal || showInkModal || showNotebook) return;
+      if (!dbState || needsAuth || showAccountModal || showImportExportModal || showInkModal || showSignatureModal || showNotebook) return;
       if (viewMode === 'open-write') return;
       e.preventDefault();
       if (viewMode !== 'open-search') setViewMode('open-search');
@@ -279,20 +288,20 @@ export default function SkeuomorphicDesk() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dbState, needsAuth, showAccountModal, showImportExportModal, showInkModal, showNotebook, viewMode]);
+  }, [dbState, needsAuth, showAccountModal, showImportExportModal, showInkModal, showSignatureModal, showNotebook, viewMode]);
 
   // Ctrl/Cmd+J: open the notebook from any view, or put it away. Left alone
   // while another dialog is open.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'j') return;
-      if (!dbState || needsAuth || showAccountModal || showImportExportModal || showInkModal) return;
+      if (!dbState || needsAuth || showAccountModal || showImportExportModal || showInkModal || showSignatureModal) return;
       e.preventDefault();
       setShowNotebook((v) => !v);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dbState, needsAuth, showAccountModal, showImportExportModal, showInkModal]);
+  }, [dbState, needsAuth, showAccountModal, showImportExportModal, showInkModal, showSignatureModal]);
 
 
   // Tools rest beside the closed cover and clear the way as the book opens. Opening must
@@ -514,6 +523,7 @@ export default function SkeuomorphicDesk() {
                 activeEntryId={activeEntryId}
                 onSelectActiveEntry={setActiveEntryId}
                 inkSettings={inkSettings}
+                signatureStyle={signatureStyle}
                 onOpenInkStudio={() => setShowInkModal(true)}
                 searchFocusToken={searchFocusToken}
               />
@@ -521,7 +531,7 @@ export default function SkeuomorphicDesk() {
 
 
             {/* ========================================== */}
-            {/* RIGHT ELEMENT: NOTEBOOK, WAX SEAL (AUDIT) & CRYSTAL INKWELL (INK) */}
+            {/* RIGHT ELEMENT: NOTEBOOK, WAX SEAL (SIGNATURE) & CRYSTAL INKWELL (INK) */}
             {/* ========================================== */}
             <motion.div className="shrink-0" initial={false} animate={{ x: -toolOffset }} transition={toolTransition}>
             <div className="relative flex flex-row lg:flex-col items-center justify-center gap-2.5 sm:gap-3.5 xl:gap-5 select-none shrink-0 pointer-events-auto scale-80 sm:scale-85 md:scale-90 xl:scale-95 2xl:scale-100 origin-center transition-transform duration-300">
@@ -531,12 +541,8 @@ export default function SkeuomorphicDesk() {
                 active={showNotebook}
               />
 
-              {/* 2. 3D Wax Seal & Turned Wood Brass Stamp (Audit) */}
-              <WaxSealAndAudit3D
-                onAuditClick={() => {
-                  setShowAccountModal(true);
-                }}
-              />
+              {/* 2. 3D Wax Seal & Turned Wood Brass Stamp (Signature) */}
+              <WaxSeal3D onOpen={() => setShowSignatureModal(true)} />
 
               {/* 3. 3D Faceted Crystal Inkwell (Ink) */}
               <CrystalInkwell3D
@@ -561,7 +567,6 @@ export default function SkeuomorphicDesk() {
             key="settings"
             currentUser={currentUserProfile}
             securityLogs={dbState ? dbState.securityLogs : []}
-            onUpdateUser={handleUpdateUserProfile}
             onRekey={handleRekey}
             onLogout={handleLogout}
             onClose={() => setShowAccountModal(false)}
@@ -576,6 +581,15 @@ export default function SkeuomorphicDesk() {
             selectedEntry={importExportEntry}
             onClose={() => setShowImportExportModal(false)}
             onImportComplete={handleImportComplete}
+          />
+        )}
+        {showSignatureModal && (
+          <SignatureModal
+            key="signature"
+            penName={currentUserProfile.penName}
+            signatureStyle={signatureStyle}
+            onSave={handleSaveSignature}
+            onClose={() => setShowSignatureModal(false)}
           />
         )}
         {showInkModal && (

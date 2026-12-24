@@ -194,7 +194,7 @@ export default function InkStudioModal({
               <span>{t('inkStudio.fonts')}</span>
             </label>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {INK_FONT_PRESETS.map((font, fontIdx) => {
                 const isSelected = settings.fontFamily === font.fontFamily;
                 return (
@@ -208,14 +208,12 @@ export default function InkStudioModal({
                         : 'bg-white/80 border-[#2d2926]/15 hover:bg-[#ebd7c4]/20'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span 
-                        className="text-sm font-bold text-[#1a1a1a]"
-                        style={{ fontFamily: font.fontFamily }}
-                      >
-                        {t(`ink.font.${fontIdx}` as MessageKey)}
-                      </span>
+                    <div className="flex items-center justify-between text-xs font-sans text-[#2d2926]/65">
+                      <span>{t(`ink.font.${fontIdx}` as MessageKey)}</span>
                       {isSelected && <Check className="w-4 h-4 text-[#8c6239]" />}
+                    </div>
+                    <div className="mt-0.5 text-xl leading-snug text-[#1a1a1a] truncate" style={{ fontFamily: font.fontFamily }}>
+                      {t('inkStudio.fontSample')}
                     </div>
                   </button>
                 );

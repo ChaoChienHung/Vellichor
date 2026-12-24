@@ -235,7 +235,7 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
             exit={{ opacity: 0, scale: 0.86, y: 18, transition: { duration: 0.16 } }}
             transition={{ type: 'spring', stiffness: 300, damping: 25 }}
             className="relative w-full max-w-[1180px] h-[calc(100dvh-1rem)] sm:h-[calc(100dvh-2rem)] max-h-[860px] rounded-2xl p-2 sm:p-3 font-serif shadow-[0_32px_80px_rgba(0,0,0,0.55)]"
-            style={{ background: 'linear-gradient(140deg, #4d5a47 0%, #36412f 55%, #283023 100%)' }}
+            style={{ background: 'linear-gradient(140deg, #40558a 0%, #283a63 55%, #1c2947 100%)' }}
           >
             <div className="relative w-full h-full flex rounded-lg overflow-hidden bg-[#fcfaf7] shadow-inner">
 
@@ -244,7 +244,7 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#2d2926]/10">
                   <h2 className="text-lg font-bold tracking-tight text-[#1a1a1a]">{t('notebook.title')}</h2>
                   <div className="flex items-center gap-1.5">
-                    <button type="button" onClick={() => void newPage()} className={`${toolButton} bg-[#36412f] border-[#283023] text-[#fcfaf7] hover:bg-[#283023]`}>
+                    <button type="button" onClick={() => void newPage()} className={`${toolButton} bg-[#283a63] border-[#1c2947] text-[#fcfaf7] hover:bg-[#1c2947]`}>
                       <Plus className="w-3.5 h-3.5" />
                       {t('notebook.newPage')}
                     </button>
@@ -256,7 +256,7 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
 
                 <div className="flex-1 min-h-0 overflow-y-auto py-2 -mx-1.5">
                   {onNewPage && (
-                    <div className="px-3 py-2.5 rounded-lg bg-[#36412f]/12 text-sm font-bold text-[#1a1a1a] truncate">
+                    <div className="px-3 py-2.5 rounded-lg bg-[#283a63]/12 text-sm font-bold text-[#1a1a1a] truncate">
                       {titleOf(text) || t('notebook.untitled')}
                     </div>
                   )}
@@ -271,7 +271,7 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
                           if (!isSelected) showPage(page);
                           setPageShown(true);
                         })}
-                        className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-left cursor-pointer transition-colors ${isSelected ? 'bg-[#36412f]/12' : 'hover:bg-[#2d2926]/5'}`}
+                        className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-left cursor-pointer transition-colors ${isSelected ? 'bg-[#283a63]/12' : 'hover:bg-[#2d2926]/5'}`}
                       >
                         <span className={`flex-1 min-w-0 truncate text-sm text-[#1a1a1a] ${isSelected ? 'font-bold' : ''}`}>
                           {titleOf(isSelected ? text : page.content) || t('notebook.untitled')}

@@ -7,6 +7,8 @@ import MarkdownRenderer from './MarkdownRenderer';
 import VintageCalendar from './VintageCalendar';
 import DiaryAnalytics from './DiaryAnalytics';
 import { inkTextSize } from '../utils/inkSettings';
+import type { SignatureStyle } from '../utils/signatureStyle';
+import Signature from './Signature';
 import { useI18n } from '../i18n';
 import EntryStickyNotes from './EntryStickyNotes';
 
@@ -67,6 +69,7 @@ interface DiarySearchProps {
   onNewEntry?: () => void;
   onOpenImportExport?: (tab?: 'export' | 'import', entry?: DiaryEntry | null) => void;
   inkSettings?: InkSettings;
+  signatureStyle: SignatureStyle;
   onOpenInkStudio?: () => void;
   searchFocusToken?: number;
 }
@@ -82,6 +85,7 @@ export default function DiarySearch({
   onNewEntry,
   onOpenImportExport,
   inkSettings,
+  signatureStyle,
   onOpenInkStudio,
   searchFocusToken = 0
 }: DiarySearchProps) {
@@ -1087,18 +1091,15 @@ export default function DiarySearch({
                           );
                         })()}
 
-                        {/* SIGNATURE (Sign of pen name in cursives) */}
+                        {/* SIGNATURE */}
                         <div className="mt-8 mb-2 pb-1 text-right flex flex-col items-end">
                           {selectedEntry.signature && (
                             <div className="select-none pointer-events-none mb-1">
                               <div className="text-right text-[12px] font-sans tracking-widest text-[#2d2926]/50 uppercase">
                                 {t('ledger.signature')}
                               </div>
-                              <div 
-                                className="font-serif text-3xl font-italic text-[#a65d5d] mt-0.5 pr-1 leading-normal inline-block" 
-                                style={{ fontFamily: '"Great Vibes", "Alex Brush", cursive' }}
-                              >
-                                {selectedEntry.signature}
+                              <div className="mt-0.5 pr-1">
+                                <Signature name={selectedEntry.signature} variant={signatureStyle} />
                               </div>
                             </div>
                           )}

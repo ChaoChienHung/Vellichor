@@ -52,6 +52,8 @@ frontend/src/
 ├── utils/
 │   ├── api.ts                  # Fetch API 封裝（處理 Cookie、錯誤彈窗等）
 │   ├── moods.ts                # 心緒清單、圖示與顯示名稱；建議標籤
+│   ├── webFonts.ts             # 墨水與簽名用的網頁字型（首次繪製後才載入）
+│   ├── signatureStyle.ts       # 簽名樣式清單與偏好
 │   ├── imageCompressor.ts      # 客戶端圖片等比規格化壓縮（保障 AES 加密容量與畫質）
 │   └── markdownList.ts         # 多層巢狀 Markdown 清單解析與縮排樹狀建模（無序／有序／待辦混排）
 └── components/
@@ -62,10 +64,12 @@ frontend/src/
     ├── DiaryAnalytics.tsx       # 心緒與標籤統計（年／月／日，連續時間軸）
     ├── Stationery3D.tsx         # 桌面文具：SVG 鋼筆、火漆印章、水晶墨水瓶
     ├── InkStudioModal.tsx       # 墨水顏色與字體設定
+    ├── SignatureModal.tsx       # 「簽名」視窗：名字與樣式（由封蠟印章開啟）
+    ├── Signature.tsx            # 依樣式畫出簽名（寫作頁、Ledger 與簽名視窗共用）
     ├── ImportExportModal.tsx    # 匯入／匯出
     ├── MarkdownRenderer.tsx     # 古典手帳風 Markdown 解析與拍立得相框（支援多層巢狀清單、燈箱放大）
     ├── DeskUnlockModal.tsx      # 擬物火漆印章解鎖/註冊彈窗（含帳號重疊保護引導）
-    ├── UserAccountModal.tsx     # 「設定」視窗：介面語言、筆名、主密碼輪替（Re-key）、安全紀錄
+    ├── UserAccountModal.tsx     # 「設定」視窗：介面語言、帳號、主密碼輪替（Re-key）、安全紀錄
     ├── PenScribbleAnimation.tsx # 落款簽名時的手寫動效回饋
     ├── VintageCalendar.tsx      # 紙質日期選擇器（執筆與日期篩選共用）
     └── VintageSelect.tsx        # 取代原生 <select> 的紙質下拉選單（listbox 鍵盤操作）
@@ -149,7 +153,7 @@ export default defineConfig({
 
     {/* 墨水瓶與封泥：穩定錨定於右側 */}
     <div className="shrink-0 pointer-events-auto">
-      <WaxSealAndAudit3D ... />
+      <WaxSeal3D ... />
       <CrystalInkwell3D ... />
     </div>
   </div>
@@ -295,7 +299,7 @@ export default defineConfig({
 
 ### 5.6 書桌與書籍文具自適應佈局與相對大小契約 (Responsive Desk & Relative Sizing)
 
-為保證書本翻開（Double-page Spread）時，左右側擬物文具（左側胡桃木筆架 `PenTray3D`、右側火漆印章 `WaxSealAndAudit3D` 與水晶墨水瓶 `CrystalInkwell3D`）不會因不同螢幕解析度或視窗縮放而與書頁產生穿模、遮擋或擠壓，遵循以下相對大小契約：
+為保證書本翻開（Double-page Spread）時，左右側擬物文具（左側胡桃木筆架 `PenTray3D`、右側火漆印章 `WaxSeal3D` 與水晶墨水瓶 `CrystalInkwell3D`）不會因不同螢幕解析度或視窗縮放而與書頁產生穿模、遮擋或擠壓，遵循以下相對大小契約：
 
 1. **空間邊界與寬度解耦（Flexbox Isolation）**：
    - 移除書本運動外框上強制的 `96vw` 視窗絕對寬度，改用 `w-full max-w-[880px] 2xl:max-w-[960px]` 配合父層 `flex-1 min-w-0`。
@@ -409,6 +413,8 @@ const handleInternalLinkSelect = (targetId: string) => {
 - 介面只用一種語言：中文介面不附英文、英文介面不夾中文。日記內容（標題、內文、心情札記、使用者自訂標籤）不翻譯。
 - **文案**：短而明確。畫面已經看得出來的事不再寫一次（例如開啟頁面的提示、已選項目的「目前：…」）；安全提醒可以縮短，但意思要完整。
 - **字級**：`index.css` 的 `--text-xs`／`--text-sm`／`--text-base` 為 13／15／17px，介面文字最小 12px（墨水瓶標籤屬裝飾，除外）。墨水設定的「字級」由 `inkTextSize()` 覆寫 `--text-base`，套用到閱讀、撰寫與預覽的本文。
+- **墨水字型**（`utils/inkSettings.ts`）：每一種的中文字都要由網頁字型自己提供，不能靠系統字型。`KaiTi` 或 `Courier New` 在沒有安裝、或沒有中文字的電腦上，會變成別種字型，或同一句混兩種字。日文字型缺「內、另、吃、吵」等常用字，不能用在本文。儲存的 `fontName` 決定選了哪一種，所以改名會讓使用者的選擇失效；要改顯示名稱就改 i18n 的 `ink.font.*`。
+- **簽名**：封蠟印章開啟「簽名」視窗，可改名字與樣式（花體、鋼筆、毛筆、朱印、封蠟、打字）。名字存在帳號，只用於之後簽的日記；樣式和墨水一樣是這個瀏覽器的顯示偏好（`localStorage` 的 `vellichor_signature_style`），套用到所有日記的簽名。朱印與封蠟對英文名字只刻字首。
 - 日期與時間依 `localeOf(lang)` 格式化；API 錯誤以錯誤碼（如 `username_taken`）判斷，不比對中文字串。
 
 ### 6.2 Ledger

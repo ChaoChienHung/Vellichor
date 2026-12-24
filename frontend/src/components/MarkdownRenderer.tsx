@@ -1,3 +1,4 @@
+import { withWebKai } from '../utils/webFonts';
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ZoomIn, X, ExternalLink, CheckSquare, Square, BookOpen } from 'lucide-react';
@@ -56,7 +57,7 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
           const val = parts.slice(1).join(':').trim();
           if (prop === 'color') styles.color = val;
           if (prop === 'background-color' || prop === 'background') styles.backgroundColor = val;
-          if (prop === 'font-family') styles.fontFamily = val;
+          if (prop === 'font-family') styles.fontFamily = withWebKai(val);
           if (prop === 'font-size') styles.fontSize = val;
           if (prop === 'font-weight') styles.fontWeight = val as any;
         }
@@ -253,7 +254,7 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
             key={`ink-${match.index}`}
             style={{
               ...(inkColorVal ? { color: inkColorVal } : {}),
-              ...(inkFontVal ? { fontFamily: inkFontVal } : {}),
+              ...(inkFontVal ? { fontFamily: withWebKai(inkFontVal) } : {}),
             }}
           >
             {renderInline(inner)}

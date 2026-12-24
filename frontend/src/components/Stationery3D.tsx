@@ -246,7 +246,7 @@ export function PenTray3D({ onDraftClick }: { onDraftClick: () => void }) {
   );
 }
 
-export function WaxSealAndAudit3D({ onAuditClick }: { onAuditClick: () => void }) {
+export function WaxSeal3D({ onOpen }: { onOpen: () => void }) {
   const { t } = useI18n();
   const [isHovered, setIsHovered] = useState(false);
 
@@ -257,7 +257,7 @@ export function WaxSealAndAudit3D({ onAuditClick }: { onAuditClick: () => void }
     >
       <div 
         className="relative flex items-center justify-center cursor-pointer"
-        onClick={onAuditClick}
+        onClick={onOpen}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         title={t('stationery.sealTitle')}
@@ -369,7 +369,7 @@ export function WaxSealAndAudit3D({ onAuditClick }: { onAuditClick: () => void }
         </div>
       </div>
 
-      {/* 3D Embossed Brass Desk Plaque Badge ("設定 • SETTINGS") */}
+      {/* 3D Embossed Brass Desk Plaque Badge ("簽名 • SIGNATURE") */}
       <motion.div 
         animate={isHovered ? { y: -3, scale: 1.05 } : { y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 300, damping: 20 }}
@@ -378,11 +378,11 @@ export function WaxSealAndAudit3D({ onAuditClick }: { onAuditClick: () => void }
           background: 'linear-gradient(180deg, #3d342c 0%, #1f1a16 100%)',
           boxShadow: '0 4px 8px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.2)',
         }}
-        onClick={onAuditClick}
+        onClick={onOpen}
       >
         <span className="w-1.5 h-1.5 rounded-full bg-[#d4a76a] shadow-[0_0_4px_#ffe4b3]" />
         <span className="text-[12px] font-serif font-bold text-[#ebd7c4] tracking-[0.14em] uppercase">
-          {t('settings.title')}
+          {t('stationery.seal')}
         </span>
       </motion.div>
     </div>
@@ -547,7 +547,7 @@ export function Notebook3D({ onOpen, active = false }: { onOpen: () => void; act
       >
         {/* Stationary hitbox: the only layer that takes the pointer */}
         <div className="absolute -inset-4 z-20 pointer-events-auto" />
-        <ContactShadow lifted={lifted} tint="18,24,14" />
+        <ContactShadow lifted={lifted} tint="12,18,36" />
 
         <motion.div
           initial={false}
@@ -558,33 +558,33 @@ export function Notebook3D({ onOpen, active = false }: { onOpen: () => void; act
           <svg viewBox="0 0 48 70" fill="none" aria-hidden="true" className="w-10 h-14.5 sm:w-11 sm:h-16 xl:w-12 xl:h-17.5">
             <defs>
               <linearGradient id={id('cloth')} x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#64735b" />
-                <stop offset="0.5" stopColor="#465239" />
-                <stop offset="1" stopColor="#2f3928" />
+                <stop offset="0" stopColor="#5069a3" />
+                <stop offset="0.5" stopColor="#30457a" />
+                <stop offset="1" stopColor="#1d2a4c" />
               </linearGradient>
               <linearGradient id={id('spine')} x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stopColor="#1f271a" />
-                <stop offset="0.5" stopColor="#55624a" />
-                <stop offset="1" stopColor="#313b29" />
+                <stop offset="0" stopColor="#121b33" />
+                <stop offset="0.5" stopColor="#425a93" />
+                <stop offset="1" stopColor="#202e54" />
               </linearGradient>
             </defs>
 
             {/* Back cover, then a slim block of round-cornered leaves */}
-            <path d="M4 3 H40 Q46 3 46 9 V61 Q46 67 40 67 H4 Z" fill="#232c1d" />
+            <path d="M4 3 H40 Q46 3 46 9 V61 Q46 67 40 67 H4 Z" fill="#141d36" />
             <path d="M4 3 H39 Q44.8 3 44.8 9 V59.8 Q44.8 65.6 39 65.6 H4 Z" fill="#efe6d2" />
 
-            {/* Soft cover in green cloth */}
+            {/* Soft cover in indigo cloth */}
             <path d="M4 1.5 H38 Q43.5 1.5 43.5 7 V58.5 Q43.5 64 38 64 H4 Q2 64 2 62 V3.5 Q2 1.5 4 1.5 Z" fill={`url(#${id('cloth')})`} />
             <path d="M4 1.5 H7 V64 H4 Q2 64 2 62 V3.5 Q2 1.5 4 1.5 Z" fill={`url(#${id('spine')})`} />
             <path d="M8 2.2 H37.8 Q42.8 2.2 42.8 7.2 V56" stroke="#ffffff" strokeOpacity="0.25" strokeWidth="0.6" />
 
             {/* Stitching along the edge, and a monogram pressed into the cloth */}
-            <path d="M10 4.5 H37 Q40.5 4.5 40.5 8 V57.5 Q40.5 61 37 61 H10 Z" stroke="#c9d3bb" strokeOpacity="0.35" strokeWidth="0.45" strokeDasharray="1.6 1.2" />
+            <path d="M10 4.5 H37 Q40.5 4.5 40.5 8 V57.5 Q40.5 61 37 61 H10 Z" stroke="#c3cfe8" strokeOpacity="0.35" strokeWidth="0.45" strokeDasharray="1.6 1.2" />
             <text x="21.5" y="35.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="#d9b06c" fillOpacity="0.9" fontFamily='"EB Garamond", serif'>V</text>
             <path d="M16 39.5 H27" stroke="#d9b06c" strokeOpacity="0.6" strokeWidth="0.5" />
 
             {/* Elastic band and ribbon */}
-            <path d="M35 1.5 V64" stroke="#161b11" strokeWidth="2.2" />
+            <path d="M35 1.5 V64" stroke="#0d1326" strokeWidth="2.2" />
             <path d="M34.4 1.5 V64" stroke="#ffffff" strokeOpacity="0.16" strokeWidth="0.45" />
             <path d="M13 65.2 V69.6 L14.4 68.4 L15.8 69.6 V65.2 Z" fill="#9c2f2a" />
           </svg>
@@ -602,7 +602,7 @@ export function Notebook3D({ onOpen, active = false }: { onOpen: () => void; act
         }}
         onClick={onOpen}
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-[#a9bb98] shadow-[0_0_4px_#cfdcc3]" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[#8fa6d6] shadow-[0_0_4px_#c3d1f0]" />
         <span className="text-[12px] font-serif font-bold text-[#ebd7c4] tracking-[0.14em] uppercase">
           {t('notebook.title')}
         </span>

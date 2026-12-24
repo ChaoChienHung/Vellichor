@@ -19,11 +19,14 @@ export const INK_COLOR_PRESETS = [
   { color: '#301e43', name: '皇室紫羅蘭', desc: '尊貴高雅', border: 'border-[#301e43]', bg: 'bg-[#301e43]' },
 ];
 
+/** `name` is what gets stored, so renaming one loses the choice of anyone using it. */
 export const INK_FONT_PRESETS = [
-  { fontFamily: '"Noto Serif TC", "EB Garamond", serif', name: '典雅宋體', desc: '端莊雋永' },
-  { fontFamily: 'KaiTi, "STKaiti", "DFKai-SB", "Noto Serif TC", serif', name: '行草筆墨', desc: '揮毫靈動' },
-  { fontFamily: '"Courier New", Courier, monospace', name: '復古打字機', desc: '機械打字' },
-  { fontFamily: '"Noto Sans TC", sans-serif', name: '現代清秀', desc: '簡約清晰' },
+  { fontFamily: '"Noto Serif TC", "EB Garamond", serif', name: '典雅宋體' },
+  { fontFamily: '"LXGW WenKai TC", "Kaiti TC", DFKai-SB, serif', name: '行草筆墨' },
+  { fontFamily: '"Special Elite", "UoqMunThenKhung", "Noto Serif TC", monospace', name: '復古打字機' },
+  { fontFamily: '"Noto Sans TC", sans-serif', name: '現代清秀' },
+  { fontFamily: '"LXGW Marker Gothic", "Noto Sans TC", sans-serif', name: '麥克筆' },
+  { fontFamily: '"WDXL Lubrifont TC", "Noto Sans TC", sans-serif', name: '老招牌' },
 ];
 
 const STORAGE_KEY = 'vellichor_ink_settings';
@@ -33,7 +36,9 @@ export function getStoredInkSettings(): InkSettings {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return { ...DEFAULT_INK_SETTINGS, ...parsed };
+      // The font behind a preset can change; the stored name says which preset was chosen.
+      const preset = INK_FONT_PRESETS.find((p) => p.name === parsed.fontName);
+      return { ...DEFAULT_INK_SETTINGS, ...parsed, ...(preset ? { fontFamily: preset.fontFamily } : {}) };
     }
   } catch (e) {}
   return DEFAULT_INK_SETTINGS;

@@ -12,6 +12,8 @@ import {
   DEFAULT_MOODS, PRESET_MOOD_ICONS, MoodOption, defaultTags, getMoodDisplay, moodName
 } from '../utils/moods';
 import { inkTextSize } from '../utils/inkSettings';
+import type { SignatureStyle } from '../utils/signatureStyle';
+import Signature from './Signature';
 import { useI18n } from '../i18n';
 import EntryStickyNotes from './EntryStickyNotes';
 import { compressImage } from '../utils/imageCompressor';
@@ -28,9 +30,10 @@ interface DiaryWriterProps {
   existingTags?: string[];
   entries?: DiaryEntry[];
   inkSettings?: InkSettings;
+  signatureStyle: SignatureStyle;
 }
 
-export default function DiaryWriter({ currentUser, onSave, onCancel, securityLogs, editingEntry, existingTags, entries = [], inkSettings }: DiaryWriterProps) {
+export default function DiaryWriter({ currentUser, onSave, onCancel, securityLogs, editingEntry, existingTags, entries = [], inkSettings, signatureStyle }: DiaryWriterProps) {
   const { t, lang } = useI18n();
   const [title, setTitle] = useState(editingEntry ? editingEntry.title : '');
   const [date, setDate] = useState(editingEntry ? editingEntry.date : new Date().toISOString().split('T')[0]);
@@ -1086,11 +1089,11 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                             type="button"
                             onClick={() => {
                               setShowInkPalette(false);
-                              insertTextAtCursor('<span style="font-family: KaiTi, STKaiti, DFKai-SB, serif">', '</span>', t('writer.ph.brush'));
+                              insertTextAtCursor('<span style="font-family: LXGW WenKai TC, KaiTi, DFKai-SB, serif">', '</span>', t('writer.ph.brush'));
                             }}
                             className="w-full text-left px-2 py-1 hover:bg-[#ebd7c4]/35 rounded-lg text-xs text-[#1a1a1a] flex items-center justify-between cursor-pointer"
                           >
-                            <span style={{ fontFamily: 'KaiTi, STKaiti, DFKai-SB, serif' }}>{t('writer.brushFont')}</span>
+                            <span style={{ fontFamily: '"LXGW WenKai TC", KaiTi, DFKai-SB, serif' }}>{t('writer.brushFont')}</span>
                           </button>
                         </div>
                       </div>
@@ -1292,12 +1295,8 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                     <div className="text-right text-[12px] font-sans tracking-widest text-[#2d2926]/50 uppercase">
                       {t('writer.signed')}
                     </div>
-                    {/* Exquisite hand written cursive pen name signature */}
-                    <div 
-                      className="font-serif text-3xl font-italic text-[#a65d5d] mt-1 pr-2 py-1 leading-normal" 
-                      style={{ fontFamily: '"Great Vibes", "Alex Brush", cursive' }}
-                    >
-                      {currentUser.penName || 'Ludwig'}
+                    <div className="mt-1 pr-2 text-right">
+                      <Signature name={currentUser.penName || 'Ludwig'} variant={signatureStyle} />
                     </div>
                   </motion.div>
                 )}

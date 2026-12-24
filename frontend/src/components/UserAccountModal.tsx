@@ -1,45 +1,34 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Settings, KeyRound, ScrollText, Lock, CheckCircle, RefreshCcw, LogOut, Languages, X, PenLine } from 'lucide-react';
+import { Settings, KeyRound, ScrollText, Lock, LogOut, Languages, X, User } from 'lucide-react';
 import { UserProfile } from '../types';
 import { useI18n, LANGUAGES } from '../i18n';
 
 interface UserAccountModalProps {
   currentUser: UserProfile;
   securityLogs: string[];
-  onUpdateUser: (updated: Partial<UserProfile>) => void;
   onClose: () => void;
   onRekey: (oldPass: string, newPass: string) => Promise<boolean>;
   onLogout?: () => void;
 }
 
 /**
- * Settings (formerly 執筆人證): interface language, pen name, master password
+ * Settings (formerly 執筆人證): interface language, account, master password
  * re-key and the session security log. Soft parchment palette: low-contrast
  * borders, no black panels.
  */
 export default function UserAccountModal({
   currentUser,
   securityLogs,
-  onUpdateUser,
   onClose,
   onRekey,
   onLogout
 }: UserAccountModalProps) {
   const { t, lang, setLang } = useI18n();
-  const [penName, setPenName] = useState(currentUser.penName);
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [passwordFeedback, setPasswordFeedback] = useState<string | null>(null);
-  const [isSaved, setIsSaved] = useState(false);
   const [isRekeying, setIsRekeying] = useState(false);
-
-  const handleSaveProfile = (e: React.FormEvent) => {
-    e.preventDefault();
-    onUpdateUser({ penName });
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 2000);
-  };
 
   const handlePasswordRewrite = (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,7 +58,6 @@ export default function UserAccountModal({
 
   const panel = 'rounded-xl border border-leather/10 bg-parchment/15 p-4 shadow-[0_1px_2px_rgba(45,41,38,0.04)]';
   const heading = 'text-sm font-semibold text-leather/90 flex items-center gap-1.5 mb-3';
-  const fieldLabel = 'text-xs font-medium text-leather/65';
   const input = 'w-full bg-paper/90 border border-leather/15 rounded-lg px-3 py-1.5 text-sm text-leather placeholder-leather/35 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-colors';
   const primaryButton = 'px-4 py-1.5 bg-leather/90 hover:bg-leather text-paper text-xs font-medium rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60';
 
@@ -136,51 +124,16 @@ export default function UserAccountModal({
               <p className="text-xs font-sans text-leather/50 mt-2 leading-relaxed">{t('settings.languageHint')}</p>
             </section>
 
-            {/* Pen name */}
-            <form onSubmit={handleSaveProfile} className={`${panel} space-y-3`}>
+            {/* Account */}
+            <section className={panel}>
               <h3 className={heading}>
-                <PenLine className="w-4 h-4 text-sepia" />
-                <span>{t('settings.profile')}</span>
+                <User className="w-4 h-4 text-sepia" />
+                <span>{t('settings.username')}</span>
               </h3>
-
-              <div className="space-y-1">
-                <span className={fieldLabel}>{t('settings.username')}</span>
-                <div className="w-full bg-parchment/20 border border-leather/8 rounded-lg px-3 py-1.5 text-sm text-leather/70 font-mono">
-                  {currentUser.username}
-                </div>
+              <div className="bg-parchment/20 border border-leather/8 rounded-lg px-3 py-1.5 text-sm text-leather/70 font-mono break-all">
+                {currentUser.username}
               </div>
-
-              <label className="block space-y-1">
-                <span className={fieldLabel}>{t('settings.penName')}</span>
-                <input
-                  type="text"
-                  value={penName || ''}
-                  onChange={(e) => setPenName(e.target.value)}
-                  className={input}
-                  required
-                />
-              </label>
-
-              <div className="bg-parchment/20 px-3 py-2 border border-leather/8 rounded-lg text-center">
-                <div className="text-[12px] font-sans text-leather/45">{t('settings.signaturePreview')}</div>
-                <div
-                  className="text-3xl text-sepia min-h-11 flex items-center justify-center py-0.5 leading-normal"
-                  style={{ fontFamily: '"Great Vibes", "Alex Brush", cursive' }}
-                >
-                  {penName || 'Ludwig'}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <button type="submit" className={primaryButton}>
-                  {isSaved ? <CheckCircle className="w-3.5 h-3.5" /> : <RefreshCcw className="w-3.5 h-3.5" />}
-                  <span>{t('settings.savePenName')}</span>
-                </button>
-                {isSaved && (
-                  <span className="text-xs font-sans text-sepia">{t('settings.saved')}</span>
-                )}
-              </div>
-            </form>
+            </section>
           </div>
 
           <div className="space-y-4">
