@@ -43,8 +43,9 @@ interface Props {
 
 /**
  * The notebook: pages worth coming back to, such as a writing guide or a review
- * checklist. It opens as a full spread over the diary, contents on the left and
- * the page on the right. Pages are the notes with no `entryId`.
+ * checklist. A pocket notebook, a little smaller than the closed diary: one upright
+ * page at a time, turning between the contents and a page. Pages are the notes
+ * with no `entryId`.
  */
 export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Props) {
   const { t } = useI18n();
@@ -53,7 +54,7 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [editing, setEditing] = useState(false);
-  const [pageShown, setPageShown] = useState(false); // narrow screens show one side at a time
+  const [pageShown, setPageShown] = useState(false); // false: the contents page
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -115,7 +116,6 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
       return;
     }
     setConfirmingDelete(false);
-    setPageShown(false);
     void (async () => {
       const ok = await save();
       try {
@@ -124,7 +124,10 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
         setLoaded(true);
         if (ok) {
           setError(null);
-          showPage(list.find((p) => p.id === pageId.current) ?? list[0] ?? null);
+          // Open where it was left; the first time, or if that page is gone, at the contents.
+          const last = list.find((p) => p.id === pageId.current) ?? null;
+          showPage(last);
+          if (!last) setPageShown(false);
         }
       } catch {
         setError(t('notes.loadFailed'));
@@ -201,7 +204,7 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
       await deleteNote(id);
       const rest = pages.filter((p) => p.id !== id);
       setPages(rest);
-      showPage(rest[0] ?? null);
+      showPage(null);
       setPageShown(false);
     } catch {
       setError(t('notes.saveFailed'));
@@ -234,32 +237,43 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.86, y: 18, transition: { duration: 0.16 } }}
             transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-            className="relative w-full max-w-[1180px] h-[calc(100dvh-1rem)] sm:h-[calc(100dvh-2rem)] max-h-[860px] rounded-2xl p-2 sm:p-3 font-serif shadow-[0_32px_80px_rgba(0,0,0,0.55)]"
-            style={{ background: 'linear-gradient(140deg, #4d5a47 0%, #36412f 55%, #283023 100%)' }}
+            className="relative w-full max-w-[500px] h-[calc(100dvh-2.5rem)] sm:h-[min(660px,calc(100dvh-7rem))] rounded-l-md rounded-r-[22px] pl-4 sm:pl-5 pr-2.5 py-2.5 font-serif shadow-[0_30px_70px_rgba(0,0,0,0.5)]"
+            style={{ background: 'linear-gradient(90deg, #1f271a 0, #4d5a47 9px, #2a3323 15px, #46523c 20px, #3b4734 60%, #2f3928 100%)' }}
           >
-            <div className="relative w-full h-full flex rounded-lg overflow-hidden bg-[#fcfaf7] shadow-inner">
+            {/* Ribbon marker hanging out of the foot */}
+            <div aria-hidden="true" className="absolute left-14 -bottom-3 w-3 h-6 bg-[#9c2f2a] shadow-md" style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%)' }} />
+            {/* Leaves underneath, showing at the fore edge */}
+            <div aria-hidden="true" className="absolute left-5 right-1.5 inset-y-3.5 rounded-r-[18px] bg-[#e3d8c0]" />
+            <div aria-hidden="true" className="absolute left-5 right-2 inset-y-3 rounded-r-[18px] bg-[#efe6d2]" />
 
-              {/* LEFT PAGE: contents */}
-              <nav className={`${pageShown ? 'hidden md:flex' : 'flex'} w-full md:w-[34%] md:max-w-[360px] shrink-0 flex-col p-4 sm:p-5 bg-[#f7f2e7] md:border-r border-[#2d2926]/12`}>
+            <div
+              className="relative w-full h-full flex rounded-l-sm rounded-r-2xl overflow-hidden bg-[#fbf7ee]"
+              style={{ backgroundImage: 'linear-gradient(90deg, rgba(45,41,38,0.14) 0, rgba(45,41,38,0) 22px), radial-gradient(rgba(45,41,38,0.13) 0.7px, transparent 0.8px)', backgroundSize: '100% 100%, 20px 20px' }}
+            >
+
+              {/* CONTENTS */}
+              {!pageShown && (
+              <motion.nav
+                key="contents"
+                initial={{ opacity: 0, x: -18 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="flex w-full flex-col p-5 sm:p-7"
+              >
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#2d2926]/10">
-                  <h2 className="text-lg font-bold tracking-tight text-[#1a1a1a]">{t('notebook.title')}</h2>
+                  <h2 className="text-xl font-bold tracking-tight text-[#1a1a1a]">{t('notebook.title')}</h2>
                   <div className="flex items-center gap-1.5">
                     <button type="button" onClick={() => void newPage()} className={`${toolButton} bg-[#36412f] border-[#283023] text-[#fcfaf7] hover:bg-[#283023]`}>
                       <Plus className="w-3.5 h-3.5" />
                       {t('notebook.newPage')}
                     </button>
-                    <button type="button" onClick={() => void close()} aria-label={t('notes.close')} className="md:hidden p-1.5 text-[#2d2926]/60 cursor-pointer">
+                    <button type="button" onClick={() => void close()} aria-label={t('notes.close')} title={t('notes.close')} className="p-2 rounded-lg cursor-pointer text-[#2d2926]/55 hover:text-[#1a1a1a] hover:bg-[#2d2926]/5 transition-colors">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
                 </div>
 
                 <div className="flex-1 min-h-0 overflow-y-auto py-2 -mx-1.5">
-                  {onNewPage && (
-                    <div className="px-3 py-2.5 rounded-lg bg-[#36412f]/12 text-sm font-bold text-[#1a1a1a] truncate">
-                      {titleOf(text) || t('notebook.untitled')}
-                    </div>
-                  )}
                   {pages.map((page) => {
                     const isSelected = page.id === selectedId;
                     return (
@@ -273,14 +287,14 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
                         })}
                         className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-left cursor-pointer transition-colors ${isSelected ? 'bg-[#36412f]/12' : 'hover:bg-[#2d2926]/5'}`}
                       >
-                        <span className={`flex-1 min-w-0 truncate text-sm text-[#1a1a1a] ${isSelected ? 'font-bold' : ''}`}>
-                          {titleOf(isSelected ? text : page.content) || t('notebook.untitled')}
+                        <span className={`flex-1 min-w-0 truncate text-base text-[#1a1a1a] ${isSelected ? 'font-bold' : ''}`}>
+                          {titleOf(page.content) || t('notebook.untitled')}
                         </span>
                         {page.pinned && <Pin className="w-3 h-3 shrink-0 text-[#8c6239]" fill="currentColor" />}
                       </button>
                     );
                   })}
-                  {loaded && pages.length === 0 && !onNewPage && (
+                  {loaded && pages.length === 0 && (
                     <p className="px-3 py-3 text-sm leading-relaxed text-[#2d2926]/65">{t('notebook.empty')}</p>
                   )}
                 </div>
@@ -298,12 +312,20 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
                     </div>
                   </div>
                 )}
-              </nav>
+              </motion.nav>
+              )}
 
-              {/* RIGHT PAGE: read or edit */}
-              <section className={`${pageShown ? 'flex' : 'hidden md:flex'} flex-1 min-w-0 flex-col`}>
-                <div className="flex items-center gap-1.5 px-4 sm:px-7 pt-4 sm:pt-5 pb-3">
-                  <button type="button" onClick={() => void leavePage(() => { setPageShown(false); if (onNewPage) showPage(pages[0] ?? null); })} className={`${toolButton} md:hidden border-[#2d2926]/15 text-[#2d2926]`}>
+              {/* A PAGE: read or edit */}
+              {pageShown && (
+              <motion.section
+                key="page"
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="flex flex-1 min-w-0 flex-col"
+              >
+                <div className="flex items-center gap-1.5 px-5 sm:px-7 pt-4 sm:pt-5 pb-3">
+                  <button type="button" onClick={() => void leavePage(() => { setPageShown(false); if (onNewPage) showPage(null); })} className={`${toolButton} border-[#2d2926]/15 text-[#2d2926]`}>
                     <ChevronLeft className="w-3.5 h-3.5" />
                     {t('notebook.contents')}
                   </button>
@@ -349,7 +371,7 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
                   </div>
                 </div>
 
-                <div ref={pageScroll} className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-7 pb-6 select-text" style={bodyStyle}>
+                <div ref={pageScroll} className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 pb-6 select-text" style={bodyStyle}>
                   {editing ? (
                     <textarea
                       key={onNewPage ? 'new' : 'edit'}
@@ -362,7 +384,7 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
                       className="block w-full h-full resize-none bg-transparent text-base leading-[1.9] text-[#1a1a1a] placeholder:text-[#2d2926]/40 focus:outline-none"
                     />
                   ) : selected ? (
-                    <div className="max-w-[44rem] mx-auto text-base">
+                    <div className="text-base">
                       <MarkdownRenderer
                         content={text}
                         fontFamily={inkSettings?.fontFamily}
@@ -371,7 +393,8 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
                     </div>
                   ) : null}
                 </div>
-              </section>
+              </motion.section>
+              )}
             </div>
           </motion.div>
         </motion.div>
