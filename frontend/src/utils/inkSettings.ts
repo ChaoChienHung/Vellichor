@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { MessageKey } from '../i18n/messages';
 import { InkSettings } from '../types';
 
@@ -42,6 +43,13 @@ export function saveStoredInkSettings(settings: InkSettings): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch (e) {}
+}
+
+const INK_TEXT_SIZE = { sm: '0.9375rem', md: '1.0625rem', lg: '1.1875rem' } as const;
+
+/** Applies the chosen text size to entry text: overrides the token `text-base` reads from. */
+export function inkTextSize(settings?: InkSettings): CSSProperties {
+  return { '--text-base': INK_TEXT_SIZE[settings?.fontSize ?? 'md'] } as CSSProperties;
 }
 
 type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string;

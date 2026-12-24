@@ -303,13 +303,13 @@ def _note_line(note) -> str:
 
 
 def cmd_note_list(args: argparse.Namespace) -> int:
-    """List the pads, or the bookmarks stuck on one entry."""
+    """List the pads, or the sticky notes stuck on one entry."""
     ctx = _open_ctx(args)
     try:
         user = core.authenticate_user(ctx=ctx, username=_username(args), password=_get_password(args))
         if args.entry:
             notes = list(
-                core.list_bookmarks(
+                core.list_sticky_notes(
                     ctx, user=user, entry_id=args.entry, include_finished=args.all, limit=args.limit
                 )
             )
@@ -322,7 +322,7 @@ def cmd_note_list(args: argparse.Namespace) -> int:
 
 
 def cmd_note_new(args: argparse.Namespace) -> int:
-    """Write a pad, or a bookmark when --entry names one."""
+    """Write a pad, or a sticky note when --entry names one."""
     ctx = _open_ctx(args)
     try:
         user = core.authenticate_user(ctx=ctx, username=_username(args), password=_get_password(args))
@@ -409,7 +409,7 @@ def cmd_export(args: argparse.Namespace) -> int:
             )
         # 筆記和隨筆共用同一把 key，備份必須帶上它，否則還原後筆記全部消失。
         if getattr(args, "id", None):
-            note_rows = core.list_bookmarks(
+            note_rows = core.list_sticky_notes(
                 ctx, user=user, entry_id=args.id, include_finished=True, limit=10_000
             )
         else:
@@ -484,13 +484,13 @@ def cmd_export(args: argparse.Namespace) -> int:
 
 
 def _report_note_import(ctx, *, user, notes: list, id_map: Optional[dict] = None) -> None:
-    """Restore the pads and bookmarks that came with a backup and say what happened."""
+    """Restore the pads and sticky notes that came with a backup and say what happened."""
     if not notes:
         return
     res = core.import_notes(ctx, user=user, notes_data=notes, id_map=id_map)
     line = f"Imported {res['imported']} / {res['total']} notes."
     if res["loosened"]:
-        line += f" {res['loosened']} bookmark(s) had no matching entry and became pads."
+        line += f" {res['loosened']} sticky note(s) had no matching entry and became pads."
     print(line)
     for err in res["errors"]:
         print(f"  - {err}", file=sys.stderr)
@@ -637,18 +637,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_stats.set_defaults(func=cmd_stats)
 
-    p_note = sub.add_parser("note", help="便箋與書籤：便箋自由漂浮，書籤貼在某一篇隨筆上")
+    p_note = sub.add_parser("note", help="筆記本與便條紙：筆記本放常要翻的頁面，便條紙貼在某一篇隨筆上")
     note_sub = p_note.add_subparsers(dest="note_cmd", required=True)
 
-    p_note_list = note_sub.add_parser("list", parents=[common, as_json], help="列出便箋，或某篇的書籤")
-    p_note_list.add_argument("--entry", default=None, help="列出貼在這篇隨筆上的書籤；省略則列便箋")
+    p_note_list = note_sub.add_parser("list", parents=[common, as_json], help="列出筆記本頁，或某篇的便條紙")
+    p_note_list.add_argument("--entry", default=None, help="列出貼在這篇隨筆上的便條紙；省略則列筆記本頁")
     p_note_list.add_argument("--all", action="store_true", help="連已結束的也列出來")
     p_note_list.add_argument("--limit", type=int, default=200)
     p_note_list.set_defaults(func=cmd_note_list)
 
-    p_note_new = note_sub.add_parser("new", parents=[common], help="新增一張便箋或書籤")
+    p_note_new = note_sub.add_parser("new", parents=[common], help="新增一頁筆記本或一張便條紙")
     p_note_new.add_argument("--content", default=None, help="內容；省略則讀 stdin")
-    p_note_new.add_argument("--entry", default=None, help="貼在這篇隨筆上，成為書籤")
+    p_note_new.add_argument("--entry", default=None, help="貼在這篇隨筆上，成為便條紙")
     p_note_new.add_argument("--color", default=None, help="便利貼顏色，純視覺")
     p_note_new.set_defaults(func=cmd_note_new)
 
@@ -658,9 +658,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_note_set.add_argument("--color", default=None)
     p_note_set.add_argument("--pin", action="store_true", help="釘在最前面")
     p_note_set.add_argument("--unpin", action="store_true")
-    p_note_set.add_argument("--done", action="store_true", help="勾掉這張書籤")
+    p_note_set.add_argument("--done", action="store_true", help="勾掉這張便條紙")
     p_note_set.add_argument("--undone", action="store_true")
-    p_note_set.add_argument("--consumed", default=None, help="這張便箋已經寫進哪一篇")
+    p_note_set.add_argument("--consumed", default=None, help="這一頁已經寫進哪一篇")
     p_note_set.add_argument("--unconsume", action="store_true", help="放回桌上")
     p_note_set.set_defaults(func=cmd_note_set)
 

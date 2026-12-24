@@ -87,7 +87,7 @@ export default function PenScribbleAnimation() {
           </svg>
         </motion.div>
       </div>
-      <div className="mt-2 text-[11px] font-mono text-amber-900/60 flex items-center gap-1.5 animate-pulse">
+      <div className="mt-2 text-xs font-mono text-amber-900/60 flex items-center gap-1.5 animate-pulse">
         <span className="w-1.5 h-1.5 bg-amber-800 rounded-full"></span>
         <span>{t('writer.scribbling')}</span>
       </div>

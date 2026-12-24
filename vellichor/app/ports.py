@@ -83,7 +83,7 @@ class MetaRepo(Protocol):
 
 @dataclass(frozen=True)
 class NoteRow:
-    """A note as stored: `entry_id` is NULL for a pad, set for a bookmark."""
+    """A note as stored: `entry_id` is NULL for a pad, set for a sticky note on that entry."""
 
     id: str
     user_id: str
@@ -126,7 +126,7 @@ class NoteRepo(Protocol):
 
     def list_pads(self, *, user_id: str, include_finished: bool = False, limit: int = 200) -> Iterable[NoteRow]: ...
 
-    def list_bookmarks(
+    def list_sticky_notes(
         self, *, user_id: str, entry_id: str, include_finished: bool = False, limit: int = 200
     ) -> Iterable[NoteRow]: ...
 

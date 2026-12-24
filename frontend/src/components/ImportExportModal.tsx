@@ -10,7 +10,6 @@ import {
   CheckCircle, 
   AlertCircle, 
   X, 
-  ShieldCheck, 
   Clock, 
   FolderArchive,
   Layers,
@@ -174,13 +173,7 @@ export default function ImportExportModal({
             <div>
               <h2 className="text-xl font-bold text-amber-950 flex items-center gap-2">
                 <span>{t('io.title')}</span>
-                <span className="text-[10px] font-mono uppercase bg-amber-900/10 text-amber-900 px-1.5 py-0.5 rounded-md border border-amber-900/15">
-                  SCHEMA V1.0
-                </span>
               </h2>
-              <p className="text-xs text-amber-900/70 font-sans tracking-wide">
-                VELLICHOR PORTABLE LEDGER SYSTEM
-              </p>
             </div>
           </div>
 
@@ -253,11 +246,11 @@ export default function ImportExportModal({
                           <Lock className="w-3.5 h-3.5 text-emerald-700" />
                           <span>{t('io.encrypted')}</span>
                         </div>
-                        <span className="text-[9px] font-sans font-semibold bg-emerald-800/15 text-emerald-800 border border-emerald-800/25 px-1 rounded-md">
+                        <span className="text-[12px] font-sans font-semibold bg-emerald-800/15 text-emerald-800 border border-emerald-800/25 px-1 rounded-md">
                           {t('io.recommended')}
                         </span>
                       </div>
-                      <p className="text-[10.5px] text-amber-900/75 leading-relaxed font-sans">
+                      <p className="text-[12px] text-amber-900/75 leading-relaxed font-sans">
                         {t('io.encryptedDesc')}
                       </p>
                     </div>
@@ -276,11 +269,8 @@ export default function ImportExportModal({
                           <Unlock className="w-3.5 h-3.5 text-amber-700" />
                           <span>{t('io.plaintext')}</span>
                         </div>
-                        <span className="text-[9px] font-sans font-semibold bg-amber-800/10 text-amber-800 border border-amber-800/20 px-1 rounded-md">
-                          {t('io.compatible')}
-                        </span>
                       </div>
-                      <p className="text-[10.5px] text-amber-900/75 leading-relaxed font-sans">
+                      <p className="text-[12px] text-amber-900/75 leading-relaxed font-sans">
                         {t('io.plaintextDesc')}
                       </p>
                     </div>
@@ -304,13 +294,10 @@ export default function ImportExportModal({
                     >
                       <div className="font-bold text-sm text-amber-950 flex items-center justify-between">
                         <span>{t('io.allEntries')}</span>
-                        <span className="text-[10px] font-mono bg-amber-900/10 px-1.5 py-0.5 rounded-md">
+                        <span className="text-[12px] font-mono bg-amber-900/10 px-1.5 py-0.5 rounded-md">
                           {t('common.entriesCount', { count: entries.length })}
                         </span>
                       </div>
-                      <p className="text-[11px] text-amber-900/70 font-sans mt-1">
-                        {t('io.allEntriesDesc')}
-                      </p>
                     </button>
 
                     <button
@@ -328,7 +315,7 @@ export default function ImportExportModal({
                       <div className="font-bold text-sm text-amber-950 truncate">
                         {t('io.singleEntry', { title: selectedEntry ? selectedEntry.title : t('io.noneSelected') })}
                       </div>
-                      <p className="text-[11px] text-amber-900/70 font-sans mt-1">
+                      <p className="text-xs text-amber-900/70 font-sans mt-1">
                         {selectedEntry ? t('io.singleEntryDesc', { date: selectedEntry.date }) : t('io.selectFirst')}
                       </p>
                     </button>
@@ -356,7 +343,7 @@ export default function ImportExportModal({
                           <FileArchive className="w-4 h-4 text-emerald-800" />
                           <span className="font-bold text-xs">{t('io.zipEncrypted')}</span>
                         </div>
-                        <p className="text-[10.5px] text-amber-900/70 leading-relaxed font-sans">
+                        <p className="text-[12px] text-amber-900/70 leading-relaxed font-sans">
                           {t('io.zipEncryptedDesc')}
                         </p>
                       </div>
@@ -374,7 +361,7 @@ export default function ImportExportModal({
                           <Lock className="w-4 h-4 text-emerald-800" />
                           <span className="font-bold text-xs">{t('io.vellichorFile')}</span>
                         </div>
-                        <p className="text-[10.5px] text-amber-900/70 leading-relaxed font-sans">
+                        <p className="text-[12px] text-amber-900/70 leading-relaxed font-sans">
                           {t('io.vellichorFileDesc')}
                         </p>
                       </div>
@@ -394,7 +381,7 @@ export default function ImportExportModal({
                           <FileArchive className="w-4 h-4 text-amber-800" />
                           <span className="font-bold text-xs">{t('io.zipPlain')}</span>
                         </div>
-                        <p className="text-[10px] text-amber-900/70 leading-relaxed font-sans">
+                        <p className="text-[12px] text-amber-900/70 leading-relaxed font-sans">
                           {t('io.zipPlainDesc')}
                         </p>
                       </div>
@@ -412,7 +399,7 @@ export default function ImportExportModal({
                           <FileText className="w-4 h-4 text-amber-800" />
                           <span className="font-bold text-xs">Markdown (.md)</span>
                         </div>
-                        <p className="text-[10px] text-amber-900/70 leading-relaxed font-sans">
+                        <p className="text-[12px] text-amber-900/70 leading-relaxed font-sans">
                           {t('io.markdownDesc')}
                         </p>
                       </div>
@@ -430,7 +417,7 @@ export default function ImportExportModal({
                           <FileCode className="w-4 h-4 text-amber-800" />
                           <span className="font-bold text-xs">{t('io.json')}</span>
                         </div>
-                        <p className="text-[10px] text-amber-900/70 leading-relaxed font-sans">
+                        <p className="text-[12px] text-amber-900/70 leading-relaxed font-sans">
                           {t('io.jsonDesc')}
                         </p>
                       </div>
@@ -446,14 +433,7 @@ export default function ImportExportModal({
                       <strong>{t('io.plainWarnTitle')}</strong>{t('io.plainWarn')}
                     </div>
                   </div>
-                ) : (
-                  <div className="p-3 bg-emerald-700/10 border border-emerald-800/25 rounded-lg flex items-start gap-2.5 text-emerald-950">
-                    <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-                    <div className="text-xs leading-relaxed font-sans">
-                      <strong>{t('io.encryptedNoteTitle')}</strong>{t('io.encryptedNote')}
-                    </div>
-                  </div>
-                )}
+                ) : null}
 
                 {/* Submit button */}
                 <div className="pt-2 flex justify-end">
@@ -558,14 +538,6 @@ export default function ImportExportModal({
                   </div>
                 )}
 
-                {/* Import Auto-encryption baseline */}
-                <div className="p-3 bg-amber-800/5 border border-amber-900/15 rounded-lg flex items-start gap-2.5 text-amber-950 text-xs font-sans leading-relaxed">
-                  <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-                  <div>
-                    <strong>{t('io.importNoteTitle')}</strong>{t('io.importNote')}
-                  </div>
-                </div>
-
                 {/* Action button */}
                 <div className="pt-2 flex justify-end">
                   <button
@@ -584,8 +556,7 @@ export default function ImportExportModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="mt-5 pt-3 border-t border-amber-900/15 flex items-center justify-between text-[11px] text-amber-900/60 font-mono">
-          <span>{t('io.footer')}</span>
+        <div className="mt-5 pt-3 border-t border-amber-900/15 flex items-center justify-end text-xs font-sans">
           <button
             onClick={onClose}
             className="px-3 py-1 rounded-lg hover:bg-amber-900/10 text-amber-950 transition-colors cursor-pointer"

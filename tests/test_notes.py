@@ -58,7 +58,7 @@ class TestNoteRepoIsolation(unittest.TestCase):
 
 
 @unittest.skipIf(core is None, "cryptography not installed")
-class TestPadsAndBookmarks(unittest.TestCase):
+class TestPadsAndStickyNotes(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = TemporaryDirectory()
         self.conn = sqlite_conn.connect(Path(self._tmp.name) / "t.db")
@@ -71,24 +71,24 @@ class TestPadsAndBookmarks(unittest.TestCase):
 
     def test_entry_id_is_what_tells_them_apart(self) -> None:
         self.svc.create_note(content="便箋")
-        self.svc.create_note(content="書籤", entry_id="e1")
+        self.svc.create_note(content="便條紙", entry_id="e1")
         self.assertEqual([n.content for n in self.svc.list_pads()], ["便箋"])
-        self.assertEqual([n.content for n in self.svc.list_bookmarks(entry_id="e1")], ["書籤"])
-        self.assertEqual(list(self.svc.list_bookmarks(entry_id="e2")), [])
+        self.assertEqual([n.content for n in self.svc.list_sticky_notes(entry_id="e1")], ["便條紙"])
+        self.assertEqual(list(self.svc.list_sticky_notes(entry_id="e2")), [])
 
     def test_finished_items_drop_out_of_the_default_lists(self) -> None:
         pad = self.svc.create_note(content="收進去的便箋")
-        mark = self.svc.create_note(content="勾掉的書籤", entry_id="e1")
+        mark = self.svc.create_note(content="勾掉的便條紙", entry_id="e1")
         self.svc.update_note(note_id=pad, consumed_entry_id="e1")
         self.svc.update_note(note_id=mark, done=True)
 
         self.assertEqual(list(self.svc.list_pads()), [])
-        self.assertEqual(list(self.svc.list_bookmarks(entry_id="e1")), [])
+        self.assertEqual(list(self.svc.list_sticky_notes(entry_id="e1")), [])
         self.assertEqual(len(list(self.svc.list_pads(include_finished=True))), 1)
-        self.assertEqual(len(list(self.svc.list_bookmarks(entry_id="e1", include_finished=True))), 1)
+        self.assertEqual(len(list(self.svc.list_sticky_notes(entry_id="e1", include_finished=True))), 1)
 
     def test_a_consumed_pad_keeps_its_entry_id_empty(self) -> None:
-        """entry_id 和 consumed_entry_id 是兩件事：被收進去不會讓便箋變成書籤。"""
+        """entry_id 和 consumed_entry_id 是兩件事：被收進去不會讓便箋變成便條紙。"""
         pad = self.svc.create_note(content="便箋")
         self.svc.update_note(note_id=pad, consumed_entry_id="e1")
         note = self.svc.get_note(note_id=pad)
@@ -131,31 +131,31 @@ class TestNotesAgainstEntries(unittest.TestCase):
         self.ctx.conn.close()
         self._tmp.cleanup()
 
-    def test_deleting_an_entry_takes_its_bookmarks_and_spares_the_pads(self) -> None:
+    def test_deleting_an_entry_takes_its_sticky_notes_and_spares_the_pads(self) -> None:
         kept = core.create_entry(self.ctx, user=self.user, title="留著", content="b")
         doomed = core.create_entry(self.ctx, user=self.user, title="要刪", content="a")
         core.create_note(self.ctx, user=self.user, content="便箋")
-        core.create_note(self.ctx, user=self.user, content="要跟著走的書籤", entry_id=doomed)
-        core.create_note(self.ctx, user=self.user, content="留下的書籤", entry_id=kept)
+        core.create_note(self.ctx, user=self.user, content="要跟著走的便條紙", entry_id=doomed)
+        core.create_note(self.ctx, user=self.user, content="留下的便條紙", entry_id=kept)
 
         core.delete_entry(self.ctx, user=self.user, entry_id=doomed)
         left = sorted(n.content for n in core.list_all_notes(self.ctx, user=self.user))
-        self.assertEqual(left, ["便箋", "留下的書籤"])
+        self.assertEqual(left, ["便箋", "留下的便條紙"])
 
     def test_rekey_keeps_the_notes_readable(self) -> None:
         entry_id = core.create_entry(self.ctx, user=self.user, title="一篇", content="正文")
         core.create_note(self.ctx, user=self.user, content="便箋內容")
-        core.create_note(self.ctx, user=self.user, content="書籤內容", entry_id=entry_id)
+        core.create_note(self.ctx, user=self.user, content="便條紙內容", entry_id=entry_id)
 
         core.rekey_user(ctx=self.ctx, user=self.user, old_password="pw", new_password="pw2")
         after = core.authenticate_user(ctx=self.ctx, username="u", password="pw2")
         self.assertEqual(
             sorted(n.content for n in core.list_all_notes(self.ctx, user=after)),
-            ["便箋內容", "書籤內容"],
+            sorted(["便箋內容", "便條紙內容"]),
         )
         self.assertEqual([e.preview for e in core.list_entries(self.ctx, user=after)], ["正文"])
 
-    def test_a_bookmark_cannot_outlive_the_rekey_as_ciphertext_only(self) -> None:
+    def test_a_note_cannot_outlive_the_rekey_as_ciphertext_only(self) -> None:
         """Re-key 漏掉 notes 的話，舊 key 的密文會留在表裡；這裡確認它真的換了。"""
         core.create_note(self.ctx, user=self.user, content="便箋內容")
         before = self.ctx.conn.execute("SELECT content_ciphertext FROM notes").fetchone()[0]
@@ -224,11 +224,11 @@ class TestNotesExportImport(unittest.TestCase):
         self._note_result = note_result
         return target
 
-    def test_json_round_trip_keeps_both_kinds_and_remaps_the_bookmark(self) -> None:
+    def test_json_round_trip_keeps_both_kinds_and_remaps_the_sticky_note(self) -> None:
         entry_id = core.create_entry(self.ctx, user=self.user, title="一篇", content="正文")
         pad = core.create_note(self.ctx, user=self.user, content="便箋內容")
         core.update_note(self.ctx, user=self.user, note_id=pad, pinned=True)
-        core.create_note(self.ctx, user=self.user, content="書籤內容", entry_id=entry_id)
+        core.create_note(self.ctx, user=self.user, content="便條紙內容", entry_id=entry_id)
 
         entries, notes = self._payload()
         raw = export_import.export_to_json(entries, user_info={"username": "u"}, notes=notes).encode("utf-8")
@@ -236,40 +236,45 @@ class TestNotesExportImport(unittest.TestCase):
         target = self._restore("restored.db", raw)
         try:
             new_entry_ids = {e.id for e in core.list_entries(target, user=self._target_user)}
-            restored = sorted(core.list_all_notes(target, user=self._target_user), key=lambda n: n.content)
-            self.assertEqual([n.content for n in restored], ["便箋內容", "書籤內容"])
-            pad_note, bookmark = restored
+            # 依「是不是貼在某篇上」分，不依內容字序：改名會動到字序，分類不會。
+            restored = sorted(
+                core.list_all_notes(target, user=self._target_user), key=lambda n: n.entry_id is not None
+            )
+            self.assertEqual(
+                sorted(n.content for n in restored), sorted(["便箋內容", "便條紙內容"])
+            )
+            pad_note, sticky = restored
             self.assertIsNone(pad_note.entry_id)
             self.assertTrue(pad_note.pinned)
-            self.assertIn(bookmark.entry_id, new_entry_ids)
+            self.assertIn(sticky.entry_id, new_entry_ids)
             self.assertEqual(self._note_result["loosened"], 0)
         finally:
             target.conn.close()
 
     def test_encrypted_zip_round_trip(self) -> None:
         entry_id = core.create_entry(self.ctx, user=self.user, title="一篇", content="正文")
-        core.create_note(self.ctx, user=self.user, content="書籤內容", entry_id=entry_id)
+        core.create_note(self.ctx, user=self.user, content="便條紙內容", entry_id=entry_id)
         entries, notes = self._payload()
         raw = export_import.export_to_zip(
             entries, user_info={"username": "u"}, mode="encrypted", password="backup-pw", notes=notes
         )
         self.assertEqual(
             [n["content"] for n in export_import.parse_zip_notes(raw, password="backup-pw")],
-            ["書籤內容"],
+            ["便條紙內容"],
         )
 
-    def test_a_bookmark_with_no_matching_entry_lands_as_a_pad(self) -> None:
+    def test_a_sticky_note_with_no_matching_entry_lands_as_a_pad(self) -> None:
         raw = json.dumps(
             {
                 "entries": [{"title": "一篇", "content": "正文"}],
-                "notes": [{"content": "孤兒書籤", "entryId": "missing-entry"}],
+                "notes": [{"content": "孤兒便條紙", "entryId": "missing-entry"}],
             },
             ensure_ascii=False,
         ).encode("utf-8")
         target = self._restore("loosened.db", raw)
         try:
             notes = list(core.list_all_notes(target, user=self._target_user))
-            self.assertEqual([n.content for n in notes], ["孤兒書籤"])
+            self.assertEqual([n.content for n in notes], ["孤兒便條紙"])
             self.assertIsNone(notes[0].entry_id)
             self.assertEqual(self._note_result["loosened"], 1)
         finally:

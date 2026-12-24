@@ -35,7 +35,7 @@ Offline-first 日記（本機 SQLite + 內容 AES-256 加密）：local-first di
 - **`/desk`**：舊版 Jinja 桌面（保留）。
 - **心緒（Mood）／標籤（Tags）**：隨筆的 metadata，明文儲存，供 Ledger 統計頁與篩選使用。
 - **心情札記（Mood note）**：隨筆的一句話白話版，一篇一個。屬敏感內容，存在自己的加密欄位（`mood_note_nonce` / `mood_note_ciphertext`），和心緒、標籤不同。寫法見 [docs/guide/diary-writing-guide.md](docs/guide/diary-writing-guide.md)。
-- **便箋（Pad）／書籤（Bookmark）**：筆記的兩種形態；便箋自由漂浮，書籤貼在某一篇隨筆上標記還沒做完的事。定義見 [docs/specs/notes-spec.md](docs/specs/notes-spec.md)。
+- **筆記本（Notebook）／便條紙（Sticky note）**：筆記的兩種形態；筆記本放寫作指南、審閱清單等常要翻的頁面，便條紙貼在某一篇隨筆上標記還沒做完的事。定義見 [docs/specs/notes-spec.md](docs/specs/notes-spec.md)。
 - **設定**：SPA 右上角的設定視窗（介面語言、筆名、re-key、安全紀錄）；舊稱「執筆人證」。
 
 ## Repository Map（程式庫導覽）
@@ -88,7 +88,7 @@ python3 cli.py status                                      # 檔案大小、待�
 python3 cli.py users                                       # 這個 DB 裡的帳號（免密碼）
 python3 cli.py checkpoint                                  # 把 WAL 併回主檔，提交 Vault 前用（免密碼）
 python3 cli.py stats --username <USERNAME>                 # 心情、標籤與日期範圍（不解密內文）
-python3 cli.py note list --username <USERNAME>             # 便箋；加 --entry <ID> 看某篇的書籤
+python3 cli.py note list --username <USERNAME>             # 筆記本頁；加 --entry <ID> 看某篇的便條紙
 python3 cli.py migrate-mood-notes --username <USERNAME>    # 把舊格式的心情札記搬進自己的加密欄位（選用）
 ```
 

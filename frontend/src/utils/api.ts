@@ -244,9 +244,9 @@ export async function importEntriesJson(entries: any[]): Promise<{ ok: boolean; 
   });
 }
 
-// --- Notes: pads (entryId null) and bookmarks (entryId set) ------------------
+// --- Notes: pads (entryId null) and sticky notes (entryId set) ---------------
 
-/** List the pads, or the bookmarks stuck on one entry. Finished ones are hidden by default. */
+/** List the pads, or the sticky notes stuck on one entry. Finished ones are hidden by default. */
 export async function listNotes(opts: { entryId?: string; includeFinished?: boolean } = {}): Promise<Note[]> {
   const params = new URLSearchParams();
   if (opts.entryId) params.set('entry_id', opts.entryId);

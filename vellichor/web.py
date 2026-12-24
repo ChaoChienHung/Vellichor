@@ -299,10 +299,10 @@ def create_app(*, ctx: core.Context) -> FastAPI:
         include_finished: bool = False,
         limit: int = 200,
     ):
-        """With entry_id, the bookmarks stuck on that entry; without it, the pads."""
+        """With entry_id, the sticky notes stuck on that entry; without it, the pads."""
         user = _require_user(request)
         if entry_id:
-            notes = core.list_bookmarks(
+            notes = core.list_sticky_notes(
                 app.state.ctx, user=user, entry_id=entry_id, include_finished=include_finished, limit=limit
             )
         else:
@@ -320,7 +320,7 @@ def create_app(*, ctx: core.Context) -> FastAPI:
         raw_entry_id = payload.get("entryId") or payload.get("entry_id")
         entry_id = str(raw_entry_id).strip() if raw_entry_id else None
         if entry_id:
-            # 書籤必須貼在自己的隨筆上，所以先確認那一篇存在且屬於這個使用者。
+            # 便條紙必須貼在自己的隨筆上，所以先確認那一篇存在且屬於這個使用者。
             try:
                 core.get_entry(app.state.ctx, user=user, entry_id=entry_id)
             except EntryNotFound:
@@ -409,7 +409,7 @@ def create_app(*, ctx: core.Context) -> FastAPI:
 
         # 筆記和隨筆共用同一把 key，備份必須帶上它，否則還原後筆記全部消失。
         if entry_id:
-            note_rows = core.list_bookmarks(
+            note_rows = core.list_sticky_notes(
                 app.state.ctx, user=user, entry_id=entry_id, include_finished=True, limit=10_000
             )
         else:
@@ -539,7 +539,7 @@ def create_app(*, ctx: core.Context) -> FastAPI:
             )
 
         result = core.import_entries(app.state.ctx, user=user, entries_data=entries)
-        # 書籤指向的是來源庫的 entry id，用剛剛寫入的對照表換成新的。
+        # 便條紙指向的是來源庫的 entry id，用剛剛寫入的對照表換成新的。
         note_result = core.import_notes(
             app.state.ctx, user=user, notes_data=notes or [], id_map=result.get("id_map")
         )

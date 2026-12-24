@@ -94,19 +94,19 @@ CREATE INDEX IF NOT EXISTS idx_entries_created_at ON entries(created_at);
 CREATE INDEX IF NOT EXISTS idx_entries_entry_date ON entries(entry_date);
 CREATE INDEX IF NOT EXISTS idx_entries_user_id_created_at ON entries(user_id, created_at);
 
--- 4. 筆記：便箋（entry_id 為 NULL）與書籤（entry_id 指向某篇隨筆）
+-- 4. 筆記：筆記本頁（entry_id 為 NULL）與便條紙（entry_id 指向某篇隨筆）
 CREATE TABLE IF NOT EXISTS notes (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
-    entry_id TEXT,                      -- NULL = 便箋；非 NULL = 貼在該篇的書籤
+    entry_id TEXT,                      -- NULL = 筆記本頁；非 NULL = 貼在該篇的便條紙
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     content_nonce BLOB NOT NULL,        -- 與隨筆共用同一把由主密碼衍生的 key
     content_ciphertext BLOB NOT NULL,
     pinned INTEGER NOT NULL DEFAULT 0,  -- 釘住的排最前面
-    done INTEGER NOT NULL DEFAULT 0,    -- 只對書籤有意義
+    done INTEGER NOT NULL DEFAULT 0,    -- 只對便條紙有意義
     color TEXT,                         -- 純視覺
-    consumed_entry_id TEXT              -- 便箋被收進哪一篇；NULL = 還在桌上
+    consumed_entry_id TEXT              -- 這一頁被收進哪一篇；NULL = 還在桌上
 );
 
 CREATE INDEX IF NOT EXISTS idx_notes_user_updated ON notes(user_id, updated_at);
@@ -140,7 +140,7 @@ Vellichor 在設計資料表時，明確劃分了**敏感資料**與**檢索中�
 
 心情札記（`mood_note_*`）的兩個欄位允許為 NULL，代表那一筆還是舊格式：札記以 `【心情札記】` 前綴混在內文裡。讀取時由 `app/services/entries.read_entry_row` 拆開，所以兩種格式都讀得到，不必先遷移；要一次整理掉可以執行 `python -m vellichor cli migrate-mood-notes`。
 
-`notes` 沒有 `ON DELETE CASCADE`（`entries` 本身也還沒有 FK 約束，見下方待改進方向）；刪除隨筆時由 service 層在同一個交易裡先刪掉它的書籤，再刪隨筆。筆記的規格見 [../specs/notes-spec.md](../specs/notes-spec.md)。
+`notes` 沒有 `ON DELETE CASCADE`（`entries` 本身也還沒有 FK 約束，見下方待改進方向）；刪除隨筆時由 service 層在同一個交易裡先刪掉它的便條紙，再刪隨筆。筆記的規格見 [../specs/notes-spec.md](../specs/notes-spec.md)。
 
 ### 待改進方向（見 TODO P3）
 - 引入版本化 Migration 腳本（例如 Alembic 或輕量 SQL Migration Runner），維護 `schema_version` 表。

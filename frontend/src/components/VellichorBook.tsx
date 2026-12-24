@@ -61,7 +61,7 @@ export default function VellichorBook({
 
   return (
     <div 
-      className="relative w-full max-w-6xl mx-auto grid grid-cols-1 grid-rows-1 place-items-center p-1 sm:p-2 min-h-[500px] sm:min-h-[550px] xl:min-h-[600px]"
+      className="relative w-full max-w-6xl mx-auto grid grid-cols-1 grid-rows-1 place-items-center p-1 sm:p-2 min-h-[500px] sm:min-h-[550px] lg:min-h-0"
       style={{ perspective: 2400 }}
     >
       <AnimatePresence mode="wait" initial={false}>
@@ -92,7 +92,7 @@ export default function VellichorBook({
             {/* Clickable cover triggers flip open to double page */}
             <div
                onClick={() => setViewMode('open-search')}
-               className="relative w-[min(510px,88vw)] h-[min(610px,78vh)] bg-[#2d2926] rounded-r-lg shadow-[14px_22px_50px_rgba(20,15,10,0.42),inset_2px_2px_10px_rgba(255,255,255,0.08)] border-l-12 border-[#1a1a1a] cursor-pointer group hover:scale-[1.015] hover:shadow-[18px_28px_60px_rgba(20,15,10,0.52)] transition-all duration-300"
+               className="relative w-[min(510px,88vw)] h-[min(610px,78vh)] lg:h-[clamp(450px,calc(100dvh-150px),610px)] bg-[#2d2926] rounded-r-lg shadow-[14px_22px_50px_rgba(20,15,10,0.42),inset_2px_2px_10px_rgba(255,255,255,0.08)] border-l-12 border-[#1a1a1a] cursor-pointer group hover:scale-[1.015] hover:shadow-[18px_28px_60px_rgba(20,15,10,0.52)] transition-all duration-300"
             >
               {/* Embossed soft leather grain pattern effect */}
               <div className="absolute inset-0 bg-[#2d2926] opacity-90 [background-image:radial-gradient(#1a1a1a_1px,transparent_1px)] [background-size:12px_12px] rounded-r-lg" />
@@ -158,7 +158,7 @@ export default function VellichorBook({
               </div>
 
               {/* Gilded Embossed Typography */}
-              <div className="absolute inset-x-0 top-14 flex flex-col items-center justify-center text-center px-6 pointer-events-none select-none">
+              <div className="absolute inset-x-0 top-14 lg:top-[clamp(16px,calc(50%-249px),56px)] flex flex-col items-center justify-center text-center px-6 pointer-events-none select-none">
                 {/* Vintage Subtitle Header */}
                 <div className="text-xs font-serif uppercase tracking-[0.35em] text-[#c4a484]/80 mb-2">
                   {t('book.coverSubtitle')}
@@ -183,7 +183,7 @@ export default function VellichorBook({
                 
                 {/* Pen name: Ludwig */}
                 <div className="flex flex-col items-center">
-                  <span className="text-[10px] font-sans text-[#c4a484]/70 uppercase tracking-[0.25em] mb-1">
+                  <span className="text-[12px] font-sans text-[#c4a484]/70 uppercase tracking-[0.25em] mb-1">
                     {t('book.coverPenName')}
                   </span>
                   <p 
@@ -219,7 +219,7 @@ export default function VellichorBook({
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-white/12 via-transparent to-transparent pointer-events-none rounded-r-lg" />
               
               {/* Quick helper tip */}
-              <div className="absolute -bottom-8 inset-x-0 text-center font-serif text-[11px] text-[#2d2926]/75 tracking-widest uppercase animate-pulse">
+              <div className="absolute -bottom-8 inset-x-0 text-center font-serif text-xs text-[#2d2926]/75 tracking-widest uppercase animate-pulse">
                 {t('book.openHint')}
               </div>
             </div>
@@ -254,8 +254,9 @@ export default function VellichorBook({
               {/* Splitting crease line */}
               <div className="absolute left-1/2 -translate-x-1/2 inset-y-0 w-[2px] bg-[#1a1a1a]/25 pointer-events-none z-10 hidden md:block" />
 
-              {/* Fixed page size: every entry opens on the same spread; long content scrolls inside the page. */}
-              <div className="w-full h-[76vh] md:h-[min(640px,82vh)] xl:h-[min(660px,82vh)] bg-[#fcfaf7] rounded-md overflow-y-auto md:overflow-hidden relative shadow-inner">
+              {/* Fixed page size: every entry opens on the same spread; long content scrolls inside the page.
+                  On lg+ the desk is exactly one screen tall: 188px = header + desk padding + leather frame. */}
+              <div className="w-full h-[76vh] md:h-[min(640px,82vh)] lg:h-[clamp(412px,calc(100dvh-188px),660px)] bg-[#fcfaf7] rounded-md overflow-y-auto md:overflow-hidden relative shadow-inner">
                 {viewMode === 'open-write' ? (
                   <DiaryWriter
                     currentUser={currentUser}

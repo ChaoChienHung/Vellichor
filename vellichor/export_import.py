@@ -149,7 +149,7 @@ def decrypt_entry_data(payload: dict[str, Any], password_or_key: Union[str, byte
 
 
 # ==============================================================================
-# Notes (pads & bookmarks)
+# Notes (pads & sticky notes)
 # ==============================================================================
 
 def clean_note_data(note: dict[str, Any]) -> dict[str, Any]:
@@ -339,7 +339,7 @@ def export_to_zip(
             readme_lines.extend([
                 "- `manifest.json`: Backup metadata.",
                 "- `entries/*.vellichor`: Individual encrypted entries (AES-256-GCM).",
-                f"- `{NOTES_ARCHIVE_MEMBER}`: Pads and bookmarks, encrypted the same way.",
+                f"- `{NOTES_ARCHIVE_MEMBER}`: Pads and sticky notes, encrypted the same way.",
                 "",
                 "## How to Restore",
                 "Use Vellichor Web '隨筆匯入' or CLI `python -m vellichor cli import --input <archive.zip>`",
@@ -347,7 +347,7 @@ def export_to_zip(
             ])
         else:
             readme_lines.extend([
-                "- `vellichor-backup.json`: Structured backup manifest, with pads and bookmarks under `notes`.",
+                "- `vellichor-backup.json`: Structured backup manifest, with pads and sticky notes under `notes`.",
                 "- `entries/*.md`: Individual Markdown entries with YAML frontmatter.",
                 "",
                 "## How to Restore",
@@ -691,7 +691,7 @@ def parse_zip_notes(
     zip_bytes: bytes,
     password: Optional[Union[str, bytes]] = None,
 ) -> list[dict[str, Any]]:
-    """Pull the pads and bookmarks out of a ZIP backup, plaintext or encrypted."""
+    """Pull the pads and sticky notes out of a ZIP backup, plaintext or encrypted."""
     try:
         zf = zipfile.ZipFile(io.BytesIO(zip_bytes), "r")
     except Exception:
@@ -699,7 +699,7 @@ def parse_zip_notes(
     names = set(zf.namelist())
     if NOTES_ARCHIVE_MEMBER in names:
         if not password:
-            raise ValueError("此備份含有加密的便箋與書籤，需要輸入解密密碼")
+            raise ValueError("此備份含有加密的筆記本與便條紙，需要輸入解密密碼")
         payload = json.loads(zf.read(NOTES_ARCHIVE_MEMBER).decode("utf-8"))
         return decrypt_notes_data(payload, password)
     if "vellichor-backup.json" in names:
@@ -731,6 +731,6 @@ def parse_import_notes(
         return []
     if isinstance(data, dict) and data.get("format") == ENCRYPTED_NOTES_TAG:
         if not password:
-            raise ValueError("此檔案為加密的便箋與書籤，需要輸入解密密碼")
+            raise ValueError("此檔案為加密的筆記本與便條紙，需要輸入解密密碼")
         return decrypt_notes_data(data, password)
     return parse_json_notes(text)

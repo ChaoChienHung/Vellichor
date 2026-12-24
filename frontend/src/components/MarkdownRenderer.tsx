@@ -134,7 +134,7 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
                 }
               }}
               title={t('md.openLinked', { id: targetId.slice(0, 8) })}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 my-0.5 rounded-md bg-[#ebd7c4]/40 hover:bg-[#ebd7c4]/80 text-[#8c6239] hover:text-[#5a3e23] font-serif text-[15px] font-medium transition-colors border border-[#8c6239]/20 shadow-2xs cursor-pointer align-baseline"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 my-0.5 rounded-md bg-[#ebd7c4]/40 hover:bg-[#ebd7c4]/80 text-[#8c6239] hover:text-[#5a3e23] font-serif text-[0.95em] font-medium transition-colors border border-[#8c6239]/20 shadow-2xs cursor-pointer align-baseline"
             >
               <BookOpen className="w-3 h-3 opacity-75 inline" />
               <span className="underline decoration-[#c4a484] underline-offset-2">{label}</span>
@@ -184,7 +184,7 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
               }
             }}
             title={t('md.openLinked', { id: targetId.slice(0, 8) })}
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 my-0.5 rounded-md bg-[#ebd7c4]/40 hover:bg-[#ebd7c4]/80 text-[#8c6239] hover:text-[#5a3e23] font-serif text-[15px] font-medium transition-colors border border-[#8c6239]/20 shadow-2xs cursor-pointer align-baseline"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 my-0.5 rounded-md bg-[#ebd7c4]/40 hover:bg-[#ebd7c4]/80 text-[#8c6239] hover:text-[#5a3e23] font-serif text-[0.95em] font-medium transition-colors border border-[#8c6239]/20 shadow-2xs cursor-pointer align-baseline"
           >
             <BookOpen className="w-3 h-3 opacity-75 inline" />
             <span className="underline decoration-[#c4a484] underline-offset-2">{displayLabel}</span>
@@ -291,12 +291,14 @@ export default function MarkdownRenderer({ content, className = '', onSelectEntr
     const rawLine = lines[i];
     const line = rawLine.trimEnd();
 
-    // 1. Fenced Code Block
-    if (line.startsWith('```')) {
+    // 1. Fenced Code Block; one inside a list is indented, and its lines lose that indent
+    const fence = line.match(/^(\s*)```/);
+    if (fence) {
+      const indent = new RegExp(`^\\s{0,${fence[1].length}}`);
       const codeLines: string[] = [];
       i++;
       while (i < lines.length && !lines[i].trim().startsWith('```')) {
-        codeLines.push(lines[i]);
+        codeLines.push(lines[i].replace(indent, ''));
         i++;
       }
       i++; // skip closing ```

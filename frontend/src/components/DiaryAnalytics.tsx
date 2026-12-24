@@ -145,7 +145,6 @@ export default function DiaryAnalytics({ onBack }: { onBack: () => void }) {
         <BarChart3 className="w-5 h-5 text-[#8c6239]" />
         <div>
           <h2 className="text-xl font-bold">{t('stats.title')}</h2>
-          <p className="text-xs text-[#2d2926]/55 font-sans">{t('stats.subtitle')}</p>
         </div>
       </div>
 
@@ -154,7 +153,7 @@ export default function DiaryAnalytics({ onBack }: { onBack: () => void }) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm"><span className="text-2xl font-bold text-[#8c6239]">{stats.datedCount}</span> {t('stats.datedEntries')}</p>
-              <p className="text-[11px] font-sans text-[#2d2926]/55 mt-0.5">
+              <p className="text-xs font-sans text-[#2d2926]/55 mt-0.5">
                 {t('stats.rangeSummary', { first: stats.first, last: stats.last, periods: stats.periods.length, active: stats.activePeriods, unit: grainUnit })}
               </p>
             </div>
@@ -183,7 +182,7 @@ export default function DiaryAnalytics({ onBack }: { onBack: () => void }) {
                   })}
                 </g>)}
                 {stats.periods.map(([key], index) => showLabel(key, index)
-                  ? <text key={key} x={x(index)} y={chartHeight + 5} textAnchor="middle" fontSize="10" fill="#6b625b">{formatPeriod(key)}</text>
+                  ? <text key={key} x={x(index)} y={chartHeight + 5} textAnchor="middle" fontSize="12" fill="#6b625b">{formatPeriod(key)}</text>
                   : null)}
               </svg>
             </div>
@@ -193,7 +192,6 @@ export default function DiaryAnalytics({ onBack }: { onBack: () => void }) {
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div>
                 <h3 className="text-base font-bold">{t('stats.tagTrend')}</h3>
-                <p className="text-xs text-[#2d2926]/55 font-sans">{t('stats.tagTrendHint')}</p>
               </div>
               <div className="flex items-center gap-3 text-xs font-sans">
                 <span className="whitespace-nowrap">{t('stats.tag')}</span>
@@ -210,7 +208,7 @@ export default function DiaryAnalytics({ onBack }: { onBack: () => void }) {
               <div className="flex items-end" style={{ minWidth: Math.max(570, stats.periods.length * step), height: 140 }}>
                 {stats.periods.map(([key, period], index) => {
                   const count = period.tags.get(activeTag) || 0;
-                  return <div key={key} className="shrink-0 flex flex-col items-center justify-end h-full gap-1 text-[10px] font-sans" style={{ width: step }} title={`${formatPeriod(key)}: ${t('common.entriesCount', { count })}`}>
+                  return <div key={key} className="shrink-0 flex flex-col items-center justify-end h-full gap-1 text-[12px] font-sans" style={{ width: step }} title={`${formatPeriod(key)}: ${t('common.entriesCount', { count })}`}>
                     <span className={count ? '' : 'invisible'}>{count}</span>
                     <div className={`${grain === 'day' ? 'w-3' : 'w-5'} bg-[#8c6239] rounded-t`} style={{ height: `${Math.max(count ? 3 : 0, count / maxTagCount * 92)}px` }} />
                     <span className={`whitespace-nowrap text-[#2d2926]/60 ${showLabel(key, index) ? '' : 'invisible'}`}>{formatPeriod(key)}</span>
@@ -222,8 +220,7 @@ export default function DiaryAnalytics({ onBack }: { onBack: () => void }) {
 
           <div className="grid md:grid-cols-2 gap-7">
             <section>
-              <h3 className="text-base font-bold mb-1">{t('stats.moodShare')}</h3>
-              <p className="text-xs text-[#2d2926]/55 mb-3 font-sans">{t('stats.moodShareHint')}</p>
+              <h3 className="text-base font-bold mb-3">{t('stats.moodShare')}</h3>
               <div className="space-y-3">
                 {stats.moods.map(([mood, count], index) => <div key={mood} className="text-xs font-sans">
                   <div className="flex justify-between mb-1"><span>{getMoodDisplay(mood)}</span><span>{t('common.entriesCount', { count })} · {Math.round(count / stats.datedCount * 100)}%</span></div>
@@ -232,8 +229,7 @@ export default function DiaryAnalytics({ onBack }: { onBack: () => void }) {
               </div>
             </section>
             <section>
-              <h3 className="text-base font-bold mb-1">{t('stats.topTags')}</h3>
-              <p className="text-xs text-[#2d2926]/55 mb-3 font-sans">{t('stats.topTagsHint')}</p>
+              <h3 className="text-base font-bold mb-3">{t('stats.topTags')}</h3>
               {stats.tags.length === 0 ? <p className="text-sm text-[#2d2926]/55">{t('stats.noTags')}</p> : <ol className="space-y-2">{stats.tags.slice(0, 10).map(([tag, count], index) => <li key={tag} className="flex items-center gap-2 text-sm"><span className="w-5 text-[#8c6239]">{index + 1}.</span><span className="flex-1 truncate">#{tag}</span><span className="text-xs font-sans text-[#2d2926]/60">{t('common.entriesCount', { count })}</span></li>)}</ol>}
             </section>
           </div>

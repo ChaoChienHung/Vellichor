@@ -327,7 +327,7 @@ class SqliteNoteRepo(NoteRepo):
         for r in rows:
             yield _note_row(r)
 
-    def list_bookmarks(
+    def list_sticky_notes(
         self, *, user_id: str, entry_id: str, include_finished: bool = False, limit: int = 200
     ) -> Iterable[NoteRow]:
         clause = "" if include_finished else " AND done = 0"
@@ -353,7 +353,7 @@ class SqliteNoteRepo(NoteRepo):
             yield _note_row(r)
 
     def delete_for_entry(self, *, user_id: str, entry_id: str) -> int:
-        """Drop the bookmarks stuck on an entry; returns how many went."""
+        """Drop the sticky notes stuck on an entry; returns how many went."""
         cur = self.conn.execute(
             "DELETE FROM notes WHERE user_id = ? AND entry_id = ?", (user_id, entry_id)
         )

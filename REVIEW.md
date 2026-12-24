@@ -20,16 +20,36 @@
   - [x] 2026-12-23 已對 Vault 的 `vellichor.db` 跑完 `migrate-mood-notes`：57 筆全部搬進新欄位、0 筆仍為舊格式、`integrity_check` = ok，WAL 已 checkpoint 並提交（`Vellichor-Vault` 的 `79f5f0b`）。
   - Review 重點：寫作頁與 Ledger 的札記顯示（已在瀏覽器用暫存 DB 驗過新舊兩種資料）。
 
-- [ ] 2026-12-23 便箋與書籤（`docs/specs/notes-spec.md` 的實作）
+- [ ] 2026-12-24 桌面一頁高、文具 hover、文案與字級（`docs/tech/frontend.md` §5.4、§5.6、§6）
+  - [x] `lg` 以上整頁剛好一個畫面高，外層不捲動；矮於 600px 才恢復捲動。頁尾移除。
+  - [x] 便箋、封蠟印章、墨水瓶：加上靜態判定層，影子留在桌面並與本體同步，不再互相切穿或閃爍。
+  - [x] 中英文文案精簡，刪除重複資訊：頁首徽章與歡迎詞、撰寫頁的加密狀態框與提示、開啟頁面的提示訊息、文末識別碼（標題列已有）。
+  - [x] 印章的銅牌由「審計」改為「設定」，與它開啟的視窗一致。
+  - [x] 介面最小 12px，內文 17px；墨水設定的「字級」原本只影響預覽，現在會套用到本文。
+  - [x] 闔上時兩側器具靠近封面，翻開時同時往外退（§5.6）。
+  - [x] 目錄每頁放四篇，卡片依書頁高度平分空間；摘要不再露出連結的識別碼（§6.2）。
+  - [x] 墨水瓶重畫成一張 SVG，瓶身與墨水的形狀對得起來；標籤是品牌包裝，不隨語言切換。
+  - [x] 便箋改為**筆記本**（`docs/specs/notes-spec.md`）：蓋住整本日記的大開本，左頁目錄、右頁 Markdown 內容；可加入 `docs/guide/` 的兩份指南。取代下方 2026-12-23 兩項裡的浮動便箋與便箋塊；schema 與 API 沒變，舊便箋直接成為頁面。
+  - [x] Markdown 排版支援清單裡縮排的程式碼區塊。
+  - Review 重點：刪掉的說明有沒有哪一句其實想留；器具移動的速度與距離；印章之後要做什麼（目前仍開設定）。
+
+- [ ] 2026-12-23 便條紙改名與桌面便箋塊（接在上一項之後的調整）
+  - [x] 貼在隨筆上的待辦從「書籤」改名為「便條紙」。這個 repo 的「書籤」已經是書口那組標記讀到哪的絲帶（`frontend.md` §5.7），而且語意本來就不同：書籤標位置，便條紙標還沒做完的事。程式碼、UI、文件一致：`list_bookmarks` → `list_sticky_notes`、`BookmarkRibbon.tsx` → `EntryStickyNotes.tsx`、i18n `notes.bookmark*` → `notes.slip*`。絲帶那組一個字沒動。
+  - [x] 預設顏色改成便利貼黃（`--color-postit`，`#e8d58b`），卡片整張上色而不只是左邊一條。
+  - [x] 便箋的入口從頁首按鈕改成桌面右側文具那排的一疊便條紙（`NotePadBlock3D`，和封蠟印章、墨水瓶同一組樣式與銅牌）。Ctrl／Cmd + J 保留。
+  - [x] 兩條測試的排序斷言改成依「是不是貼在某篇上」分，不依內容字序——改名會動到字序，分類不會。
+  - Review 重點：便條紙這個詞；黃色在這套懷舊色票裡會不會太跳；便箋塊放在桌上（手機上會掉到書本下方那一排）。
+
+- [ ] 2026-12-23 便箋與便條紙（`docs/specs/notes-spec.md` 的實作）
   - [x] `notes` 表與 `SqliteNoteRepo`：每個查詢都在自己的 `WHERE` 以 `user_id` 過濾；`NotesService` 是唯一解密筆記的地方，內文與隨筆共用同一把 key。
   - [x] **re-key 涵蓋筆記**：和隨筆、心情札記在同一個交易裡重加密。
-  - [x] **匯出／匯入涵蓋筆記**：明文備份放 JSON 頂層 `notes`，加密備份放 ZIP 內的 `notes.vellichor`。書籤的 `entry_id` 匯入時重新對應到新寫入的隨筆；對不到的變成便箋而不是被丟掉（回報的 `loosened` 就是張數）。Markdown 與單篇 `.vellichor` 不帶筆記，已寫進 api-spec。
-  - [x] 刪除隨筆時在同一個交易裡刪掉它的書籤，便箋不受影響。
+  - [x] **匯出／匯入涵蓋筆記**：明文備份放 JSON 頂層 `notes`，加密備份放 ZIP 內的 `notes.vellichor`。便條紙的 `entry_id` 匯入時重新對應到新寫入的隨筆；對不到的變成便箋而不是被丟掉（回報的 `loosened` 就是張數）。Markdown 與單篇 `.vellichor` 不帶筆記，已寫進 api-spec。
+  - [x] 刪除隨筆時在同一個交易裡刪掉它的便條紙，便箋不受影響。
   - [x] `/api/notes` 四個端點（`GET`／`POST`／`PATCH`／`DELETE`），PATCH 只改 body 裡出現的欄位；業務邏輯留在 service 層。
   - [x] CLI `note list`／`new`／`set`／`rm`，匯出匯入一併帶上筆記。
-  - [x] 前端：`FloatingNotePad`（Ctrl／Cmd + J、非 modal、可拖動、Esc 收起、1.2 秒 debounce）與 `BookmarkRibbon`（閱讀與執筆視圖，可勾掉）。頁首另加便箋按鈕，因為手機沒有鍵盤。
-  - [x] `tests/test_notes.py` 共 14 項：`user_id` 隔離、內文不以明文落盤、便箋與書籤的分辨與預設過濾、釘選排序、更新不動沒給的欄位、刪隨筆連帶書籤、re-key 後仍可解密且密文確實換過、JSON 與加密 ZIP 來回、孤兒書籤變便箋。
-  - Review 重點：Ctrl／Cmd + J 這個快捷鍵；書籤面板掛在工具列（而不是真的從書口露出一角）；對不到隨筆的書籤變成便箋這個取捨。
+  - [x] 前端：`FloatingNotePad`（Ctrl／Cmd + J、非 modal、可拖動、Esc 收起、1.2 秒 debounce）與 `EntryStickyNotes`（閱讀與執筆視圖，可勾掉）。頁首另加便箋按鈕，因為手機沒有鍵盤。
+  - [x] `tests/test_notes.py` 共 14 項：`user_id` 隔離、內文不以明文落盤、便箋與便條紙的分辨與預設過濾、釘選排序、更新不動沒給的欄位、刪隨筆連帶便條紙、re-key 後仍可解密且密文確實換過、JSON 與加密 ZIP 來回、孤兒便條紙變便箋。
+  - Review 重點：Ctrl／Cmd + J 這個快捷鍵；便條紙面板掛在工具列（而不是真的從書口露出一角）；對不到隨筆的便條紙變成便箋這個取捨。
 
 - [ ] 2026-12-23 CLI 補上免密碼指令與非互動執行
   - [x] 密碼來源：`VELLICHOR_PASSWORD` > 密碼檔（`--password-file`、`VELLICHOR_SECRET_FILE`，預設 gitignored 的 `secret.txt`，取第一行非空非註解）> 互動輸入。`--username` 可改用 `.env` 的 `VELLICHOR_USERNAME`。
@@ -39,12 +59,12 @@
   - [x] `tests/test_cli_runtime.py` 共 14 項：密碼檔與帳號的解析優先序、有密碼檔時不跳互動提示、環境變數壓過密碼檔、缺帳號時的錯誤訊息、`status`／`checkpoint`／`users` 的回報。
   - Review 重點：要不要真的建立 `secret.txt`（等於把主密碼以明文留在磁碟上）；`status` 回報絕對路徑是否可接受。
 
-- [ ] 2026-12-23 筆記規格：便箋與書籤（`docs/specs/notes-spec.md`）
-  - [x] 定義兩種筆記共用一張 `notes` 表，差別在 `entry_id` 是否為 NULL：便箋自由漂浮（浮動、非 modal、快捷鍵叫出），書籤貼在某一篇上標記還沒做完的事（側邊欄、可勾掉）。
+- [ ] 2026-12-23 筆記規格：便箋與便條紙（`docs/specs/notes-spec.md`）
+  - [x] 定義兩種筆記共用一張 `notes` 表，差別在 `entry_id` 是否為 NULL：便箋自由漂浮（浮動、非 modal、快捷鍵叫出），便條紙貼在某一篇上標記還沒做完的事（側邊欄、可勾掉）。
   - [x] Schema、加密契約（與隨筆共用同一把 key）、API 四個端點、前端兩個介面與存檔節流。
   - [x] 記下兩條會造成資料遺失的硬傷：re-key 與匯出／匯入都必須涵蓋 notes。實作子項已進 `TODO.md`。
   - [x] 順手修正 `TODO.md` 一條過時項目：`mood`／`tags` 其實已是 `entries` 的欄位且讀寫完整，真正還混在 content 字串裡的只剩心情札記。
-  - Review 重點：便箋與書籤的命名；書籤刻意不做頁內位置（字元偏移量會在隨筆被編輯時錯位）這個取捨；尚未實作，所以 `AGENTS.md`、`rules/non-regression-rules.md`、`rules/verification-rules.md` 與 `api-spec.md` 都還沒動。
+  - Review 重點：便箋與便條紙的命名；便條紙刻意不做頁內位置（字元偏移量會在隨筆被編輯時錯位）這個取捨；尚未實作，所以 `AGENTS.md`、`rules/non-regression-rules.md`、`rules/verification-rules.md` 與 `api-spec.md` 都還沒動。
 
 - [ ] 2026-12-19 前端十項修正（見 `docs/tech/frontend.md` §6）
   - [x] Ledger 卡片固定大小；頁碼可輸入跳頁；「撰寫新篇」改為「撰寫」。書本頁面加高（`min(640–660px,82vh)`），768px 高視窗也能放 4 張卡片。

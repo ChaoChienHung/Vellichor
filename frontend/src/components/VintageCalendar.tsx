@@ -163,7 +163,7 @@ export default function VintageCalendar({ value, onChange, className = '', label
       >
         <Calendar className="w-4 h-4 text-[#c4a484] group-hover:text-[#2d2926] transition-colors shrink-0" />
         <span className="text-sm font-serif text-[#1a1a1a] tracking-wide">{displayDate}</span>
-        <span className="ml-auto text-[10px] font-sans text-[#2d2926]/40 uppercase tracking-widest select-none">
+        <span className="ml-auto text-[12px] font-sans text-[#2d2926]/40 uppercase tracking-widest select-none">
           {value ? parseISO(value).year : ''}
         </span>
       </button>
@@ -245,7 +245,7 @@ export default function VintageCalendar({ value, onChange, className = '', label
               {WEEKDAYS.map((wd, i) => (
                 <div
                   key={wd}
-                  className={`text-center text-[10px] font-sans font-medium tracking-wider select-none py-1
+                  className={`text-center text-[12px] font-sans font-medium tracking-wider select-none py-1
                     ${i === 0 ? 'text-[#a65d5d]/70' : i === 6 ? 'text-[#a65d5d]/70' : 'text-[#2d2926]/40'}`}
                 >
                   {wd}
@@ -324,12 +324,12 @@ export default function VintageCalendar({ value, onChange, className = '', label
               <button
                 type="button"
                 onClick={goToday}
-                className="text-[10px] font-sans text-[#c4a484] hover:text-[#2d2926] transition-colors 
+                className="text-[12px] font-sans text-[#c4a484] hover:text-[#2d2926] transition-colors 
                            tracking-wider uppercase cursor-pointer"
               >
                 ● {t('cal.today')}
               </button>
-              <span className="text-[10px] font-serif text-[#2d2926]/30 italic select-none tracking-wide">
+              <span className="text-[12px] font-serif text-[#2d2926]/30 italic select-none tracking-wide">
                 Vellichor
               </span>
             </div>

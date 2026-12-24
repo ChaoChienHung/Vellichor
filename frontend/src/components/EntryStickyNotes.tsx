@@ -1,24 +1,25 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Bookmark, Check, Plus, Trash2, X } from 'lucide-react';
+import { Check, Plus, StickyNote, Trash2, X } from 'lucide-react';
 import { Note } from '../types';
 import { createNote, deleteNote, listNotes, updateNote } from '../utils/api';
 import { useI18n } from '../i18n';
 
 interface Props {
   entryId: string;
-  /** Shown while reading and while writing; the ribbon sticks out of the fore-edge. */
+  /** Shown while reading and while writing, beside the entry's other actions. */
   className?: string;
 }
 
 /**
- * Bookmarks stuck on one entry: what this piece still needs.
+ * The sticky notes on one entry: what this piece still needs.
  *
- * A tab peeks out of the book's fore-edge; clicking it opens the list, where
- * each item can be ticked off. Ticked ones drop out of the list, which is the
- * point — the list is what is left to do, not a history.
+ * Deliberately not called a bookmark — a bookmark marks a place to come back
+ * to, while these are jobs stuck to the page. (The book's own ribbon bookmarks,
+ * which do mark places, are a different thing entirely.) Ticked ones drop out
+ * of the list, which is the point: the list is what is left to do, not history.
  */
-export default function BookmarkRibbon({ entryId, className = '' }: Props) {
+export default function EntryStickyNotes({ entryId, className = '' }: Props) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -87,13 +88,15 @@ export default function BookmarkRibbon({ entryId, className = '' }: Props) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label={t('notes.bookmarkTitle')}
+        aria-label={t('notes.slipTitle')}
         aria-expanded={open}
-        className="group flex items-center gap-1.5 px-2 py-1 rounded-sm border border-[#2d2926]/20 bg-[#ebd7c4]/50 hover:bg-[#ebd7c4] transition-colors"
+        className={`group flex items-center gap-1.5 px-2 py-1 rounded-sm border border-[#2d2926]/20 transition-colors ${
+          notes.length ? 'bg-[#e8d58b]/70 hover:bg-[#e8d58b]' : 'bg-[#ebd7c4]/50 hover:bg-[#ebd7c4]'
+        }`}
       >
-        <Bookmark size={13} className="text-[#8c6239]" fill={notes.length ? 'currentColor' : 'none'} />
-        <span className="text-[0.65rem] font-sans tracking-[0.14em] uppercase text-[#2d2926]/75">
-          {notes.length > 0 ? t('notes.bookmarkCount', { count: notes.length }) : t('notes.bookmarkTitle')}
+        <StickyNote size={13} className="text-[#8c6239]" fill={notes.length ? '#e8d58b' : 'none'} />
+        <span className="text-[12px] font-sans tracking-[0.14em] uppercase text-[#2d2926]/75">
+          {notes.length > 0 ? t('notes.slipCount', { count: notes.length }) : t('notes.slipTitle')}
         </span>
       </button>
 
@@ -106,12 +109,12 @@ export default function BookmarkRibbon({ entryId, className = '' }: Props) {
             transition={{ duration: 0.18 }}
             // Opens rightward from the tab: anchoring it to the right edge pushed it
             // off the page and the book's own overflow clipped it.
-            className="absolute left-0 top-full mt-1.5 z-30 w-[min(18rem,70vw)] rounded-sm border border-[#2d2926]/30 select-text"
-            style={{ background: '#fcfaf7', boxShadow: '0 14px 32px -16px rgba(45,41,38,0.5)' }}
+            className="absolute left-0 top-full mt-1.5 z-30 w-[min(18rem,70vw)] rounded-sm border border-[#2d2926]/25 select-text"
+            style={{ background: '#f6ecc4', boxShadow: '0 14px 32px -16px rgba(45,41,38,0.5)' }}
           >
-            <div className="flex items-center justify-between px-3 py-2 border-b border-[#2d2926]/15 bg-[#ebd7c4]/50">
-              <span className="text-[0.68rem] font-sans tracking-[0.16em] uppercase text-[#2d2926]/75">
-                {t('notes.bookmarkTitle')}
+            <div className="flex items-center justify-between px-3 py-2 border-b border-[#2d2926]/15 bg-[#e8d58b]/70">
+              <span className="text-[12px] font-sans tracking-[0.16em] uppercase text-[#2d2926]/75">
+                {t('notes.slipTitle')}
               </span>
               <button
                 type="button"
@@ -135,7 +138,7 @@ export default function BookmarkRibbon({ entryId, className = '' }: Props) {
                     }
                   }}
                   rows={2}
-                  placeholder={t('notes.bookmarkPlaceholder')}
+                  placeholder={t('notes.slipPlaceholder')}
                   className="flex-1 resize-none bg-transparent text-sm leading-relaxed text-[#1a1a1a] placeholder:text-[#2d2926]/40 border-b border-dashed border-[#2d2926]/25 focus:outline-none focus:border-[#8c6239] py-1"
                 />
                 <button
@@ -149,10 +152,10 @@ export default function BookmarkRibbon({ entryId, className = '' }: Props) {
                 </button>
               </div>
 
-              {error && <p className="text-[0.7rem] font-sans text-[#a65d5d]">{error}</p>}
+              {error && <p className="text-[12px] font-sans text-[#a65d5d]">{error}</p>}
 
               {notes.length === 0 && !error && (
-                <p className="text-[0.75rem] font-sans text-[#2d2926]/50 py-1">{t('notes.bookmarkEmpty')}</p>
+                <p className="text-xs font-sans text-[#2d2926]/50 py-1">{t('notes.slipEmpty')}</p>
               )}
 
               {notes.map((note) => (

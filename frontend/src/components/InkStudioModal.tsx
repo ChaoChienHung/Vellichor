@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { X, Check, RotateCcw, Droplets, Type, Sparkles, Feather } from 'lucide-react';
 import { InkSettings } from '../types';
-import { INK_COLOR_PRESETS, INK_FONT_PRESETS, DEFAULT_INK_SETTINGS, inkColorLabel, inkFontLabel } from '../utils/inkSettings';
+import { INK_COLOR_PRESETS, INK_FONT_PRESETS, DEFAULT_INK_SETTINGS, inkColorLabel, inkFontLabel, inkTextSize } from '../utils/inkSettings';
 import { useI18n } from '../i18n';
 import type { MessageKey } from '../i18n/messages';
 
@@ -75,13 +75,7 @@ export default function InkStudioModal({
             <div>
               <h2 className="text-base font-bold tracking-wide flex items-center gap-2">
                 <span>{t('inkStudio.title')}</span>
-                <span className="text-[10px] font-sans bg-[#c4a484]/20 text-[#ebd7c4] px-1.5 py-0.5 rounded-md border border-[#c4a484]/30">
-                  Calligraphy Studio
-                </span>
               </h2>
-              <p className="text-[11px] text-[#ebd7c4]/70 font-sans mt-0.5">
-                {t('inkStudio.subtitle')}
-              </p>
             </div>
           </div>
           <button
@@ -113,18 +107,6 @@ export default function InkStudioModal({
               <div className="absolute inset-0 bg-repeat opacity-10 mix-blend-multiply pointer-events-none" />
 
               <div className="relative z-10 space-y-2">
-                <div className="flex items-center justify-between border-b border-[#2d2926]/10 pb-1.5">
-                  <span className="text-[10px] font-sans font-medium text-[#2d2926]/60">
-                    {t('inkStudio.sampleMeta')}
-                  </span>
-                  <span 
-                    className="text-[11px] font-sans px-2 py-0.5 rounded-md border border-[#2d2926]/15 bg-white/60 font-semibold"
-                    style={{ color: settings.color }}
-                  >
-                    {t('inkStudio.inkLabel', { color: inkColorLabel(settings, t), font: inkFontLabel(settings, t) })}
-                  </span>
-                </div>
-
                 <h4 
                   className="text-lg font-bold tracking-tight transition-colors duration-200"
                   style={{
@@ -136,12 +118,11 @@ export default function InkStudioModal({
                 </h4>
 
                 <p 
-                  className={`leading-relaxed transition-all duration-200 ${
-                    settings.fontSize === 'sm' ? 'text-xs' : settings.fontSize === 'lg' ? 'text-base' : 'text-sm'
-                  }`}
+                  className="text-base leading-relaxed transition-all duration-200"
                   style={{
                     color: settings.color,
                     fontFamily: settings.fontFamily,
+                    ...inkTextSize(settings),
                   }}
                 >
                   {t('inkStudio.sampleBody')}
@@ -157,7 +138,7 @@ export default function InkStudioModal({
                 <Droplets className="w-3.5 h-3.5 text-[#8c6239]" />
                 <span>{t('inkStudio.colors')}</span>
               </span>
-              <span className="text-[11px] text-[#8c6239] font-normal lowercase font-serif">
+              <span className="text-xs text-[#8c6239] font-normal lowercase font-serif">
                 {t('inkStudio.current', { name: inkColorLabel(settings, t), color: settings.color })}
               </span>
             </label>
@@ -184,11 +165,8 @@ export default function InkStudioModal({
                     >
                       {isSelected && <Check className="w-3.5 h-3.5 text-white drop-shadow-md" />}
                     </div>
-                    <span className="text-[11px] font-bold text-[#1a1a1a] mt-1.5 truncate max-w-full">
+                    <span className="text-xs font-bold text-[#1a1a1a] mt-1.5 truncate max-w-full">
                       {t(`ink.color.${presetIdx}` as MessageKey)}
-                    </span>
-                    <span className="text-[9px] text-[#2d2926]/60 font-sans truncate max-w-full">
-                      {t(`ink.colorDesc.${presetIdx}` as MessageKey)}
                     </span>
                   </button>
                 );
@@ -239,9 +217,6 @@ export default function InkStudioModal({
                       </span>
                       {isSelected && <Check className="w-4 h-4 text-[#8c6239]" />}
                     </div>
-                    <p className="text-[10px] text-[#2d2926]/60 font-sans mt-0.5">
-                      {t(`ink.fontDesc.${fontIdx}` as MessageKey)}
-                    </p>
                   </button>
                 );
               })}

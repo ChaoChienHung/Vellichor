@@ -53,7 +53,7 @@ def init_db(conn: sqlite3.Connection) -> None:
 
         CREATE INDEX IF NOT EXISTS idx_entries_created_at ON entries(created_at);
 
-        -- 筆記：entry_id 為 NULL 是便箋（自由漂浮），非 NULL 是貼在該篇上的書籤。
+        -- 筆記：entry_id 為 NULL 是筆記本頁，非 NULL 是貼在該篇上的便條紙。
         -- 內文與隨筆共用同一把由主密碼衍生的 key，明文只存在於記憶體。
         CREATE TABLE IF NOT EXISTS notes (
             id TEXT PRIMARY KEY,

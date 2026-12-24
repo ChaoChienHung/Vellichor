@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Settings, Bell, Clock, FolderArchive, StickyNote } from 'lucide-react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { Settings, Bell, Clock, FolderArchive } from 'lucide-react';
 import { DiaryEntry, UserProfile, BookViewMode, DatabaseState, InkSettings } from '../types';
 import { createEntry, deleteEntry, getState, rekey, updateEntry, updatePenName, getSuggestedUser, apiLogout } from '../utils/api';
 import VellichorBook from './VellichorBook';
@@ -8,10 +8,37 @@ import UserAccountModal from './UserAccountModal';
 import ImportExportModal from './ImportExportModal';
 import DeskUnlockModal from './DeskUnlockModal';
 import InkStudioModal from './InkStudioModal';
-import FloatingNotePad from './FloatingNotePad';
+import Notebook from './Notebook';
 import { getStoredInkSettings, saveStoredInkSettings, inkColorLabel, inkFontLabel } from '../utils/inkSettings';
 import { useI18n } from '../i18n';
-import { PenTray3D, WaxSealAndAudit3D, CrystalInkwell3D } from './Stationery3D';
+import { PenTray3D, WaxSealAndAudit3D, CrystalInkwell3D, Notebook3D } from './Stationery3D';
+
+/** Closed cover width on lg+ (see VellichorBook) and the air left between it and the tools. */
+const CLOSED_BOOK_WIDTH = 510;
+const TOOL_REST_GAP = 12;
+
+/**
+ * How far the tools beside the book move in while it is closed: the empty part
+ * of the constant stage on each side, minus a little air. The stage itself
+ * never changes size, so this is a pure transform. Stacked layouts get 0.
+ */
+function useToolRestOffset(stageRef: React.RefObject<HTMLDivElement | null>, mounted: boolean) {
+  const [offset, setOffset] = useState(0);
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || typeof ResizeObserver === 'undefined') return;
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const measure = () => setOffset(wide.matches
+      ? Math.max(0, Math.round((stage.clientWidth - CLOSED_BOOK_WIDTH) / 2 - TOOL_REST_GAP))
+      : 0);
+    const observer = new ResizeObserver(measure);
+    observer.observe(stage);
+    wide.addEventListener('change', measure);
+    measure();
+    return () => { observer.disconnect(); wide.removeEventListener('change', measure); };
+  }, [stageRef, mounted]);
+  return offset;
+}
 
 export default function SkeuomorphicDesk() {
   const { t, locale } = useI18n();
@@ -32,7 +59,7 @@ export default function SkeuomorphicDesk() {
   // Bumped by Ctrl/Cmd+F so the ledger focuses its search box.
   const [searchFocusToken, setSearchFocusToken] = useState(0);
   // The floating pad: not a modal, so the desk stays usable behind it.
-  const [showNotePad, setShowNotePad] = useState(false);
+  const [showNotebook, setShowNotebook] = useState(false);
 
   const loadState = async () => {
     try {
@@ -92,10 +119,8 @@ export default function SkeuomorphicDesk() {
   const handleBookmarkClick = () => {
     if (viewMode === 'open-search') {
       setViewMode('closed');
-      triggerToast(t('toast.bookClosed'));
     } else {
       setViewMode('open-search');
-      triggerToast(t('toast.ledgerOpening'));
     }
   };
 
@@ -103,10 +128,8 @@ export default function SkeuomorphicDesk() {
   const handlePenClick = () => {
     if (viewMode === 'open-write') {
       setViewMode('closed');
-      triggerToast(t('toast.backToDesk'));
     } else {
       setViewMode('open-write');
-      triggerToast(t('toast.writeOpening'));
     }
   };
 
@@ -248,7 +271,7 @@ export default function SkeuomorphicDesk() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'f') return;
-      if (!dbState || needsAuth || showAccountModal || showImportExportModal || showInkModal) return;
+      if (!dbState || needsAuth || showAccountModal || showImportExportModal || showInkModal || showNotebook) return;
       if (viewMode === 'open-write') return;
       e.preventDefault();
       if (viewMode !== 'open-search') setViewMode('open-search');
@@ -256,20 +279,38 @@ export default function SkeuomorphicDesk() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dbState, needsAuth, showAccountModal, showImportExportModal, showInkModal, viewMode]);
+  }, [dbState, needsAuth, showAccountModal, showImportExportModal, showInkModal, showNotebook, viewMode]);
 
-  // Ctrl/Cmd+J: call up the floating pad from any view. Left alone while a
-  // dialog is open, since that would put the pad behind it.
+  // Ctrl/Cmd+J: open the notebook from any view, or put it away. Left alone
+  // while another dialog is open.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'j') return;
       if (!dbState || needsAuth || showAccountModal || showImportExportModal || showInkModal) return;
       e.preventDefault();
-      setShowNotePad((v) => !v);
+      setShowNotebook((v) => !v);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [dbState, needsAuth, showAccountModal, showImportExportModal, showInkModal]);
+
+
+  // Tools rest beside the closed cover and clear the way as the book opens. Opening must
+  // finish before the wide spread appears (the cover's exit takes 0.32s); closing waits
+  // for the pages to fade so the tools do not slide over them. Loading and window
+  // resizing place the tools at once; only opening or closing the book moves them.
+  const stageRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotion();
+  const restOffset = useToolRestOffset(stageRef, Boolean(dbState) || needsAuth);
+  const toolOffset = viewMode === 'closed' ? restOffset : 0;
+  const placedOffset = useRef(restOffset);
+  const remeasured = placedOffset.current !== restOffset;
+  useEffect(() => { placedOffset.current = restOffset; }, [restOffset]);
+  const toolTransition = reducedMotion || remeasured
+    ? { duration: 0 }
+    : viewMode === 'closed'
+      ? { duration: 0.45, delay: 0.2, ease: [0.22, 1, 0.36, 1] as const }
+      : { duration: 0.4, ease: [0.22, 1, 0.36, 1] as const };
 
   if (!dbState && !needsAuth) {
     return (
@@ -290,7 +331,7 @@ export default function SkeuomorphicDesk() {
   const currentEntries = dbState ? dbState.entries : [];
 
   return (
-    <div className="relative min-h-screen bg-[#e5e1da] text-[#1a1a1a] font-serif overflow-hidden select-none flex flex-col justify-between">
+    <div className="relative min-h-screen lg:h-dvh lg:min-h-[600px] bg-[#e5e1da] text-[#1a1a1a] font-serif overflow-hidden select-none flex flex-col justify-between">
       
       {/* 1. SKEUOMORPHIC DESK CONTAINER */}
       {/* Editorial aesthetic desk background */}
@@ -310,7 +351,7 @@ export default function SkeuomorphicDesk() {
       {/* ========================================== */}
       {/* TOP DESK HEADER BAR */}
       {/* ========================================== */}
-      <header className="relative w-full z-20 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-b border-[#2d2926]/12 bg-[#fcfaf7]/50 backdrop-blur-xs select-none">
+      <header className="relative w-full z-20 shrink-0 px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 border-b border-[#2d2926]/12 bg-[#fcfaf7]/50 backdrop-blur-xs select-none">
         
         {/* Editorial style logo title */}
         <div className="flex items-center gap-2.5">
@@ -318,14 +359,9 @@ export default function SkeuomorphicDesk() {
             <span className="font-serif font-bold text-lg">V</span>
           </div>
           <div>
-            <span className="text-base font-serif font-bold tracking-tight text-[#2d2926] flex items-center gap-1.5">
-              <span>Vellichor</span>
-              <span className="bg-[#2d2926]/5 text-[#2d2926] text-[10px] font-sans font-medium px-1.5 py-0.5 rounded-md border border-[#2d2926]/15">
-                {t('desk.badge')}
-              </span>
-            </span>
-            <p className="text-[10.5px] text-[#2d2926]/60 font-sans tracking-wider truncate">
-              {t('desk.welcome')} &nbsp;•&nbsp; {t('desk.signedAs')} <strong>{currentUserProfile.penName}</strong>
+            <span className="block text-lg leading-tight font-serif font-bold tracking-tight text-[#2d2926]">Vellichor</span>
+            <p className="text-xs text-[#2d2926]/65 font-sans tracking-wide truncate">
+              {currentUserProfile.penName}
             </p>
           </div>
         </div>
@@ -333,21 +369,10 @@ export default function SkeuomorphicDesk() {
           {/* Desk Utilities controls */}
           <div className="flex items-center gap-3">
             {/* Time counter */}
-            <div className="hidden md:flex items-center gap-1 bg-[#fcfaf7]/70 px-2.5 py-1 rounded-lg border border-[#2d2926]/10 font-sans text-[10.5px] text-[#2d2926]/80">
+            <div className="hidden md:flex items-center gap-1 bg-[#fcfaf7]/70 px-2.5 py-1 rounded-lg border border-[#2d2926]/10 font-sans text-xs tabular-nums text-[#2d2926]/80">
               <Clock className="w-3.5 h-3.5 text-[#c4a484]" />
-              <span>{t('desk.now')} {currentTime || t('common.loading')}</span>
+              <span>{currentTime || t('common.loading')}</span>
             </div>
-
-            {/* Pads: Ctrl/Cmd+J does the same, but a phone has no keyboard. */}
-            <button
-              onClick={() => setShowNotePad((v) => !v)}
-              aria-pressed={showNotePad}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#2d2926]/20 font-serif text-xs tracking-wide transition-all shadow-xs cursor-pointer hover:scale-[1.02] active:scale-95 ${showNotePad ? 'bg-[#ebd7c4] text-[#2d2926]' : 'bg-[#fcfaf7] hover:bg-[#f4efe6] text-[#2d2926]'}`}
-              title={t('notes.padTitle')}
-            >
-              <StickyNote className="w-3.5 h-3.5 text-[#8b5e3c]" />
-              <span>{t('notes.openPad')}</span>
-            </button>
 
             {/* Import / Export action button */}
             <button
@@ -375,7 +400,7 @@ export default function SkeuomorphicDesk() {
         {/* ========================================== */}
         {/* MAIN DESK PLATFORM (BOOK & STATIONERIES) */}
         {/* ========================================== */}
-        <main className="w-full flex-1 max-w-[1560px] mx-auto px-3 sm:px-5 md:px-8 py-3 md:py-6 flex flex-col justify-center relative">
+        <main className="w-full flex-1 max-w-[1560px] mx-auto px-3 sm:px-5 md:px-8 py-3 md:py-6 lg:py-4 lg:min-h-0 flex flex-col justify-center relative">
           
           {/* PARCHMENT SHEETS & SKETCHES UNDER THE BOOK EDGES */}
           {/* Slipped premium papers with sketched blueprint layout */}
@@ -383,7 +408,6 @@ export default function SkeuomorphicDesk() {
             
             {/* Slipped sheet 1 (angled left) */}
             <div className="absolute left-4 -top-8 w-[240px] h-[160px] bg-[#fcfaf7] border border-[#2d2926]/12 rounded-sm shadow-md transform -rotate-12 opacity-80 flex flex-col justify-between p-3 select-none">
-              <div className="text-[9px] font-sans text-[#2d2926]/40 uppercase tracking-widest">{t('desk.sketch1')}</div>
               <div className="flex-1 flex items-center justify-center opacity-20 mt-1">
                 {/* Fine line sketch layout of a building or mechanism */}
                 <svg className="w-36 h-20 text-[#2d2926]" viewBox="0 0 100 50" fill="none" stroke="currentColor" strokeWidth="0.5">
@@ -394,12 +418,10 @@ export default function SkeuomorphicDesk() {
                   <circle cx="50" cy="25" r="5" />
                 </svg>
               </div>
-              <div className="text-[9px] font-serif text-[#c4a484] italic text-right">{t('desk.sketch1Note')}</div>
             </div>
 
             {/* Slipped sheet 2 (angled right) */}
             <div className="absolute right-4 top-14 w-[280px] h-[180px] bg-[#fcfaf7] border border-[#2d2926]/12 rounded-sm shadow-lg transform rotate-6 opacity-90 flex flex-col justify-between p-3 select-none">
-              <div className="text-[9.5px] font-sans text-[#2d2926]/40 uppercase tracking-widest">{t('desk.sketch2')}</div>
               <div className="flex-1 flex items-center justify-center opacity-25 mt-1">
                 {/* Sketch of library shelves as per the picture */}
                 <svg className="w-44 h-24 text-[#2d2926]" viewBox="0 0 120 60" fill="none" stroke="currentColor" strokeWidth="0.5">
@@ -419,32 +441,33 @@ export default function SkeuomorphicDesk() {
                   <rect x="87" y="21" width="8" height="12" fill="currentColor" fillOpacity="0.3" />
                 </svg>
               </div>
-              <div className="text-[8.5px] font-sans text-[#c4a484] italic text-right">{t('desk.sketch2Note')}</div>
             </div>
           </div>
 
           {/* T-JUNCTION OR INTERACTION COLUMNS (Pens Tray left, Bookmark Top, Ink Bottle right) */}
           <div className={`relative w-full z-10 flex flex-col lg:flex-row items-center justify-center ${
             viewMode !== 'closed' 
-              ? 'gap-3 sm:gap-4 md:gap-5 xl:gap-8 2xl:gap-12' 
-              : 'gap-6 lg:gap-8 xl:gap-12'
-          } my-auto transition-all duration-300`}>
+              ? 'gap-3 sm:gap-4 md:gap-5' 
+              : 'gap-6'
+          } lg:gap-5 xl:gap-8 2xl:gap-12 my-auto transition-all duration-300`}>
             
             {/* ========================================== */}
             {/* LEFT ELEMENT: 3D SOLID CARVED PEN TRAY (DRAFT) */}
             {/* ========================================== */}
+            <motion.div className="shrink-0" initial={false} animate={{ x: toolOffset }} transition={toolTransition}>
             <div className="relative flex flex-row lg:flex-col items-center justify-center select-none shrink-0 pointer-events-auto scale-80 sm:scale-85 md:scale-90 xl:scale-95 2xl:scale-100 origin-center transition-transform duration-300">
               <PenTray3D onDraftClick={handlePenClick} />
             </div>
+            </motion.div>
 
 
             {/* ========================================== */}
             {/* CENTER ELEMENT: THE MASTER VELLICHOR BOOK */}
             {/* ========================================== */}
-            <div className="relative flex-1 min-w-0 flex justify-center items-center w-full max-w-[980px] xl:max-w-[1020px] 2xl:max-w-[1100px]">
+            <div ref={stageRef} className="relative flex-1 min-w-0 flex justify-center items-center w-full max-w-[980px] xl:max-w-[1020px] 2xl:max-w-[1100px]">
               
               {/* BOOKMARK TASSEL AT TOP (Clickable tab to see list/search pages) */}
-              <div className="absolute -top-10 left-1/2 -translate-x-[90px] w-14 flex flex-col items-center select-none z-30 pointer-events-auto">
+              <div className="absolute -top-10 lg:-top-6 left-1/2 -translate-x-[90px] w-14 flex flex-col items-center select-none z-30 pointer-events-auto">
                 <button
                   onClick={handleBookmarkClick}
                   title={t('desk.bookmarkTitle')}
@@ -453,7 +476,7 @@ export default function SkeuomorphicDesk() {
                   {/* Ribbon band sticking straight up out of the book cover */}
                   <div className="w-6 h-12 bg-[#2d2926] rounded-t-xs flex items-center justify-center shadow-md border-x border-[#1a1a1a] hover:bg-[#1a1a1a] transition-colors cursor-pointer select-none">
                     {/* Beautiful gold monogram icon stamped on leather ribbon */}
-                    <span className="text-[10px] text-[#c4a484] font-serif font-bold group-hover:scale-105 transition-transform select-none">L</span>
+                    <span className="text-[12px] text-[#c4a484] font-serif font-bold group-hover:scale-105 transition-transform select-none">L</span>
                   </div>
                   
                   {/* Thick bundle of leather fringes dangling down (the tassel from reference image) */}
@@ -470,7 +493,7 @@ export default function SkeuomorphicDesk() {
                     </div>
                   </div>
 
-                  <div className="absolute -top-6 bg-[#2d2926] text-[#fcfaf7] rounded-md px-1.5 py-0.5 text-[9px] uppercase tracking-wider font-sans font-bold select-none border border-[#c4a484]/40 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="absolute -top-6 bg-[#2d2926] text-[#fcfaf7] rounded-md px-1.5 py-0.5 text-[12px] uppercase tracking-wider font-sans font-bold select-none border border-[#c4a484]/40 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
                     {t('desk.bookmark')}
                   </div>
                 </button>
@@ -484,11 +507,6 @@ export default function SkeuomorphicDesk() {
                 securityLogs={dbState ? dbState.securityLogs : []}
                 setViewMode={(mode) => {
                   setViewMode(mode);
-                  if (mode !== 'closed') {
-                    triggerToast(mode === 'open-write' ? t('toast.writeOpening') : t('toast.ledgerOpening'));
-                  } else {
-                    triggerToast(t('toast.bookClosed'));
-                  }
                 }}
                 onSaveEntry={handleSaveEntry}
                 onDeleteEntry={handleDeleteEntry}
@@ -503,25 +521,31 @@ export default function SkeuomorphicDesk() {
 
 
             {/* ========================================== */}
-            {/* RIGHT ELEMENT: 3D WAX SEAL (AUDIT) & 3D CRYSTAL INKWELL (INK) */}
+            {/* RIGHT ELEMENT: NOTEBOOK, WAX SEAL (AUDIT) & CRYSTAL INKWELL (INK) */}
             {/* ========================================== */}
+            <motion.div className="shrink-0" initial={false} animate={{ x: -toolOffset }} transition={toolTransition}>
             <div className="relative flex flex-row lg:flex-col items-center justify-center gap-2.5 sm:gap-3.5 xl:gap-5 select-none shrink-0 pointer-events-auto scale-80 sm:scale-85 md:scale-90 xl:scale-95 2xl:scale-100 origin-center transition-transform duration-300">
-              {/* 1. 3D Wax Seal & Turned Wood Brass Stamp (Audit) */}
+              {/* 1. Notebook */}
+              <Notebook3D
+                onOpen={() => setShowNotebook((v) => !v)}
+                active={showNotebook}
+              />
+
+              {/* 2. 3D Wax Seal & Turned Wood Brass Stamp (Audit) */}
               <WaxSealAndAudit3D
                 onAuditClick={() => {
                   setShowAccountModal(true);
-                  triggerToast(t('toast.settingsOpened'));
                 }}
               />
 
-              {/* 2. 3D Faceted Crystal Inkwell (Ink) */}
+              {/* 3. 3D Faceted Crystal Inkwell (Ink) */}
               <CrystalInkwell3D
                 onInkClick={() => {
                   setShowInkModal(true);
-                  triggerToast(t('toast.inkOpened'));
                 }}
               />
             </div>
+            </motion.div>
 
           </div>
 
@@ -534,6 +558,7 @@ export default function SkeuomorphicDesk() {
       <AnimatePresence>
         {showAccountModal && (
           <UserAccountModal
+            key="settings"
             currentUser={currentUserProfile}
             securityLogs={dbState ? dbState.securityLogs : []}
             onUpdateUser={handleUpdateUserProfile}
@@ -544,6 +569,7 @@ export default function SkeuomorphicDesk() {
         )}
         {showImportExportModal && (
           <ImportExportModal
+            key="import-export"
             entries={currentEntries}
             currentUser={currentUserProfile}
             defaultTab={importExportTab}
@@ -554,6 +580,7 @@ export default function SkeuomorphicDesk() {
         )}
         {showInkModal && (
           <InkStudioModal
+            key="ink"
             currentSettings={inkSettings}
             onSave={(newSettings) => {
               setInkSettings(newSettings);
@@ -565,9 +592,20 @@ export default function SkeuomorphicDesk() {
         )}
         {/* Not inside the modal stack: the pad floats over the desk and leaves it usable. */}
         {dbState && !needsAuth && (
-          <FloatingNotePad open={showNotePad} onClose={() => setShowNotePad(false)} />
+          <Notebook
+            key="notebook"
+            open={showNotebook}
+            onClose={() => setShowNotebook(false)}
+            onOpenEntry={(id) => {
+              setShowNotebook(false);
+              setActiveEntryId(id);
+              setViewMode('open-search');
+            }}
+            inkSettings={inkSettings}
+          />
         )}
         <DeskUnlockModal
+          key="unlock"
           isOpen={needsAuth}
           suggestedUsername={suggestedUser}
           onSuccess={() => {
@@ -597,14 +635,6 @@ export default function SkeuomorphicDesk() {
       </AnimatePresence>
 
 
-      {/* ========================================== */}
-      {/* BOTTOM FOOTER STATUS */}
-      {/* ========================================== */}
-      <footer className="relative w-full z-10 py-3 text-center border-t border-[#2d2926]/10 bg-[#fcfaf7]/20 font-serif text-[11px] text-[#2d2926]/65 tracking-wider select-none">
-        <div>
-          {t('desk.footer')}
-        </div>
-      </footer>
 
     </div>
   );

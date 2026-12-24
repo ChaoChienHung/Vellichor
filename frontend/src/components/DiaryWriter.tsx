@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  PenTool, Calendar, Shield, Sparkles, Check, Bookmark, FileText, Feather,
+  PenTool, Calendar, Sparkles, Check, Bookmark, FileText, Feather,
   Image as ImageIcon, Bold, Italic, Heading, Quote, List, ListOrdered, Eye, Edit3,
   UploadCloud, CheckSquare, Loader2, Plus, X, BookOpen, Search, Link2, Hash, ChevronDown, Droplets
 } from 'lucide-react';
@@ -11,8 +11,9 @@ import PenScribbleAnimation from './PenScribbleAnimation';
 import {
   DEFAULT_MOODS, PRESET_MOOD_ICONS, MoodOption, defaultTags, getMoodDisplay, moodName
 } from '../utils/moods';
+import { inkTextSize } from '../utils/inkSettings';
 import { useI18n } from '../i18n';
-import BookmarkRibbon from './BookmarkRibbon';
+import EntryStickyNotes from './EntryStickyNotes';
 import { compressImage } from '../utils/imageCompressor';
 import MarkdownRenderer from './MarkdownRenderer';
 import VintageCalendar from './VintageCalendar';
@@ -457,12 +458,9 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                   <PenTool className="w-5 h-5 text-[#c4a484]" />
                   <span>{editingEntry ? t('writer.editHeading') : t('writer.newHeading')}</span>
                 </h2>
-                <p className="text-xs text-[#2d2926]/60 mt-1 uppercase tracking-wider font-sans font-medium">
-                  {editingEntry ? 'Vellichor / Revision Mode' : 'Vellichor / Writer Module'}
-                </p>
               </div>
-              {/* 書籤只在改寫既有的一篇時出現：新的一篇還沒有 id 可以貼。 */}
-              {editingEntry && <BookmarkRibbon entryId={editingEntry.id} className="shrink-0" />}
+              {/* 便條紙只在改寫既有的一篇時出現：新的一篇還沒有 id 可以貼。 */}
+              {editingEntry && <EntryStickyNotes entryId={editingEntry.id} className="shrink-0" />}
             </div>
           </div>
 
@@ -483,12 +481,6 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                   <Sparkles className="w-3.5 h-3.5 text-[#c4a484]" />
                   <span>{t('writer.mood')}</span>
                 </label>
-                {/* Active mood chip indicator */}
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#ebd7c4]/30 text-[#2d2926] font-serif font-medium border border-[#2d2926]/12 inline-flex items-center gap-1 shadow-2xs">
-                  <span className="text-[#8c6239] text-[10px]">{t('writer.currentMood')}</span>
-                  <span className="font-semibold">{(() => { const m = allMoods.find(x => x.id === mood); return m ? moodName(m) : mood; })()}</span>
-                  <span className="text-xs leading-none">{allMoods.find(m => m.id === mood)?.icon || ''}</span>
-                </span>
               </div>
               <button
                 type="button"
@@ -528,7 +520,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {/* Name input */}
                       <div className="space-y-1">
-                        <label className="text-[11px] font-sans font-medium text-[#2d2926]/70">{t('writer.moodName')}</label>
+                        <label className="text-xs font-sans font-medium text-[#2d2926]/70">{t('writer.moodName')}</label>
                         <input
                           type="text"
                           value={newMoodName}
@@ -541,7 +533,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
 
                       {/* Icon selector & preview */}
                       <div className="space-y-1">
-                        <label className="text-[11px] font-sans font-medium text-[#2d2926]/70">{t('writer.moodIcon')}</label>
+                        <label className="text-xs font-sans font-medium text-[#2d2926]/70">{t('writer.moodIcon')}</label>
                         <div className="flex items-center gap-2">
                           <input
                             type="text"
@@ -551,7 +543,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                             maxLength={4}
                             className="w-14 text-center text-sm bg-[#fcfaf7] border border-[#2d2926]/20 rounded-lg py-1 focus:outline-none focus:border-[#8c6239]"
                           />
-                          <div className="text-[11px] font-serif text-[#2d2926]/80 flex items-center gap-1 bg-[#ebd7c4]/25 px-2 py-1 rounded-full border border-[#8c6239]/20 truncate">
+                          <div className="text-xs font-serif text-[#2d2926]/80 flex items-center gap-1 bg-[#ebd7c4]/25 px-2 py-1 rounded-full border border-[#8c6239]/20 truncate">
                             <span className="text-[#8c6239]/70">{t('writer.preview')}</span>
                             <span className="font-bold text-[#1a1a1a]">{newMoodName.trim() || t('writer.customMood')}</span>
                             <span>{selectedIcon || '✨'}</span>
@@ -562,7 +554,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
 
                     {/* Preset Emoji Picker Grid */}
                     <div className="space-y-1">
-                      <div className="text-[10px] font-sans text-[#2d2926]/60">{t('writer.iconSuggestions')}</div>
+                      <div className="text-[12px] font-sans text-[#2d2926]/60">{t('writer.iconSuggestions')}</div>
                       <div className="flex flex-wrap gap-1 p-1.5 bg-[#ebd7c4]/15 rounded-lg border border-[#2d2926]/10 max-h-20 overflow-y-auto">
                         {PRESET_MOOD_ICONS.map((ic) => (
                           <button
@@ -629,7 +621,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                           handleDeleteCustomMood(m.id);
                         }}
                         title={t('writer.removeMood', { name: m.name })}
-                        className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#2d2926]/75 hover:bg-[#8c2626] text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-[10px] cursor-pointer shadow-xs leading-none"
+                        className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#2d2926]/75 hover:bg-[#8c2626] text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-[12px] cursor-pointer shadow-xs leading-none"
                       >
                         ×
                       </button>
@@ -647,24 +639,17 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                 <Bookmark className="w-4 h-4 text-[#c4a484]" />
                 <span>{t('writer.tags')}</span>
               </label>
-              <span className="text-[11px] font-sans text-[#2d2926]/50">
-                {t('writer.tagsHint')}
-              </span>
             </div>
 
             {/* Selected tags badges tray */}
-            <div className="min-h-[34px] p-1.5 bg-[#fcfaf7] border border-[#2d2926]/15 rounded-lg flex flex-wrap gap-1.5 items-center">
-              {selectedTags.length === 0 ? (
-                <span className="text-xs text-[#2d2926]/40 italic pl-1 font-serif">
-                  {t('writer.noTags')}
-                </span>
-              ) : (
-                selectedTags.map((tag) => (
+            {selectedTags.length > 0 && (
+              <div className="p-1.5 bg-[#fcfaf7] border border-[#2d2926]/15 rounded-lg flex flex-wrap gap-1.5 items-center">
+                {selectedTags.map((tag) => (
                   <span
                     key={tag}
                     className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full bg-[#2d2926] text-[#fcfaf7] font-serif shadow-xs"
                   >
-                    <span className="text-[#c4a484] text-[10px]">#</span>
+                    <span className="text-[#c4a484] text-[12px]">#</span>
                     <span>{tag}</span>
                     <button
                       type="button"
@@ -675,16 +660,13 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                       ×
                     </button>
                   </span>
-                ))
-              )}
-            </div>
+                ))}
+              </div>
+            )}
 
             {/* Quick Tag Selection Pool */}
             <div className="space-y-1">
-              <div className="text-[10px] font-sans text-[#2d2926]/60">
-                {t('writer.tagPool')}
-              </div>
-              <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-1.5 bg-[#ebd7c4]/15 rounded-lg border border-[#2d2926]/10">
+              <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-1.5 bg-[#ebd7c4]/15 rounded-lg border border-[#2d2926]/10">
                 {availableTags.map((tag) => {
                   const isSelected = selectedTags.includes(tag);
                   const isCustom = customTags.includes(tag) && !defaultTags().includes(tag);
@@ -699,7 +681,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                             : 'bg-[#fcfaf7] hover:bg-[#ebd7c4]/30 text-[#2d2926] border-[#2d2926]/20'
                         }`}
                       >
-                        <span className="text-[10px] opacity-70">#</span>
+                        <span className="text-[12px] opacity-70">#</span>
                         <span>{tag}</span>
                         {isSelected && <Check className="w-2.5 h-2.5 ml-0.5 text-[#ebd7c4]" />}
                       </button>
@@ -711,7 +693,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                             handleDeleteCustomTag(tag);
                           }}
                           title={t('writer.removeCustomTag', { tag })}
-                          className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#2d2926]/70 hover:bg-[#8c2626] text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-[10px] cursor-pointer shadow-xs leading-none"
+                          className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#2d2926]/70 hover:bg-[#8c2626] text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-[12px] cursor-pointer shadow-xs leading-none"
                         >
                           ×
                         </button>
@@ -756,7 +738,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
               {/* Autocomplete Suggestions if user is typing */}
               {tagSuggestions.length > 0 && (
                 <div className="absolute left-0 right-0 top-full mt-1 bg-[#fcfaf7] border border-[#2d2926]/20 rounded-lg shadow-lg z-20 py-1 font-serif">
-                  <div className="px-2.5 py-0.5 text-[10px] text-[#2d2926]/50">
+                  <div className="px-2.5 py-0.5 text-[12px] text-[#2d2926]/50">
                     {t('writer.tagSuggestions')}
                   </div>
                   {tagSuggestions.map((sug) => (
@@ -770,7 +752,6 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                         <span className="text-[#8c6239]">#</span>
                         <span className="font-medium">{sug}</span>
                       </span>
-                      <span className="text-[10px] text-[#8c6239] font-sans">{t('writer.clickToApply')}</span>
                     </button>
                   ))}
                 </div>
@@ -796,56 +777,22 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
             />
           </div>
 
-          {/* System Dynamic Crypto Tracker */}
-          <div className="bg-[#fcfaf7] rounded-lg p-3 border border-[#2d2926]/12 font-sans text-[11px] space-y-1">
-            <div className="flex items-center justify-between text-[#1a1a1a] font-bold border-b border-[#2d2926]/10 pb-1 mb-1">
-              <span className="flex items-center gap-1">
-                <Shield className="w-3 h-3 text-[#c4a484] animate-pulse" />
-                <span>{t('writer.encryptionStatus')}</span>
-              </span>
-              <span className="text-[#c4a484] text-[10px] font-bold">{t('writer.encryptionOk')}</span>
-            </div>
-            <div className="text-[#2d2926]/80">
-              <span className="text-[#1a1a1a] font-medium">{t('writer.author')}</span> {currentUser.penName || 'Ludwig'}
-            </div>
-            <div className="text-[#2d2926]/80 truncate">
-              <span className="text-[#1a1a1a] font-medium">{t('writer.keySalt')}</span> SHA-KDF-SALT-STABLE
-            </div>
-            <div className="text-[#2d2926]/90 font-medium italic flex items-center gap-1 bg-[#ebd7c4]/15 px-1.5 py-0.5 rounded-md mt-1.5 text-[10px]">
-              <Sparkles className="w-2.5 h-2.5 text-[#c4a484] shrink-0" />
-              <span className="truncate">{encryptionLogMsg || t('writer.logReady')}</span>
-            </div>
-          </div>
         </div>
 
-        {/* Scribbling micro graphic animation at left-page bottom */}
-        <div className="mt-6">
-          <AnimatePresence mode="wait">
-            {isSigning ? (
-              <motion.div
-                key="signing"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-              >
-                <PenScribbleAnimation />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="idle"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="text-center py-4 px-6 border border-dashed border-[#2d2926]/12 bg-[#2d2926]/2 rounded-xl"
-              >
-                <div className="text-[11px] font-sans text-[#2d2926]/60 flex flex-col items-center gap-1">
-                  <FileText className="w-5 h-5 text-[#2d2926]/40 mb-1" />
-                  <span>{t('writer.idleHint1')}</span>
-                  <span>{t('writer.idleHint2')}</span>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+        {/* Only while saving: pen animation and what the encryption step is doing */}
+        <AnimatePresence>
+          {isSigning && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="mt-6"
+            >
+              <PenScribbleAnimation />
+              <p role="status" className="mt-2 text-center text-xs font-sans text-[#2d2926]/65">{encryptionLogMsg}</p>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* RIGHT PAGE: Ink Slate Content Entry */}
@@ -916,12 +863,11 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                     </button>
                   )}
                 </div>
-                <div className="text-[11px] text-[#2d2926]/60 font-serif flex items-center gap-1">
+                <div className="text-xs text-[#2d2926]/60 font-serif flex items-center gap-1">
                   <span>{t('writer.syntax')}</span>
-                  <code className="text-[#8c6239] bg-[#ebd7c4]/35 px-1.5 py-0.5 rounded-md font-mono text-[10px]">
+                  <code className="text-[#8c6239] bg-[#ebd7c4]/35 px-1.5 py-0.5 rounded-md font-mono text-[12px]">
                     {t('writer.syntaxExample')}
                   </code>
-                  <span className="text-[#2d2926]/50">{t('writer.syntaxHint')}</span>
                 </div>
               </div>
 
@@ -944,7 +890,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                           <div className="font-serif font-bold text-sm text-[#1a1a1a] group-hover:text-amber-900 transition-colors truncate">
                             {e.title || t('common.untitled')}
                           </div>
-                          <span className="text-[10px] font-mono text-amber-900 bg-amber-900/10 px-1.5 py-0.5 rounded-md shrink-0">
+                          <span className="text-[12px] font-mono text-amber-900 bg-amber-900/10 px-1.5 py-0.5 rounded-md shrink-0">
                             #{String(e.id || '').slice(0, 8)}
                           </span>
                         </div>
@@ -1008,8 +954,8 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
               />
             </div>
 
-            {/* Markdown Toolbar & Tab Switcher (Strictly One Single Line) */}
-            <div className="flex items-center justify-between border-y border-[#2d2926]/10 py-1 text-xs font-sans gap-1">
+            {/* Markdown Toolbar & Tab Switcher (one line; wraps only when the page is too narrow) */}
+            <div className="flex flex-wrap items-center justify-between border-y border-[#2d2926]/10 py-1 text-xs font-sans gap-1">
               {/* Left: Compact formatting buttons */}
               <div className="flex items-center gap-0.5 shrink-0">
                 <button
@@ -1093,9 +1039,8 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                     <>
                       <div className="fixed inset-0 z-20" onClick={() => setShowInkPalette(false)} />
                       <div className="absolute left-0 top-full mt-1.5 p-2.5 bg-[#fdfcf9] border border-[#2d2926]/15 rounded-xl shadow-xl z-30 font-serif w-60 space-y-2">
-                        <div className="text-[10px] font-sans font-bold text-[#8c6239] uppercase tracking-wider border-b border-[#2d2926]/10 pb-1 flex items-center justify-between">
+                        <div className="text-[12px] font-sans font-bold text-[#8c6239] uppercase tracking-wider border-b border-[#2d2926]/10 pb-1 flex items-center justify-between">
                           <span>{t('writer.swatches')}</span>
-                          <span className="text-[9px] text-[#2d2926]/50">{t('writer.swatchesHint')}</span>
                         </div>
                         
                         <div className="grid grid-cols-4 gap-1.5">
@@ -1120,7 +1065,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                               title={t('writer.swatchTitle', { name: item.name })}
                             >
                               <span className="w-4 h-4 rounded-full shadow-xs border border-white group-hover:scale-110 transition-transform" style={{ backgroundColor: item.color }} />
-                              <span className="text-[9px] text-[#2d2926] mt-0.5 font-sans">{item.name}</span>
+                              <span className="text-[12px] text-[#2d2926] mt-0.5 font-sans">{item.name}</span>
                             </button>
                           ))}
                         </div>
@@ -1132,10 +1077,9 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                               setShowInkPalette(false);
                               insertTextAtCursor('==', '==', t('writer.ph.highlight'));
                             }}
-                            className="w-full text-left px-2 py-1 hover:bg-[#ebd7c4]/35 rounded-lg text-[11px] text-[#1a1a1a] flex items-center justify-between cursor-pointer"
+                            className="w-full text-left px-2 py-1 hover:bg-[#ebd7c4]/35 rounded-lg text-xs text-[#1a1a1a] flex items-center justify-between cursor-pointer"
                           >
-                            <span>{t('writer.highlight')}</span>
-                            <span className="bg-[#ebd7c4]/60 px-1 text-[9px] rounded-md font-sans">Highlight</span>
+                            <span className="bg-[#ebd7c4]/60 px-1 rounded-md">{t('writer.highlight')}</span>
                           </button>
 
                           <button
@@ -1144,10 +1088,9 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                               setShowInkPalette(false);
                               insertTextAtCursor('<span style="font-family: KaiTi, STKaiti, DFKai-SB, serif">', '</span>', t('writer.ph.brush'));
                             }}
-                            className="w-full text-left px-2 py-1 hover:bg-[#ebd7c4]/35 rounded-lg text-[11px] text-[#1a1a1a] flex items-center justify-between cursor-pointer"
+                            className="w-full text-left px-2 py-1 hover:bg-[#ebd7c4]/35 rounded-lg text-xs text-[#1a1a1a] flex items-center justify-between cursor-pointer"
                           >
                             <span style={{ fontFamily: 'KaiTi, STKaiti, DFKai-SB, serif' }}>{t('writer.brushFont')}</span>
-                            <span className="text-[9px] text-[#8c6239] font-sans">Calligraphy</span>
                           </button>
                         </div>
                       </div>
@@ -1157,7 +1100,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
               </div>
 
               {/* Right: 隨筆工具 (Utility Dropdown) + 執筆/預覽 Toggle */}
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                 {/* 隨筆工具 (Utility) Dropdown */}
                 <div className="relative">
                   <button
@@ -1165,7 +1108,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                     onClick={() => setShowUtilityMenu(!showUtilityMenu)}
                     title={t('writer.toolsTitle')}
                     disabled={activeTab !== 'write' || isSigning}
-                    className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#ebd7c4]/30 hover:bg-[#ebd7c4]/60 text-[#8c6239] cursor-pointer transition-colors border border-[#8c6239]/25 disabled:opacity-40 font-medium text-[11px]"
+                    className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#ebd7c4]/30 hover:bg-[#ebd7c4]/60 text-[#8c6239] cursor-pointer transition-colors border border-[#8c6239]/25 disabled:opacity-40 font-medium text-xs"
                   >
                     <Sparkles className="w-3 h-3 text-[#8c6239]" />
                     <span>{t('ledger.tools')}</span>
@@ -1234,21 +1177,19 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                   <button
                     type="button"
                     onClick={() => setActiveTab('write')}
-                    className={`flex items-center gap-1 px-2 py-0.5 text-[11px] rounded-md transition-all cursor-pointer ${
+                    className={`flex items-center gap-1 px-2 py-0.5 text-xs rounded-md transition-all cursor-pointer ${
                       activeTab === 'write' ? 'bg-[#fcfaf7] shadow-2xs font-bold text-[#1a1a1a]' : 'text-[#2d2926]/60 hover:text-[#1a1a1a]'
                     }`}
                   >
-                    <Edit3 className="w-3 h-3" />
                     <span>{t('writer.tabWrite')}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveTab('preview')}
-                    className={`flex items-center gap-1 px-2 py-0.5 text-[11px] rounded-md transition-all cursor-pointer ${
+                    className={`flex items-center gap-1 px-2 py-0.5 text-xs rounded-md transition-all cursor-pointer ${
                       activeTab === 'preview' ? 'bg-[#fcfaf7] shadow-2xs font-bold text-[#1a1a1a]' : 'text-[#2d2926]/60 hover:text-[#1a1a1a]'
                     }`}
                   >
-                    <Eye className="w-3 h-3" />
                     <span>{t('writer.tabPreview')}</span>
                   </button>
                 </div>
@@ -1273,7 +1214,6 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#fcfaf7]/85 backdrop-blur-2xs rounded-lg border-2 border-dashed border-[#8c6239] pointer-events-none">
                   <UploadCloud className="w-8 h-8 text-[#8c6239] animate-bounce mb-1" />
                   <span className="text-xs font-serif font-bold text-[#8c6239]">{t('writer.dropTitle')}</span>
-                  <span className="text-[10px] font-sans text-[#2d2926]/60 mt-0.5">{t('writer.dropHint')}</span>
                 </div>
               )}
 
@@ -1291,6 +1231,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                     caretColor: inkSettings?.color || '#1a1a1a',
                     color: inkSettings?.color || '#2d2926',
                     fontFamily: inkSettings?.fontFamily || '"Noto Serif TC", serif',
+                    ...inkTextSize(inkSettings),
                     backgroundImage: 'linear-gradient(rgba(45, 41, 38, 0.05) 1px, transparent 1px)',
                     backgroundSize: '100% 2.2rem',
                     lineHeight: '2.2rem',
@@ -1300,6 +1241,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                 <div 
                   className="w-full flex-1 overflow-y-auto max-h-[360px] pr-1"
                   style={{ 
+                    ...inkTextSize(inkSettings),
                     backgroundImage: 'linear-gradient(rgba(45, 41, 38, 0.05) 1px, transparent 1px)',
                     backgroundSize: '100% 2.2rem',
                     lineHeight: '2.2rem',
@@ -1330,7 +1272,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 8 }}
-                    className="absolute bottom-2 left-2 z-10 text-[11px] font-sans bg-[#ebd7c4] text-[#4a2e18] px-2.5 py-1 rounded-lg border border-[#8c6239]/30 shadow-sm flex items-center gap-1.5"
+                    className="absolute bottom-2 left-2 z-10 text-xs font-sans bg-[#ebd7c4] text-[#4a2e18] px-2.5 py-1 rounded-lg border border-[#8c6239]/30 shadow-sm flex items-center gap-1.5"
                   >
                     <Sparkles className="w-3 h-3 text-[#8c6239]" />
                     <span>{imageToast}</span>
@@ -1347,7 +1289,7 @@ export default function DiaryWriter({ currentUser, onSave, onCancel, securityLog
                     transition={{ duration: 1.2, ease: "easeOut" }}
                     className="absolute bottom-4 right-4 text-[#1a1a1a] select-none pointer-events-none"
                   >
-                    <div className="text-right text-[10px] font-sans tracking-widest text-[#2d2926]/50 uppercase">
+                    <div className="text-right text-[12px] font-sans tracking-widest text-[#2d2926]/50 uppercase">
                       {t('writer.signed')}
                     </div>
                     {/* Exquisite hand written cursive pen name signature */}

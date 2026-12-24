@@ -12,6 +12,12 @@
   --color-parchment: #ebd7c4;
   --color-sepia: #8c6239;
   --color-rouge: #a65d5d;
+  /* Reading sizes, one step above Tailwind's defaults. 12px is the floor for UI text. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  /* Sticky-note yellow, aged rather than neon so it sits in the warm palette. */
+  --color-postit: #e8d58b;
 }
 
 /* Dynamic custom typography rules for skeuomorphic elements */

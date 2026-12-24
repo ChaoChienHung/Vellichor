@@ -40,9 +40,9 @@ class EntryDetail:
 class Note:
     """A note with its content decrypted.
 
-    `entry_id` is None for a pad (free-floating) and set for a bookmark stuck on
-    that entry. `consumed_entry_id` records which entry a pad was written into;
-    `done` only means anything for a bookmark.
+    `entry_id` is None for a pad (free-floating) and set for a sticky note stuck
+    on that entry. `consumed_entry_id` records which entry a pad was written into;
+    `done` only means anything for a sticky note.
     """
 
     id: str
@@ -56,7 +56,7 @@ class Note:
     consumed_entry_id: Optional[str]
 
     @property
-    def is_bookmark(self) -> bool:
+    def is_sticky_note(self) -> bool:
         return self.entry_id is not None
 
     @property

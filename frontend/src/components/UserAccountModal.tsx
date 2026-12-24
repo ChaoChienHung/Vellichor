@@ -93,7 +93,6 @@ export default function UserAccountModal({
             </div>
             <div>
               <h2 id="settings-title" className="text-lg font-semibold tracking-tight text-leather">{t('settings.title')}</h2>
-              <p className="text-[11px] font-sans text-leather/55">{t('settings.subtitle')}</p>
             </div>
           </div>
           <button
@@ -134,7 +133,7 @@ export default function UserAccountModal({
                   </button>
                 ))}
               </div>
-              <p className="text-[11px] font-sans text-leather/50 mt-2 leading-relaxed">{t('settings.languageHint')}</p>
+              <p className="text-xs font-sans text-leather/50 mt-2 leading-relaxed">{t('settings.languageHint')}</p>
             </section>
 
             {/* Pen name */}
@@ -163,7 +162,7 @@ export default function UserAccountModal({
               </label>
 
               <div className="bg-parchment/20 px-3 py-2 border border-leather/8 rounded-lg text-center">
-                <div className="text-[10px] font-sans text-leather/45">{t('settings.signaturePreview')}</div>
+                <div className="text-[12px] font-sans text-leather/45">{t('settings.signaturePreview')}</div>
                 <div
                   className="text-3xl text-sepia min-h-11 flex items-center justify-center py-0.5 leading-normal"
                   style={{ fontFamily: '"Great Vibes", "Alex Brush", cursive' }}
@@ -178,7 +177,7 @@ export default function UserAccountModal({
                   <span>{t('settings.savePenName')}</span>
                 </button>
                 {isSaved && (
-                  <span className="text-[11px] font-sans text-sepia">{t('settings.saved')}</span>
+                  <span className="text-xs font-sans text-sepia">{t('settings.saved')}</span>
                 )}
               </div>
             </form>
@@ -191,7 +190,7 @@ export default function UserAccountModal({
                 <KeyRound className="w-4 h-4 text-sepia" />
                 <span>{t('settings.rekey')}</span>
               </h3>
-              <p className="text-[11px] font-sans text-leather/55 leading-relaxed">
+              <p className="text-xs font-sans text-leather/55 leading-relaxed">
                 {t('settings.rekeyHint')}
               </p>
 
@@ -222,7 +221,7 @@ export default function UserAccountModal({
               </button>
 
               {passwordFeedback && (
-                <div role="status" className="text-[11px] font-sans text-leather/80 leading-relaxed text-center bg-parchment/25 p-2 rounded-lg border border-leather/8">
+                <div role="status" className="text-xs font-sans text-leather/80 leading-relaxed text-center bg-parchment/25 p-2 rounded-lg border border-leather/8">
                   {passwordFeedback}
                 </div>
               )}
@@ -234,10 +233,7 @@ export default function UserAccountModal({
                 <ScrollText className="w-4 h-4 text-sepia" />
                 <span>{t('settings.logs')}</span>
               </h3>
-              <p className="text-[11px] font-sans text-leather/55 leading-relaxed mb-2">
-                {t('settings.logsHint')}
-              </p>
-              <div className="bg-parchment/15 border border-leather/8 p-2.5 rounded-lg font-mono text-[10px] text-leather/70 space-y-1 overflow-y-auto h-[120px] select-text">
+              <div className="bg-parchment/15 border border-leather/8 p-2.5 rounded-lg font-mono text-[12px] text-leather/70 space-y-1 overflow-y-auto h-[120px] select-text">
                 {securityLogs.length > 0 ? (
                   securityLogs.map((log, idx) => (
                     <div key={idx} className="break-all border-b border-leather/5 pb-1 last:border-0">
@@ -256,9 +252,6 @@ export default function UserAccountModal({
 
         {/* Footer */}
         <div className="border-t border-leather/8 px-5 sm:px-6 py-3.5 flex items-center justify-between gap-3">
-          <span className="hidden sm:inline text-[11px] font-sans text-leather/45">
-            {t('settings.footer')}
-          </span>
           <div className="flex items-center gap-2 ml-auto">
             {onLogout && (
               <button

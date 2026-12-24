@@ -26,7 +26,7 @@ def read_note_row(row: NoteRow, *, key: bytes) -> Note:
 
 @dataclass(frozen=True)
 class NotesService:
-    """Pads and bookmarks: the same table, told apart by whether entry_id is set.
+    """Pads and sticky notes: the same table, told apart by whether entry_id is set.
 
     Note content is encrypted with the same key as entry content, so a note is no
     weaker than the diary it belongs to.
@@ -46,7 +46,7 @@ class NotesService:
         entry_id: Optional[str] = None,
         color: Optional[str] = None,
     ) -> str:
-        """Write a pad (entry_id None) or a bookmark stuck on an entry."""
+        """Write a pad (entry_id None) or a sticky note stuck on an entry."""
         return self.repo.create(
             user_id=self.user_id,
             entry_id=entry_id,
@@ -66,11 +66,11 @@ class NotesService:
         for row in self.repo.list_pads(user_id=self.user_id, include_finished=include_finished, limit=limit):
             yield self._read(row)
 
-    def list_bookmarks(
+    def list_sticky_notes(
         self, *, entry_id: str, include_finished: bool = False, limit: int = 200
     ) -> Iterable[Note]:
-        """Notes stuck on one entry; ticked-off ones are hidden by default."""
-        for row in self.repo.list_bookmarks(
+        """Sticky notes on one entry; ticked-off ones are hidden by default."""
+        for row in self.repo.list_sticky_notes(
             user_id=self.user_id, entry_id=entry_id, include_finished=include_finished, limit=limit
         ):
             yield self._read(row)
@@ -112,6 +112,6 @@ class NotesService:
         except KeyError as e:
             raise NoteNotFound(note_id) from e
 
-    def delete_bookmarks_for_entry(self, *, entry_id: str) -> int:
-        """Drop an entry's bookmarks. Does not commit: the caller keeps it in one transaction."""
+    def delete_sticky_notes_for_entry(self, *, entry_id: str) -> int:
+        """Drop an entry's sticky notes. Does not commit: the caller keeps it in one transaction."""
         return self.repo.delete_for_entry(user_id=self.user_id, entry_id=entry_id)

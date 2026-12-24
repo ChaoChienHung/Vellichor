@@ -208,7 +208,7 @@ export default function DeskUnlockModal({ isOpen, suggestedUsername, onSuccess }
           </div>
         </form>
 
-        <div className="mt-4 pt-3 border-t border-[#c4a484]/10 text-center text-[10.5px] font-sans text-[#ebd7c4]/40">
+        <div className="mt-4 pt-3 border-t border-[#c4a484]/10 text-center text-[12px] font-sans text-[#ebd7c4]/40">
           {t('auth.footer')}
         </div>
       </motion.div>

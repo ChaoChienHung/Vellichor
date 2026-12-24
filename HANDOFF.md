@@ -6,9 +6,9 @@
 
 ## Snapshot
 
-- Updated: 2026-12-23. Branch: `main`.
-- Stopping point: 便箋與書籤依 `docs/specs/notes-spec.md` 實作完成——`notes` 表、service、`/api/notes` 四個端點、CLI `note` 子指令，以及前端浮動便箋與書籤面板。re-key、匯出匯入與刪除隨筆的連帶刪除都涵蓋筆記。pytest 59 項通過、tsc 與 build 通過、check_docs 0 問題，並在瀏覽器以暫存 DB 於桌面與手機寬度實際操作過。待作者驗收見 `REVIEW.md`。
-- Working tree: 沒有需要保留的本機變更。以 `git status --short` 為準；本 handoff 可能過時。
+- Updated: 2026-12-24. Branch: `desk-notebook`（尚未 push 或併回 `main`）.
+- Stopping point: 2026-12-23 的「書籤」改名「便條紙」與 2026-12-24 的前端調整（桌面一頁高、文具隨書開合、文案與字級、墨水瓶、便箋改成筆記本）已一起提交在這個分支。pytest 59 項、tsc、build 與 check_docs 通過，並以暫存 DB 在桌面與手機寬度操作過。待作者驗收見 `REVIEW.md`。
+- Working tree: 提交後應為乾淨；以 `git status --short` 為準。
 
 ## In-progress work
 

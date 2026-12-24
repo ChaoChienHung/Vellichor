@@ -385,12 +385,12 @@ def update_entry(
 
 
 def delete_entry(ctx: Context, *, user: AuthenticatedUser, entry_id: str) -> None:
-    """Delete an entry together with the bookmarks stuck on it, in one transaction.
+    """Delete an entry together with the sticky notes stuck on it, in one transaction.
 
-    The bookmark delete does not commit; the entry delete that follows does, so
-    either both go or neither does, and no orphan bookmark is left behind.
+    The sticky-note delete does not commit; the entry delete that follows does, so
+    either both go or neither does, and no orphan sticky note is left behind.
     """
-    _notes_service(ctx=ctx, user=user).delete_bookmarks_for_entry(entry_id=entry_id)
+    _notes_service(ctx=ctx, user=user).delete_sticky_notes_for_entry(entry_id=entry_id)
     _entries_service(ctx=ctx, user=user).delete_entry(entry_id=entry_id)
 
 
@@ -419,7 +419,7 @@ def list_pads(
     yield from _notes_service(ctx=ctx, user=user).list_pads(include_finished=include_finished, limit=limit)
 
 
-def list_bookmarks(
+def list_sticky_notes(
     ctx: Context,
     *,
     user: AuthenticatedUser,
@@ -427,7 +427,7 @@ def list_bookmarks(
     include_finished: bool = False,
     limit: int = 200,
 ) -> Iterable[Note]:
-    yield from _notes_service(ctx=ctx, user=user).list_bookmarks(
+    yield from _notes_service(ctx=ctx, user=user).list_sticky_notes(
         entry_id=entry_id, include_finished=include_finished, limit=limit
     )
 
@@ -495,7 +495,7 @@ def import_entries(ctx: Context, *, user: AuthenticatedUser, entries_data: list[
             )
             old_id = str(item.get("id") or "").strip()
             if old_id:
-                # 書籤記的是來源庫的 entry id，匯入後要換成新的，否則會指向不存在的隨筆。
+                # 便條紙記的是來源庫的 entry id，匯入後要換成新的，否則會指向不存在的隨筆。
                 id_map[old_id] = new_id
             imported += 1
         except Exception as e:
@@ -510,10 +510,10 @@ def import_notes(
     notes_data: list[dict],
     id_map: Optional[dict] = None,
 ) -> dict:
-    """Restore pads and bookmarks from a backup.
+    """Restore pads and sticky notes from a backup.
 
     `id_map` comes from :func:`import_entries` and maps the backup's entry ids to the
-    ones just written. A bookmark whose entry is not in this import lands as a pad
+    ones just written. A sticky note whose entry is not in this import lands as a pad
     rather than pointing at an entry that is not there; its content is kept either way
     and the count says how many were loosened.
     """

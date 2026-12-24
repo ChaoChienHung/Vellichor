@@ -6,8 +6,9 @@ import { getMoodDisplay } from '../utils/moods';
 import MarkdownRenderer from './MarkdownRenderer';
 import VintageCalendar from './VintageCalendar';
 import DiaryAnalytics from './DiaryAnalytics';
+import { inkTextSize } from '../utils/inkSettings';
 import { useI18n } from '../i18n';
-import BookmarkRibbon from './BookmarkRibbon';
+import EntryStickyNotes from './EntryStickyNotes';
 
 // Last Ctrl/Cmd+F request already handled; module-level so a remount does not refocus.
 let lastHandledSearchToken = 0;
@@ -144,20 +145,28 @@ export default function DiarySearch({
 
   // Pagination for search results (Left page items list string)
   const [currentPage, setCurrentPage] = useState(1);
-  // Cards have a fixed height; on wide screens the page has a fixed height too,
-  // so fit as many whole cards as the list area holds (min 1). Narrow screens keep 4.
-  const CARD_HEIGHT = 96;
-  const CARD_GAP = 8;
+  // Every card on a page has the same height. On wide screens the page height is fixed, so
+  // the cards share the list area: as many as fit, aiming for four. When four two-line cards
+  // do not fit, the snippet drops to one line. Narrow screens keep four full cards.
+  const CARD_MAX = 106;
+  const CARD_TWO_LINES = 92;
+  const CARD_ONE_LINE = 74;
+  const CARD_GAP = 6;
   const listAreaRef = useRef<HTMLDivElement>(null);
   const [itemsPerPage, setItemsPerPage] = useState(4);
+  const [cardHeight, setCardHeight] = useState(CARD_MAX);
+  const oneLineSnippet = cardHeight < CARD_TWO_LINES;
   useEffect(() => {
     const el = listAreaRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const wide = window.matchMedia('(min-width: 768px)');
     const measure = () => {
-      if (!wide.matches) { setItemsPerPage(4); return; }
-      const fit = Math.floor((el.clientHeight + CARD_GAP) / (CARD_HEIGHT + CARD_GAP));
-      setItemsPerPage(Math.max(1, fit));
+      if (!wide.matches) { setItemsPerPage(4); setCardHeight(CARD_MAX); return; }
+      const fit = (height: number) => Math.floor((el.clientHeight + CARD_GAP) / (height + CARD_GAP));
+      const count = Math.max(1, fit(CARD_TWO_LINES) >= 4 ? fit(CARD_TWO_LINES) : Math.min(4, fit(CARD_ONE_LINE)));
+      const share = Math.floor((el.clientHeight + CARD_GAP) / count) - CARD_GAP;
+      setItemsPerPage(count);
+      setCardHeight(Math.max(CARD_ONE_LINE, Math.min(CARD_MAX, share)));
     };
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -475,17 +484,17 @@ export default function DiarySearch({
               <h2 className="text-lg font-bold tracking-tight text-[#1a1a1a] flex items-center gap-1.5 min-w-0">
                 <Library className="w-4 h-4 sm:w-5 sm:h-5 text-[#c4a484] shrink-0" />
                 <span className="truncate">{t('ledger.title')}</span>
+                <span className="ml-1 text-xs text-[#2d2926]/60 font-sans font-medium whitespace-nowrap">
+                  {t('common.entriesCount', { count: filteredEntries.length })}
+                </span>
               </h2>
-              <p className="text-[11px] text-[#2d2926]/60 font-sans mt-0.5 tracking-wide font-medium truncate">
-                {t('common.entriesCount', { count: filteredEntries.length })}
-              </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap ml-auto">
               <button
                 type="button"
                 onClick={() => setShowAnalytics(true)}
                 title={t('ledger.statsTitle')}
-                className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-sans font-medium rounded-lg border border-[#2d2926]/15 text-[#2d2926] hover:bg-[#2d2926]/5 transition-all cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-sans font-medium rounded-lg border border-[#2d2926]/15 text-[#2d2926] hover:bg-[#2d2926]/5 transition-all cursor-pointer"
               >
                 <BarChart3 className="w-3.5 h-3.5 text-[#8c6239]" />
                 <span>{t('ledger.stats')}</span>
@@ -507,7 +516,7 @@ export default function DiarySearch({
                   onClick={() => onOpenImportExport('export')}
                   title={t('desk.importExportTitle')}
                   aria-label={t('desk.importExportTitle')}
-                  className="flex items-center gap-1 px-2 py-1.5 text-[11px] font-sans font-medium rounded-lg border border-[#2d2926]/15 text-[#2d2926] hover:bg-[#2d2926]/5 transition-all cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
+                  className="flex items-center gap-1 px-2 py-1.5 text-xs font-sans font-medium rounded-lg border border-[#2d2926]/15 text-[#2d2926] hover:bg-[#2d2926]/5 transition-all cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
                 >
                   <FolderArchive className="w-3.5 h-3.5 text-[#c4a484] shrink-0" />
                 </button>
@@ -534,7 +543,7 @@ export default function DiarySearch({
                   className="bg-transparent border-none text-xs w-full min-w-0 text-[#1a1a1a] p-0 focus:ring-0 focus:outline-none placeholder-[#2d2926]/35 font-serif"
                 />
                 {searchTerm.trim() && selectedEntry && !isCipherShown && (
-                  <span className="flex items-center gap-0.5 ml-1 shrink-0 text-[10px] font-sans text-[#2d2926]/55 tabular-nums" aria-live="polite">
+                  <span className="flex items-center gap-0.5 ml-1 shrink-0 text-[12px] font-sans text-[#2d2926]/55 tabular-nums" aria-live="polite">
                     <span title={t('ledger.matchesInEntryTitle')}>{matchCount ? `${matchIndex + 1}/${matchCount}` : '0'}</span>
                     <button type="button" onClick={() => stepMatch(-1)} disabled={!matchCount} title={t('ledger.prevMatch')} aria-label={t('ledger.prevMatch')} className="p-0.5 rounded-md hover:bg-[#2d2926]/5 disabled:opacity-30 cursor-pointer">
                       <ChevronUp className="w-3 h-3" />
@@ -568,7 +577,7 @@ export default function DiarySearch({
                 aria-expanded={showDateFilter}
               >
                 <Calendar className="w-3.5 h-3.5" />
-                <span className="text-[11px] whitespace-nowrap">{t('ledger.dateRange')}</span>
+                <span className="text-xs whitespace-nowrap">{t('ledger.dateRange')}</span>
               </button>
             </div>
 
@@ -576,14 +585,14 @@ export default function DiarySearch({
             {(showDateFilter || hasDateRange) && (
               <div className="p-2 bg-[#ebd7c4]/20 border border-[#2d2926]/10 rounded-lg text-xs font-serif space-y-1.5">
                 <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5">
-                  <span className="text-[11px] text-[#2d2926]/70 font-sans">{t('ledger.dateFrom')}</span>
+                  <span className="text-xs text-[#2d2926]/70 font-sans">{t('ledger.dateFrom')}</span>
                   <VintageCalendar
                     value={dateFrom}
                     onChange={(val) => { setDateFrom(val); setCurrentPage(1); }}
                     placeholder={t('ledger.dateAny')}
                     className="w-full"
                   />
-                  <span className="text-[11px] text-[#2d2926]/70 font-sans">{t('ledger.dateTo')}</span>
+                  <span className="text-xs text-[#2d2926]/70 font-sans">{t('ledger.dateTo')}</span>
                   <VintageCalendar
                     value={dateTo}
                     onChange={(val) => { setDateTo(val); setCurrentPage(1); }}
@@ -595,7 +604,7 @@ export default function DiarySearch({
                   <div className="flex justify-end">
                     <button
                       onClick={() => { setDateFrom(''); setDateTo(''); setShowDateFilter(false); }}
-                      className="text-[11px] font-sans text-[#a65d5d] hover:underline cursor-pointer flex items-center gap-0.5"
+                      className="text-xs font-sans text-[#a65d5d] hover:underline cursor-pointer flex items-center gap-0.5"
                     >
                       <X className="w-3 h-3" />
                       <span>{t('ledger.dateReset')}</span>
@@ -609,19 +618,21 @@ export default function DiarySearch({
         </div>
 
         {/* Entries list: every card has the same fixed height */}
-        <div ref={listAreaRef} className="flex-1 min-h-[96px]">
-          <div className="space-y-2">
+        <div ref={listAreaRef} className="flex-1 min-h-[74px]">
+          <div className="space-y-1.5">
             {paginatedEntries.length > 0 ? (
               paginatedEntries.map((entry) => {
                 const isSelected = selectedEntryId === entry.id;
                 const moodNote = entry.moodNote || '';
-                const body = entry.content || '';
+                // Show a link as its text; the raw target is noise in a preview.
+                const body = (entry.content || '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
+                const bodyMatches = Boolean(searchTerm) && body.toLowerCase().includes(searchTerm.toLowerCase());
                 return (
                   <div
                     key={entry.id}
                     onClick={() => handleSelectFromCatalog(entry.id)}
-                    style={{ height: CARD_HEIGHT }}
-                    className={`px-3 py-2 rounded-lg border text-left cursor-pointer transition-all overflow-hidden flex flex-col gap-0.5 ${
+                    style={{ height: cardHeight }}
+                    className={`px-3 py-1 rounded-lg border text-left cursor-pointer transition-colors overflow-hidden flex flex-col justify-center gap-0.5 ${
                       isSelected
                         ? 'bg-[#ebd7c4]/25 border-[#2d2926]/40 shadow-xs'
                         : 'bg-[#fcfaf7] hover:bg-[#2d2926]/4 border-[#2d2926]/12'
@@ -631,13 +642,13 @@ export default function DiarySearch({
                       <h3 className="font-bold text-sm leading-5 tracking-tight text-[#1a1a1a] truncate min-w-0">
                         {highlightText(entry.title, searchTerm)}
                       </h3>
-                      <span className="text-[10px] text-[#2d2926]/60 font-sans shrink-0">
+                      <span className="text-[12px] text-[#2d2926]/60 font-sans shrink-0">
                         {entry.date}
                       </span>
                     </div>
 
                     {/* Tags: one line, overflow hidden so the card height never changes */}
-                    <div className="flex flex-nowrap gap-1 h-[18px] overflow-hidden shrink-0">
+                    <div className="flex flex-nowrap gap-1 h-5 overflow-hidden shrink-0">
                       {(entry.tags || []).map((tag, idx) => (
                         <button
                           key={idx}
@@ -648,7 +659,7 @@ export default function DiarySearch({
                             setCurrentPage(1);
                           }}
                           title={t('ledger.filterTag', { tag })}
-                          className="bg-[#ebd7c4]/25 hover:bg-[#ebd7c4]/50 text-[9px] text-[#2d2926] px-1.5 rounded-md border border-[#2d2926]/15 flex items-center shrink-0 whitespace-nowrap cursor-pointer transition-colors"
+                          className="bg-[#ebd7c4]/25 hover:bg-[#ebd7c4]/50 text-[12px] text-[#2d2926] px-1.5 rounded-md border border-[#2d2926]/15 flex items-center shrink-0 whitespace-nowrap cursor-pointer transition-colors"
                         >
                           <Hash className="w-2 h-2 text-[#8c6239] mr-0.5 shrink-0" />
                           {highlightText(tag, searchTerm)}
@@ -656,17 +667,18 @@ export default function DiarySearch({
                       ))}
                     </div>
 
-                    {/* Snippet: always two lines (mood note + body, or two lines of body) */}
-                    <div className="text-xs leading-[18px] font-serif min-h-0">
-                      {moodNote && (
+                    {/* Snippet: mood note + body, or two lines of body; one line on short pages */}
+                    <div className="text-xs leading-[18px] font-serif shrink-0">
+                      {moodNote && !(oneLineSnippet && bodyMatches) && (
                         <div className="truncate text-[#8c6239]">
-                          <span className="font-bold text-[#6e4620]">{t('ledger.moodNoteLabel')}</span>{' '}
                           {highlightText(moodNote, searchTerm)}
                         </div>
                       )}
-                      <div className={`text-[#2d2926]/80 ${moodNote ? 'truncate' : 'line-clamp-2'}`}>
-                        {highlightText(getSlippedSnippet(body, searchTerm), searchTerm)}
-                      </div>
+                      {!(oneLineSnippet && moodNote && !bodyMatches) && (
+                        <div className={`text-[#2d2926]/80 ${moodNote || oneLineSnippet ? 'truncate' : 'line-clamp-2'}`}>
+                          {highlightText(getSlippedSnippet(body, searchTerm), searchTerm)}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -785,10 +797,10 @@ export default function DiarySearch({
                     <div className="absolute right-0 top-0 bottom-0 w-[3px] bg-[#c4a484] rounded-r-xs shadow-xs" />
                     
                     <Bookmark className="w-3.5 h-3.5 fill-current shrink-0 opacity-90" />
-                    <span className="font-bold text-[11px] max-w-[75px] sm:max-w-[95px] truncate tracking-wide">
+                    <span className="font-bold text-xs max-w-[75px] sm:max-w-[95px] truncate tracking-wide">
                       {item.title || item.date}
                     </span>
-                    <span className="text-[9px] opacity-75 font-mono group-hover:opacity-100 shrink-0">
+                    <span className="text-[12px] opacity-75 font-mono group-hover:opacity-100 shrink-0">
                       #{idx + 1}
                     </span>
                   </motion.button>
@@ -803,7 +815,7 @@ export default function DiarySearch({
               type="button"
               onClick={() => setNavStack([])}
               title={t('ledger.ribbonClear')}
-              className="mt-0.5 flex items-center justify-center p-1.5 rounded-l-lg bg-[#2d2926] text-[#c4a484] hover:bg-[#1a1a1a] hover:text-white border-y border-l border-[#c4a484]/30 shadow-md transition-all cursor-pointer text-[10px] font-sans font-bold"
+              className="mt-0.5 flex items-center justify-center p-1.5 rounded-l-lg bg-[#2d2926] text-[#c4a484] hover:bg-[#1a1a1a] hover:text-white border-y border-l border-[#c4a484]/30 shadow-md transition-all cursor-pointer text-[12px] font-sans font-bold"
             >
               <X className="w-3.5 h-3.5" />
             </motion.button>
@@ -855,7 +867,7 @@ export default function DiarySearch({
                       type="button"
                       onClick={() => copyToClipboard(selectedEntry.id, t('ledger.idCopied'))}
                       title={t('ledger.idTitle', { id: selectedEntry.id, short: selectedEntry.id.slice(0, 8) })}
-                      className="font-mono text-[11px] text-[#8c6239] bg-[#8c6239]/10 hover:bg-[#8c6239]/20 px-2 py-0.5 rounded-md border border-[#8c6239]/20 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                      className="font-mono text-xs text-[#8c6239] bg-[#8c6239]/10 hover:bg-[#8c6239]/20 px-2 py-0.5 rounded-md border border-[#8c6239]/20 transition-colors inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Hash className="w-3 h-3 opacity-70" />
                       <span>{selectedEntry.id.slice(0, 8)}</span>
@@ -864,8 +876,8 @@ export default function DiarySearch({
 
                   {/* Line 3: Action Toolbar (Edit, Cipher/Hide, Gadget Dropdown, Delete) */}
                   <div className="flex items-center gap-1.5 pt-1 flex-wrap">
-                    {/* 0. 書籤：這一篇還有什麼沒做 */}
-                    <BookmarkRibbon entryId={selectedEntry.id} />
+                    {/* 0. 便條紙：這一篇還有什麼沒做 */}
+                    <EntryStickyNotes entryId={selectedEntry.id} />
 
                     {/* 1. 編輯 */}
                     {onEdit && (
@@ -1003,17 +1015,16 @@ export default function DiarySearch({
                         transition={{ duration: 0.1 }}
                         className="bg-[#2d2926] text-[#ebd7c4] font-mono text-xs rounded-lg p-4 space-y-2 border border-[#1a1a1a] shadow-inner overflow-x-auto leading-relaxed select-all"
                       >
-                        <div className="flex items-center justify-between border-b border-[#2d2926]/30 pb-1 text-[10px] text-[#c4a484]">
+                        <div className="flex items-center justify-between border-b border-[#2d2926]/30 pb-1 text-[12px] text-[#c4a484]">
                           <span className="flex items-center gap-1 font-sans">
                             <ShieldCheck className="w-3 h-3 text-[#c4a484]" />
                             <span>{t('ledger.cipherLayer')}</span>
                           </span>
-                          <span>{t('ledger.saltDerived')}</span>
                         </div>
                         <div className="break-all whitespace-pre-wrap select-all select-none text-white/90">
                           {selectedEntry.ciphertext || 'AES-GCM::MOCK_ENCRYPTED_STRING'}
                         </div>
-                        <div className="text-[10px] text-[#ebd7c4]/65 mt-1 flex flex-col font-mono">
+                        <div className="text-[12px] text-[#ebd7c4]/65 mt-1 flex flex-col font-mono">
                           <span>nonce: {selectedEntry.nonce || 'stable_nonce'}</span>
                           <span>salt: {selectedEntry.salt || 'stable_salt'}</span>
                         </div>
@@ -1036,7 +1047,7 @@ export default function DiarySearch({
                               {/* Mood Note Callout (if present) */}
                               {moodNote && (
                                 <div className="p-3 rounded-lg bg-[#ebd7c4]/20 border-l-2 border-[#8c6239] shadow-2xs">
-                                  <div className="text-[11px] font-sans font-bold text-[#8c6239] uppercase tracking-wider mb-1">
+                                  <div className="text-xs font-sans font-bold text-[#8c6239] uppercase tracking-wider mb-1">
                                     {t('ledger.moodNoteLabel')}
                                   </div>
                                   <div 
@@ -1058,6 +1069,7 @@ export default function DiarySearch({
                                   style={{ 
                                     color: inkSettings?.color || '#2d2926',
                                     fontFamily: inkSettings?.fontFamily || 'inherit',
+                                    ...inkTextSize(inkSettings),
                                     backgroundImage: 'linear-gradient(rgba(45, 41, 38, 0.05) 1px, transparent 1px)',
                                     backgroundSize: '100% 2.2rem',
                                     lineHeight: '2.2rem',
@@ -1075,11 +1087,11 @@ export default function DiarySearch({
                           );
                         })()}
 
-                        {/* SIGNATURE (Sign of pen name in cursives) & ARCHIVE ID FOOTER */}
+                        {/* SIGNATURE (Sign of pen name in cursives) */}
                         <div className="mt-8 mb-2 pb-1 text-right flex flex-col items-end">
                           {selectedEntry.signature && (
                             <div className="select-none pointer-events-none mb-1">
-                              <div className="text-right text-[10px] font-sans tracking-widest text-[#2d2926]/50 uppercase">
+                              <div className="text-right text-[12px] font-sans tracking-widest text-[#2d2926]/50 uppercase">
                                 {t('ledger.signature')}
                               </div>
                               <div 
@@ -1091,21 +1103,6 @@ export default function DiarySearch({
                             </div>
                           )}
 
-                          {/* 直線分隔 */}
-                          <div className="h-[1px] bg-gradient-to-l from-[#2d2926]/20 via-[#2d2926]/10 to-transparent w-full sm:w-64 my-1.5" />
-
-                          {/* 直線底下的卷宗編號 */}
-                          <div className="text-right text-[10px] font-mono text-[#2d2926]/40 flex items-center gap-1">
-                            <span>{t('ledger.entryId')}</span>
-                            <button
-                              type="button"
-                              onClick={() => copyToClipboard(selectedEntry.id, t('ledger.idCopied'))}
-                              className="font-mono text-[#8c6239] hover:underline cursor-pointer tracking-wider"
-                              title={t('ledger.copyFullId')}
-                            >
-                              {selectedEntry.id}
-                            </button>
-                          </div>
                         </div>
                       </motion.div>
                     )}
@@ -1116,7 +1113,7 @@ export default function DiarySearch({
               {/* Tags panel */}
               {selectedEntry.tags && selectedEntry.tags.length > 0 && !revealCiphertexts[selectedEntry.id] && (
                 <div className="flex flex-wrap items-center gap-1.5 mt-6 border-t border-[#2d2926]/10 pt-3 select-none">
-                  <span className="text-[11px] font-sans font-medium text-[#2d2926]/50 mr-1">{t('ledger.tags')}</span>
+                  <span className="text-xs font-sans font-medium text-[#2d2926]/50 mr-1">{t('ledger.tags')}</span>
                   {selectedEntry.tags.map((tag, idx) => (
                     <button
                       key={idx}
@@ -1180,7 +1177,7 @@ export default function DiarySearch({
                   <p className="text-xs text-[#ebd7c4]/80 font-serif leading-relaxed mt-1.5">
                     {t('ledger.deleteConfirmBefore')}<span className="text-amber-200 font-bold">{entryToDelete.title}</span>{t('ledger.deleteConfirmAfter')}
                   </p>
-                  <div className="mt-2.5 p-2.5 rounded-lg bg-black/35 border border-red-950/40 text-[11px] font-sans text-red-200/70 leading-normal">
+                  <div className="mt-2.5 p-2.5 rounded-lg bg-black/35 border border-red-950/40 text-xs font-sans text-red-200/70 leading-normal">
                     {t('ledger.deleteWarning')}
                   </div>
                 </div>
