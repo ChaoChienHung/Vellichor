@@ -12,9 +12,9 @@
 
 - [ ] 2026-12-26 個人指南移到 Vellichor-Vault
   - [x] 日記寫作與審閱指南移到 Vault 的 `docs/guide/`，日記草稿移到 Vault 的 `docs/drafts/`。
-  - [x] 新增 `GET /api/guides`（`vellichor/guides.py`、`config.resolve_guides_dir`）；筆記本打開時讀取，不再於 build 時內嵌。沒有 Vault 時不顯示「加入指南」。
+  - [x] 新增 `GET /api/guides`（`vellichor/guides.py`、`config.resolve_guides_dir`）；筆記本打開時讀取，不再於 build 時內嵌。指南直接列在目錄底部、只供閱讀，不存進資料庫。沒有 Vault 時不顯示。
   - [x] `tests/test_guides.py`：沒有 Vault、有 Vault、改檔即時生效、改用其他資料庫時不讀 Vault、未登入 401。
-  - Review 重點：重啟後端後，筆記本的「加入指南」是否如預期。
+  - Review 重點：重啟後端後，筆記本目錄裡的指南是否如預期。
 
 - [ ] 2026-12-23 心情札記改成 `entries` 自己的加密欄位
   - [x] Schema 加 `mood_note_nonce` / `mood_note_ciphertext`（AES-GCM，與內文共用同一把 key），repo、service、`core.py`、`/api/entries`（`moodNote` 欄位）與 CLI 全線接上。

@@ -34,7 +34,7 @@
 | 前端 SPA（`/app`）、擬物化與動畫、心緒統計 | `frontend/`、`vellichor/static/app/` | [tech/frontend.md](tech/frontend.md)、[specs/architecture-spec.md](specs/architecture-spec.md)、[workflows/local-development-workflow.md](workflows/local-development-workflow.md) |
 | 建置、測試與交付 | `tests/`、`frontend/` | [tech/development.md](tech/development.md)、[rules/verification-rules.md](rules/verification-rules.md) |
 | Agent 工作交接、任務追蹤與自動化規範 | repo root、`docs/agents/` | 根文件分工見 `README.md`「文件分工」；`docs/agents/`（[guardrails.md](agents/guardrails.md)、[provenance.md](agents/provenance.md)、[evals.md](agents/evals.md)、[workflows.md](agents/workflows.md)） |
-| 日記內容寫法與審閱（個人偏好，選用） | — | `<VAULT_DIR>/docs/guide/`；app 怎麼讀取見 [specs/notes-spec.md](specs/notes-spec.md) 的「加入指南」 |
+| 日記內容寫法與審閱（個人偏好，選用） | — | `<VAULT_DIR>/docs/guide/`；app 怎麼讀取見 [specs/notes-spec.md](specs/notes-spec.md) 的「指南」 |
 | 歷史已完成項目 | — | [miscellaneous/changelog-archive.md](miscellaneous/changelog-archive.md) |
 
 ## 文件分類與放置規則（Classification & placement rules）

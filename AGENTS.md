@@ -30,6 +30,7 @@ cd frontend && npm run build                  # 重建 vellichor/static/app/
 - 編輯文件時讀上下文保持整體一致；完成任何 repo 變更後依 `docs/workflows/documentation-sync-workflow.md` 只更新受影響文件。
 - 小步提交：每次改動都能被 lint/build/test 驗證，並保持回滾容易；交付前檢查 diff、測試與（UI 變更時）桌面與行動版畫面，回報驗證與未驗證項目。
 - 狀態改變或沒有剩餘工作時更新 `HANDOFF.md`（目標 <= 2,000 tokens，上限 6 KiB UTF-8）；不要把 `TODO.md` 的 backlog 抄進去。
+- **個人內容寫進 Vault**：掛載私有 Vault 時（`.env` 的 `VELLICHOR_VAULT_DIR`），先讀它的 `AGENTS.md` 與 `docs/`；使用者自己的偏好、寫作指南、草稿、筆記與進度都寫在那裡。日記草稿放 Vault 的 `docs/drafts/`。只有任何人 clone 後都看得到、用得上的內容，才寫進這個 repo。沒有 Vault 時放不進 Git 的 `docs/local/`；不確定就當成個人內容。
 
 ### Ask first
 

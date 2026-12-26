@@ -18,7 +18,7 @@ const titleOf = (content: string) =>
 /** A guide's title without its bracketed translation: 「日記寫作指南（Diary writing guide）」→「日記寫作指南」. */
 const guideName = (content: string) => titleOf(content).replace(/\s*[（(][^（()）]*[)）]\s*$/, '');
 
-/** Guides become ordinary pages: links between them turn into their names,
+/** Guides read like the other pages: links between them turn into their names,
  *  and paragraphs that point at files outside the guide folder are left out. */
 const asPages = (guides: Guide[]): Guide[] =>
   guides.map(({ name, content }) => ({
@@ -51,6 +51,7 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
   const { t } = useI18n();
   const [pages, setPages] = useState<Note[]>([]);
   const [guides, setGuides] = useState<Guide[]>([]);
+  const [guide, setGuide] = useState<Guide | null>(null); // the guide on the right page, if any
   const [loaded, setLoaded] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [text, setText] = useState('');
@@ -102,10 +103,16 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
   const showPage = useCallback((page: Note | null, edit = false) => {
     pageId.current = page?.id ?? null;
     setSelectedId(page?.id ?? null);
+    setGuide(null);
     setText(page?.content ?? '');
     setEditing(edit);
     setConfirmingDelete(false);
     pageScroll.current?.scrollTo(0, 0);
+  }, []);
+
+  const showGuide = useCallback((next: Guide) => {
+    setGuide(next);
+    setText(next.content);
   }, []);
 
   const wasOpen = useRef(false);
@@ -118,23 +125,25 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
     }
     setConfirmingDelete(false);
     setPageShown(false);
-    // Guides come from the Vault, which is optional: without them the notebook just has none to offer.
-    listGuides().then((list) => setGuides(asPages(list))).catch(() => setGuides([]));
     void (async () => {
       const ok = await save();
       try {
-        const list = await listNotes();
+        // Guides come from the Vault, which is optional: without them there are simply none to list.
+        const [list, found] = await Promise.all([listNotes(), listGuides().then(asPages).catch((): Guide[] => [])]);
         setPages(list);
+        setGuides(found);
         setLoaded(true);
         if (ok) {
           setError(null);
-          showPage(list.find((p) => p.id === pageId.current) ?? list[0] ?? null);
+          const page = list.find((p) => p.id === pageId.current) ?? list[0] ?? null;
+          showPage(page);
+          if (!page && found[0]) showGuide(found[0]);
         }
       } catch {
         setError(t('notes.loadFailed'));
       }
     })();
-  }, [open, save, showPage, t]);
+  }, [open, save, showPage, showGuide, t]);
 
   /** Leave the current page; stays put when it could not be saved. */
   const leavePage = async (next: () => void) => {
@@ -174,16 +183,11 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
     setPageShown(true);
   });
 
-  const addGuide = (content: string) => leavePage(async () => {
-    try {
-      const id = await createNote({ content });
-      const list = await listNotes();
-      setPages(list);
-      showPage(list.find((p) => p.id === id) ?? null);
-      setPageShown(true);
-    } catch {
-      setError(t('notes.saveFailed'));
-    }
+  /** Guides are read straight from the Vault: nothing is stored, so there is nothing to edit here. */
+  const openGuide = (next: Guide) => leavePage(() => {
+    showPage(null);
+    showGuide(next);
+    setPageShown(true);
   });
 
   const togglePin = async (page: Note) => {
@@ -214,7 +218,8 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
 
   const selected = pages.find((p) => p.id === selectedId) ?? null;
   const onNewPage = editing && !selected;
-  const missingGuides = guides.filter((g) => !pages.some((p) => titleOf(p.content) === titleOf(g.content)));
+  // A page the user already keeps under the same title stands in for the guide.
+  const shownGuides = guides.filter((g) => !pages.some((p) => titleOf(p.content) === titleOf(g.content)));
   const bodyStyle = { fontFamily: inkSettings?.fontFamily, ...(inkSettings ? inkTextSize(inkSettings) : {}) } as React.CSSProperties;
   const toolButton = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-sans font-medium transition-colors cursor-pointer whitespace-nowrap';
 
@@ -284,22 +289,26 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
                       </button>
                     );
                   })}
-                  {loaded && pages.length === 0 && !onNewPage && (
+                  {loaded && pages.length === 0 && shownGuides.length === 0 && !onNewPage && (
                     <p className="px-3 py-3 text-sm leading-relaxed text-[#2d2926]/65">{t('notebook.empty')}</p>
                   )}
                 </div>
 
-                {loaded && missingGuides.length > 0 && (
-                  <div className="pt-3 border-t border-[#2d2926]/10">
-                    <p className="mb-1.5 text-xs font-sans text-[#2d2926]/60">{t('notebook.addGuide')}</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {missingGuides.map((guide) => (
-                        <button key={guide.name} type="button" onClick={() => void addGuide(guide.content)} className={`${toolButton} border-[#2d2926]/15 text-[#2d2926] hover:bg-[#2d2926]/5`}>
-                          <BookOpen className="w-3.5 h-3.5 text-[#8c6239]" />
-                          {guideName(guide.content)}
-                        </button>
-                      ))}
-                    </div>
+                {shownGuides.length > 0 && (
+                  <div className="pt-3 border-t border-[#2d2926]/10 -mx-1.5">
+                    <p className="px-3 mb-1 text-xs font-sans text-[#2d2926]/60">{t('notebook.guides')}</p>
+                    {shownGuides.map((g) => (
+                      <button
+                        key={g.name}
+                        type="button"
+                        aria-current={guide?.name === g.name ? 'page' : undefined}
+                        onClick={() => void openGuide(g)}
+                        className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-left cursor-pointer transition-colors ${guide?.name === g.name ? 'bg-[#283a63]/12' : 'hover:bg-[#2d2926]/5'}`}
+                      >
+                        <BookOpen className="w-3.5 h-3.5 shrink-0 text-[#8c6239]" />
+                        <span className={`flex-1 min-w-0 truncate text-sm text-[#1a1a1a] ${guide?.name === g.name ? 'font-bold' : ''}`}>{guideName(g.content)}</span>
+                      </button>
+                    ))}
                   </div>
                 )}
               </nav>
@@ -365,7 +374,7 @@ export default function Notebook({ open, onClose, onOpenEntry, inkSettings }: Pr
                       placeholder={t('notebook.placeholder')}
                       className="block w-full h-full resize-none bg-transparent text-base leading-[1.9] text-[#1a1a1a] placeholder:text-[#2d2926]/40 focus:outline-none"
                     />
-                  ) : selected ? (
+                  ) : selected || guide ? (
                     <div className="max-w-[44rem] mx-auto text-base">
                       <MarkdownRenderer
                         content={text}

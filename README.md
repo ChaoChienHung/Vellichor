@@ -120,7 +120,7 @@ python -m vellichor cli init --db vellichor.db --username ludwigchao --pen-name 
 - **`Vellichor`（本公開引擎倉庫）** 負責後端、前端 SPA、加密演算法、CLI 與規格文件。`.gitignore` 忽略 `*.db`、`*.db-*`、`.env` 與 `secret.txt`，確保真實日記與密碼永遠不進入公開歷史。
 - **`Vellichor-Vault`（可選私有倉庫，並列目錄 `../Vellichor-Vault`）** 專門追蹤加密後的 `vellichor.db`（僅忽略 `.DS_Store`、`*.db-shm`、`*.db-wal`、`*.db-journal`、`secret.txt`、`.env`），提供私有 Git 版本歷史與跨機備份（見 [../Vellichor-Vault/README.md](../Vellichor-Vault/README.md) 與 [../Vellichor-Vault/AGENTS.md](../Vellichor-Vault/AGENTS.md)）。
 - **路徑優先序與可選性**：未設定時仍以本機 `./vellichor.db` 獨立運作；完整解析順序為 `--db` > `VELLICHOR_DB` > `VELLICHOR_VAULT_DIR`（`<VAULT_DIR>/vellichor.db`，可寫在環境變數或根目錄 `.env`）> `./vellichor.db`。
-- **個人指南（選用）**：Vault 的 `docs/guide/*-guide.md` 會出現在筆記本的「加入指南」。沒有 Vault、Vault 沒有指南，或改用 `--db`／`VELLICHOR_DB` 時，這個區塊不顯示，其他功能不受影響。
+- **個人指南（選用）**：Vault 的 `docs/guide/*-guide.md` 會直接列在筆記本的目錄裡。沒有 Vault、Vault 沒有指南，或改用 `--db`／`VELLICHOR_DB` 時，這個區塊不顯示，其他功能不受影響。
 
 ### 建立與掛載步驟
 
