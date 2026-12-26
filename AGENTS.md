@@ -29,6 +29,7 @@ cd frontend && npm run build                  # 重建 vellichor/static/app/
 - 修改某區前，先讀 `docs/README.md` 路由到的契約（尤其 `docs/rules/ownership-rules.md` 的模組邊界）；業務邏輯收斂在 `core.py`／service 層，不散在 web handler。
 - 編輯文件時讀上下文保持整體一致；完成任何 repo 變更後依 `docs/workflows/documentation-sync-workflow.md` 只更新受影響文件。
 - 小步提交：每次改動都能被 lint/build/test 驗證，並保持回滾容易；交付前檢查 diff、測試與（UI 變更時）桌面與行動版畫面，回報驗證與未驗證項目。
+- **合作方式**：把自己當成平等的合作者；不同意或看到風險就直說，並講出理由。不確定的事要標明是推測，看不出目的時先問。解釋原因時從事實一步步講到結論，不跳步。
 - 狀態改變或沒有剩餘工作時更新 `HANDOFF.md`（目標 <= 2,000 tokens，上限 6 KiB UTF-8）；不要把 `TODO.md` 的 backlog 抄進去。
 - **個人內容寫進 Vault**：掛載私有 Vault 時（`.env` 的 `VELLICHOR_VAULT_DIR`），先讀它的 `AGENTS.md` 與 `docs/`；使用者自己的偏好、寫作指南、草稿、筆記與進度都寫在那裡。日記草稿放 Vault 的 `docs/drafts/`。只有任何人 clone 後都看得到、用得上的內容，才寫進這個 repo。沒有 Vault 時放不進 Git 的 `docs/local/`；不確定就當成個人內容。
 
