@@ -233,6 +233,12 @@
 - **Path**: `/api/notes/{note_id}`
 - **Response** (`200 OK`): `{"ok": true}`
 
+### 3b.5 列出指南
+- **Method**: `GET`
+- **Path**: `/api/guides`
+- **Auth**: 需要 Session Cookie (`sid`)
+- **Response** (`200 OK`): `{"guides": [{"name": "diary-writing-guide.md", "content": "# ..."}]}`，依檔名排序。唯讀，來源是 `<VELLICHOR_VAULT_DIR>/docs/guide/*-guide.md`；沒有掛載 Vault、沒有指南，或以 `--db`／`VELLICHOR_DB` 指定資料庫時回傳空陣列。
+
 ---
 
 ## 4. 主密碼輪替 API (`/api/rekey`)

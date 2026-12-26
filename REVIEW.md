@@ -10,6 +10,12 @@
 
 ## 待作者驗收（Awaiting review）
 
+- [ ] 2026-12-26 個人指南移到 Vellichor-Vault
+  - [x] 日記寫作與審閱指南移到 Vault 的 `docs/guide/`，日記草稿移到 Vault 的 `docs/drafts/`。
+  - [x] 新增 `GET /api/guides`（`vellichor/guides.py`、`config.resolve_guides_dir`）；筆記本打開時讀取，不再於 build 時內嵌。沒有 Vault 時不顯示「加入指南」。
+  - [x] `tests/test_guides.py`：沒有 Vault、有 Vault、改檔即時生效、改用其他資料庫時不讀 Vault、未登入 401。
+  - Review 重點：重啟後端後，筆記本的「加入指南」是否如預期。
+
 - [ ] 2026-12-23 心情札記改成 `entries` 自己的加密欄位
   - [x] Schema 加 `mood_note_nonce` / `mood_note_ciphertext`（AES-GCM，與內文共用同一把 key），repo、service、`core.py`、`/api/entries`（`moodNote` 欄位）與 CLI 全線接上。
   - [x] **re-key 一併重加密札記**，在同一個交易裡；`migrate_mood_notes` 之外也加了 `python -m vellichor cli migrate-mood-notes`（選用，沒跑也能用）。
@@ -30,7 +36,7 @@
   - [x] 闔上時兩側器具靠近封面，翻開時同時往外退（§5.6）。
   - [x] 目錄每頁放四篇，卡片依書頁高度平分空間；摘要不再露出連結的識別碼（§6.2）。
   - [x] 墨水瓶重畫成一張 SVG，瓶身與墨水的形狀對得起來；標籤是品牌包裝，不隨語言切換。
-  - [x] 便箋改為**筆記本**（`docs/specs/notes-spec.md`）：桌上是一本小巧的靛藍色隨身本，打開後是蓋住整本日記的大開本，左頁目錄、右頁 Markdown 內容；可加入 `docs/guide/` 的兩份指南。取代下方 2026-12-23 兩項裡的浮動便箋與便箋塊；schema 與 API 沒變，舊便箋直接成為頁面。
+  - [x] 便箋改為**筆記本**（`docs/specs/notes-spec.md`）：桌上是一本小巧的靛藍色隨身本，打開後是蓋住整本日記的大開本，左頁目錄、右頁 Markdown 內容；可加入 Vault 裡的指南。取代下方 2026-12-23 兩項裡的浮動便箋與便箋塊；schema 與 API 沒變，舊便箋直接成為頁面。
   - [x] Markdown 排版支援清單裡縮排的程式碼區塊。
   - Review 重點：刪掉的說明有沒有哪一句其實想留；器具移動的速度與距離；六種墨水字型與簽名樣式的風格。
 

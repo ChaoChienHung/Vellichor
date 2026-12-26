@@ -23,7 +23,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     db_path = config.resolve_db_path(args.db)
     ctx = core.open_context(db_path=db_path)
-    app = web.create_app(ctx=ctx)
+    app = web.create_app(ctx=ctx, guides_dir=config.resolve_guides_dir(args.db))
 
     try:
         uvicorn.run(app, host=args.host, port=args.port, log_level="info")

@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.status import HTTP_303_SEE_OTHER
 
-from . import core, crypto, export_import
+from . import core, crypto, export_import, guides
 from .domain.errors import EntryNotFound, NoteNotFound
 from .app.services.entries import read_entry_row
 from .infra.sqlite.repos import SqliteEntryRepo
@@ -22,7 +22,7 @@ from .infra.sqlite.repos import SqliteEntryRepo
 _ABSENT: Any = object()
 
 
-def create_app(*, ctx: core.Context) -> FastAPI:
+def create_app(*, ctx: core.Context, guides_dir: Optional[Path] = None) -> FastAPI:
     app = FastAPI()
     base_dir = Path(__file__).resolve().parent
     templates = Jinja2Templates(directory=str(base_dir / "templates"))
@@ -291,6 +291,12 @@ def create_app(*, ctx: core.Context) -> FastAPI:
             "color": note.color,
             "consumedEntryId": note.consumed_entry_id,
         }
+
+    @app.get("/api/guides")
+    async def api_list_guides(request: Request):
+        """The guides in the mounted Vault; an empty list when there is no Vault."""
+        _require_user(request)
+        return {"guides": guides.load_guides(guides_dir)}
 
     @app.get("/api/notes")
     async def api_list_notes(

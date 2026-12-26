@@ -14,9 +14,8 @@
 - 完成涉及行為、介面、資料、工作流程或文件的變更時：依 [workflows/documentation-sync-workflow.md](workflows/documentation-sync-workflow.md) 檢查需要同步的文件。
 - 新加入或要理解規格：[tech/README.md](tech/README.md) → [specs/architecture-spec.md](specs/architecture-spec.md) → [rules/non-regression-rules.md](rules/non-regression-rules.md)。
 - 要改功能前確認不會退化：[rules/non-regression-rules.md](rules/non-regression-rules.md) → [rules/verification-rules.md](rules/verification-rules.md)。
-- 寫一篇有論證、有規劃的新日記：[guide/diary-writing-guide.md](guide/diary-writing-guide.md)（主旨、骨架、段落地圖與連貫檢查）。
+- 寫新日記或審閱舊日記：先看有沒有掛載 Vault（`.env` 的 `VELLICHOR_VAULT_DIR`）。有就讀 `<VAULT_DIR>/docs/guide/` 裡作者自己的指南；沒有就照使用者當下的要求，本 repo 不規定日記怎麼寫。
 - 要動到筆記（筆記本、貼在某篇上的便條紙）：[specs/notes-spec.md](specs/notes-spec.md)。
-- 審閱、修訂已寫好的舊日記：[guide/diary-reviewing-guide.md](guide/diary-reviewing-guide.md)（萃取主旨、骨架、段落地圖，再依修改邊界修正）。
 - 修改功能或子系統前：依下方功能導覽閱讀對應契約與相鄰程式碼；模組邊界見 [rules/ownership-rules.md](rules/ownership-rules.md)。
 - 執行本 repo 的固定流程（本機啟動、build、re-key、文件同步）：讀對應的 `workflows/*-workflow.md`，逐步照做。
 - 交接、任務追蹤、自動化、批次工作與驗收：讀 `agents/`（[guardrails.md](agents/guardrails.md)、[workflows.md](agents/workflows.md)、[evals.md](agents/evals.md)、[provenance.md](agents/provenance.md)：過去踩過的坑）。
@@ -35,7 +34,7 @@
 | 前端 SPA（`/app`）、擬物化與動畫、心緒統計 | `frontend/`、`vellichor/static/app/` | [tech/frontend.md](tech/frontend.md)、[specs/architecture-spec.md](specs/architecture-spec.md)、[workflows/local-development-workflow.md](workflows/local-development-workflow.md) |
 | 建置、測試與交付 | `tests/`、`frontend/` | [tech/development.md](tech/development.md)、[rules/verification-rules.md](rules/verification-rules.md) |
 | Agent 工作交接、任務追蹤與自動化規範 | repo root、`docs/agents/` | 根文件分工見 `README.md`「文件分工」；`docs/agents/`（[guardrails.md](agents/guardrails.md)、[provenance.md](agents/provenance.md)、[evals.md](agents/evals.md)、[workflows.md](agents/workflows.md)） |
-| 日記內容寫法與審閱（主旨、骨架、段落地圖、修改邊界） | — | [guide/diary-writing-guide.md](guide/diary-writing-guide.md)、[guide/diary-reviewing-guide.md](guide/diary-reviewing-guide.md) |
+| 日記內容寫法與審閱（個人偏好，選用） | — | `<VAULT_DIR>/docs/guide/`；app 怎麼讀取見 [specs/notes-spec.md](specs/notes-spec.md) 的「加入指南」 |
 | 歷史已完成項目 | — | [miscellaneous/changelog-archive.md](miscellaneous/changelog-archive.md) |
 
 ## 文件分類與放置規則（Classification & placement rules）
@@ -47,7 +46,7 @@
 | `specs/` | 系統精確怎麼運作：架構、schema、資料流與行為 | 描述，以它為準 | 架構與資料流、API 規格、筆記本與便條紙 |
 | `rules/` | 什麼不能退化、交付前要檢查什麼 | 必須遵守 | 不可退化守則、驗收清單、角色與模組邊界、文件規則 |
 | `workflows/` | 本 repo 的一件事從頭到尾依序怎麼做 | 照步驟執行 | 本機啟動與 build、re-key、文件同步 |
-| `guide/` | 做判斷需要的知識：原則、影響範圍、維護與排查要點 | 照原則判斷 | 日記寫作指南、日記審閱指南 |
+| `guide/` | 做判斷需要的知識：原則、影響範圍、維護與排查要點 | 照原則判斷 | （尚無；個人的日記指南放私有 Vault） |
 | `templates/` | 本 repo 自己用的填寫範本 | 選用，結果仍須符合契約 | （尚無） |
 | `design/` | 為什麼這樣設計：理念、取捨、決策與演進 | 解釋，不直接約束 | （尚無；選型理由目前寫在 `tech/` 各專題） |
 | `tech/` | 用了什麼技術、目前怎麼實作 | 描述現況 | 資料庫、加密、後端、前端、Session、開發與測試 |
@@ -60,6 +59,7 @@
 - **流程 vs 知識 vs 條件**：一件事從開始到驗收的固定順序 → `workflows/`；判斷原則與影響範圍 → `guide/`；結果必須符合的條件 → `specs/` 或 `rules/`。workflow 和 guide 連到 spec，不抄寫 schema。
 - **spec vs rules**：定義只寫在 `specs/`；`rules/` 每條寫「什麼不能退化」，需要細節時連到 spec 的章節。
 - **workflow vs skill**：看能不能帶到其他 repo 用。可攜、可單獨觸發的任務 → 根目錄 `skills/`（目前沒有）；只在本 repo 有意義的流程 → `workflows/`。同一個流程只有一個家。
+- **專案文件 vs 個人偏好**：別人 clone 後也需要的留在這裡；只關於作者自己怎麼寫、怎麼用的，放私有的 Vellichor-Vault（`docs/guide/`、`docs/drafts/`）。
 - **要求 vs 由來**：要求本身留在 `rules/` 或 `guide/`；由來與演進放 `design/`，以連結互指。
 - **範本放哪**：`templates/` 只放本 repo 自己用的範本；跨 repo 的文件範本不放在這裡。
 - **`agents/` 例外**：它對應可攜的 `docs/agents/` 範本套組，內容跨專案通用，所以保留為獨立目錄。包內各檔仍各自對應用途：`guardrails.md` 屬規則、`workflows.md` 屬流程、`evals.md` 屬驗收標準、`provenance.md` 屬紀錄；與 `AGENTS.md`、`rules/` 重複的內容以連結代替。

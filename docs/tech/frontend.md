@@ -433,7 +433,7 @@ const handleInternalLinkSelect = (targetId: string) => {
 
 - **筆記本（`Notebook.tsx`）**：桌面右側的布面筆記本（`Notebook3D`）或 Ctrl／Cmd + J 開啟，蓋住整本日記；左頁目錄、右頁內容，窄螢幕一次顯示一邊。行為規格見 notes-spec 的「前端」。
   - 存檔以 1.2 秒 debounce、失焦、換頁與收起時送出，全部經過同一個 `save()` 依序執行，新頁因此只會建立一次；失敗時保留文字並停在原頁。每個鍵都寫會讓 WAL 快速長大，掛在 Vellichor-Vault 時還會更常撞到 single-writer 流程。
-  - 指南以 Vite 的 `?raw` 從 `docs/guide/` 內嵌，**改了指南要重新建置**前端才會更新；dev server 的 `fs.allow` 只多開放這個資料夾。
+  - 指南在打開筆記本時由 `GET /api/guides` 讀取，不內嵌在 build 產物裡；讀不到就當作沒有指南，不顯示錯誤。
 - **便條紙（`EntryStickyNotes.tsx`）**：在 Ledger 閱讀視圖的工具列與執筆視圖的標題列各掛一個，點開列出該篇待辦的便條紙並可勾掉。面板往**右**展開：書頁本身會裁掉溢出的內容，靠右錨定會讓面板被切掉一半。執筆視圖只在改寫既有的一篇時顯示，新的一篇還沒有 id 可以貼。
 - **顏色**：便條紙固定是便利貼黃（`--color-postit`，`#e8d58b`），卡片整張上色，不只是左邊一條。
 - 勾掉的便條紙會從預設清單消失——清單是「還沒做完的事」，不是歷史。

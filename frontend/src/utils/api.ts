@@ -244,6 +244,15 @@ export async function importEntriesJson(entries: any[]): Promise<{ ok: boolean; 
   });
 }
 
+// --- Guides: read-only Markdown in the mounted Vault -------------------------
+
+export interface Guide { name: string; content: string }
+
+/** The guides the notebook can offer as pages; empty when no Vault is mounted. */
+export async function listGuides(): Promise<Guide[]> {
+  return (await req<{ guides: Guide[] }>('/api/guides')).guides;
+}
+
 // --- Notes: pads (entryId null) and sticky notes (entryId set) ---------------
 
 /** List the pads, or the sticky notes stuck on one entry. Finished ones are hidden by default. */

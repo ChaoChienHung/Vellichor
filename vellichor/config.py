@@ -115,6 +115,28 @@ def resolve_db_path(
     return project_root / DEFAULT_DB_FILENAME
 
 
+def resolve_guides_dir(
+    explicit_db: Optional[Path] = None,
+    *,
+    env_file: Optional[Path] = _UNSET,
+    project_root: Path = PROJECT_ROOT,
+) -> Optional[Path]:
+    """Resolve the folder of the user's own guides: <VAULT_DIR>/docs/guide.
+
+    None when no Vault is mounted, or when --db / VELLICHOR_DB picks another
+    database: those runs stay isolated from the Vault.
+    """
+    if explicit_db is not None:
+        return None
+    dotenv_values = _dotenv_for(env_file, project_root)
+    if _lookup_setting("VELLICHOR_DB", dotenv_values)[0] is not None:
+        return None
+    if _lookup_setting("VELLICHOR_VAULT_DIR", dotenv_values)[0] is None:
+        return None
+    vault_db = resolve_db_path(env_file=env_file, project_root=project_root)
+    return vault_db.parent / "docs" / "guide"
+
+
 def resolve_secret_path(
     explicit_secret: Optional[Path] = None,
     *,

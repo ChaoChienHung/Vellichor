@@ -17,8 +17,6 @@ export default defineConfig(() => {
       emptyOutDir: true,
     },
     server: {
-      // The notebook offers the diary guides as pages; nothing else outside frontend/ is served.
-      fs: { allow: [__dirname, path.resolve(__dirname, '../docs/guide')] },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
