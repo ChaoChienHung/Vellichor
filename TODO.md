@@ -5,7 +5,7 @@
 ## Related
 
 - `REVIEW.md`：已完成、待作者驗收。
-- `HANDOFF.md`：上一位 Agent 的停點。
+- `HANDOFF.md`：交接用的空白範本；有掛載 Vault 時，真實進度在 Vault。
 - `AGENTS.md`：任務生命週期規則。
 
 ## Task rules

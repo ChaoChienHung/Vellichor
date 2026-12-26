@@ -1,16 +1,17 @@
 # Handoff
 
+這是給 clone 這個 repo 的人用的空白範本。掛載私有 Vault（`VELLICHOR_VAULT_DIR`）時，程式和個人資料的真實進度都寫在 Vault 自己的 `HANDOFF.md`，這份保持不動。
+
 ## Related
 
-- `TODO.md`：未完成與長期待辦。`REVIEW.md`：待作者驗收。`AGENTS.md`：接手與更新本檔的規則。
+- `TODO.md`：未完成與長期待辦。
+- `REVIEW.md`：等作者確認的成果。
+- `AGENTS.md`：接手工作的規則。
 
 ## Snapshot
 
-- Updated: 2026-12-26. Branch: `main`（`desk-notebook` 已併回）.
-- Stopping point: 2026-12-23 的「書籤」改名「便條紙」與 2026-12-24 的前端調整（桌面一頁高、文具隨書開合、文案與字級、墨水瓶、便箋改成筆記本、印章改為「簽名」、墨水字型重選）已提交並併回 `main`。pytest 59 項、tsc、build 與 check_docs 通過，並以暫存 DB 在桌面與手機寬度操作過。待作者驗收見 `REVIEW.md`。
-- 2026-12-26：個人指南與日記草稿移到 Vellichor-Vault，前端改由 `/api/guides` 讀取，見 `REVIEW.md`。同日改寫過 Git 歷史並 force-push，舊的 clone 要重新 clone，不要 merge。
-- Working tree: 提交後應為乾淨；以 `git status --short` 為準。
+- 停在：這裡沒有紀錄。
 
 ## In-progress work
 
-None
+無。

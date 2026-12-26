@@ -59,7 +59,7 @@ Vellichor/
 ├── scratch/                   # 手動匯出／備份測試資料（非核心目錄）
 ├── .env.example               # 本機設定範本（複製為 .env 掛載 Vellichor-Vault；.env 已 gitignore）
 ├── AGENTS.md                  # Agent 指引與 repo-wide 不可退化契約
-├── HANDOFF.md                 # 最近停點
+├── HANDOFF.md                 # 交接用的空白範本
 ├── TODO.md                    # 未完成與長期待辦
 ├── REVIEW.md                  # 已完成、待驗收
 └── README.md                  # 專案入口
@@ -181,6 +181,6 @@ python -m vellichor cli init --db vellichor.db --username ludwigchao --pen-name 
   - `docs/specs/`、`docs/rules/`、`docs/workflows/`、`docs/tech/`、`docs/miscellaneous/`：分別承接精確規格、必須遵守的規則、依序執行的流程、技術現況與封存紀錄；分類與放置規則見 [docs/README.md](docs/README.md)。
 
 - **工作追蹤**
-  - [HANDOFF.md](HANDOFF.md)：最近停點。
+  - [HANDOFF.md](HANDOFF.md)：交接用的空白範本；有掛載 Vault 時，真實進度在 Vault。
   - [TODO.md](TODO.md)：未完成與長期待辦。
   - [REVIEW.md](REVIEW.md)：已完成、待作者驗收的工作。
