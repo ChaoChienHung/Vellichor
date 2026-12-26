@@ -129,6 +129,7 @@ python -m vellichor cli init --db vellichor.db --username ludwigchao --pen-name 
 
    ```bash
    mkdir -p ../Vellichor-Vault
+   cp HANDOFF.md ../Vellichor-Vault/HANDOFF.md   # 真實的交接紀錄寫在 Vault 這份
    printf ".DS_Store\n*.db-shm\n*.db-wal\n*.db-journal\nsecret.txt\n.env\n" > ../Vellichor-Vault/.gitignore
    ```
 
