@@ -6,6 +6,7 @@ import secrets
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import quote
 
 from fastapi import Body, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
@@ -441,6 +442,10 @@ def create_app(*, ctx: core.Context, guides_dir: Optional[Path] = None) -> FastA
         enc_pass = password or user.key
         now_str = datetime.now(timezone.utc).strftime("%Y%m%d")
 
+        def attachment(name: str) -> dict[str, str]:
+            # 標頭只能放 latin-1，中文檔名要用 RFC 5987 的 filename*。
+            return {"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name, safe='')}"}
+
         if sec_mode == "encrypted":
             if fmt == "json" or fmt == "vellichor":
                 if len(entries_data) == 1:
@@ -455,7 +460,7 @@ def create_app(*, ctx: core.Context, guides_dir: Optional[Path] = None) -> FastA
                 return Response(
                     content=body,
                     media_type="application/json",
-                    headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+                    headers=attachment(filename),
                 )
             else:
                 zip_bytes = export_import.export_to_zip(
@@ -465,7 +470,7 @@ def create_app(*, ctx: core.Context, guides_dir: Optional[Path] = None) -> FastA
                 return Response(
                     content=zip_bytes,
                     media_type="application/zip",
-                    headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+                    headers=attachment(filename),
                 )
 
         # Plaintext mode
@@ -475,16 +480,22 @@ def create_app(*, ctx: core.Context, guides_dir: Optional[Path] = None) -> FastA
             return Response(
                 content=body,
                 media_type="application/json",
-                headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+                headers=attachment(filename),
             )
         elif fmt in ("md", "markdown"):
+            if not entry_id:
+                return Response(
+                    content=export_import.export_to_markdown_zip(entries_data),
+                    media_type="application/zip",
+                    headers=attachment(f"vellichor-markdown-{user.username}-{now_str}.zip"),
+                )
             body = export_import.export_to_markdown(entries_data)
-            slug = export_import._sanitize_filename(entries_data[0]["title"]) if len(entries_data) == 1 else "entries"
+            slug = export_import._sanitize_filename(entries_data[0]["title"]) if entries_data else "entry"
             filename = f"vellichor-{slug}-{now_str}.md"
             return Response(
                 content=body,
                 media_type="text/markdown; charset=utf-8",
-                headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+                headers=attachment(filename),
             )
         else:
             zip_bytes = export_import.export_to_zip(
@@ -494,34 +505,37 @@ def create_app(*, ctx: core.Context, guides_dir: Optional[Path] = None) -> FastA
             return Response(
                 content=zip_bytes,
                 media_type="application/zip",
-                headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+                headers=attachment(filename),
             )
 
     @app.post("/api/entries/import")
     async def api_import_entries(
         request: Request,
-        file: Optional[UploadFile] = File(None),
+        file: Optional[list[UploadFile]] = File(None),
         password: Optional[str] = Form(None),
     ):
         user = _require_user(request)
         dec_pass = password or user.key
 
-        if file is not None:
-            raw_bytes = await file.read()
-            filename = file.filename or "import.json"
-            try:
-                entries = export_import.parse_import_payload(filename, raw_bytes, password=dec_pass)
-                notes = export_import.parse_import_notes(filename, raw_bytes, password=dec_pass)
-            except ValueError as e:
-                raise HTTPException(
-                    status_code=400,
-                    detail={"code": "SCHEMA_MISMATCH", "message": f"匯入失敗：檔案不符合規格（{str(e)}），系統未做任何修改。"}
-                )
-            except Exception as e:
-                raise HTTPException(
-                    status_code=400,
-                    detail={"code": "IMPORT_ERROR", "message": f"匯入失敗：無法解析檔案內容（{str(e)}），系統未做任何修改。"}
-                )
+        if file:
+            # 全部檔案都讀得懂才開始寫入，一個檔案失敗不會留下只匯入一半的結果。
+            entries, notes = [], []
+            for upload in file:
+                raw_bytes = await upload.read()
+                filename = upload.filename or "import.json"
+                try:
+                    entries += export_import.parse_import_payload(filename, raw_bytes, password=dec_pass)
+                    notes += export_import.parse_import_notes(filename, raw_bytes, password=dec_pass)
+                except ValueError as e:
+                    raise HTTPException(
+                        status_code=400,
+                        detail={"code": "SCHEMA_MISMATCH", "message": f"匯入失敗：{filename} 不符合規格（{str(e)}），系統未做任何修改。"}
+                    )
+                except Exception as e:
+                    raise HTTPException(
+                        status_code=400,
+                        detail={"code": "IMPORT_ERROR", "message": f"匯入失敗：無法解析 {filename}（{str(e)}），系統未做任何修改。"}
+                    )
         else:
             try:
                 body = await request.json()

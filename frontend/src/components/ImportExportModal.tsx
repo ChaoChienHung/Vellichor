@@ -52,7 +52,7 @@ export default function ImportExportModal({
   const [isExporting, setIsExporting] = useState(false);
 
   // Import states
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [importPassword, setImportPassword] = useState('');
   const [isImporting, setIsImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ total: number; imported: number; errors: string[] } | null>(null);
@@ -100,37 +100,36 @@ export default function ImportExportModal({
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFileSelected(e.dataTransfer.files[0]);
-    }
+    handleFilesSelected(Array.from(e.dataTransfer.files));
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      handleFileSelected(e.target.files[0]);
-    }
+    handleFilesSelected(Array.from(e.target.files ?? []));
+    // Choosing the same files again must still fire a change event.
+    e.target.value = '';
   };
 
-  const handleFileSelected = (file: File) => {
-    const ext = file.name.split('.').pop()?.toLowerCase();
-    if (!['zip', 'json', 'md', 'markdown', 'txt', 'vellichor'].includes(ext || '')) {
+  const handleFilesSelected = (files: File[]) => {
+    if (!files.length) return;
+    const supported = ['zip', 'json', 'md', 'markdown', 'txt', 'vellichor'];
+    if (!files.every((file) => supported.includes(file.name.split('.').pop()?.toLowerCase() || ''))) {
       setImportError(t('io.unsupportedFile'));
       return;
     }
-    setSelectedFile(file);
+    setSelectedFiles(files);
     setImportError(null);
     setImportResult(null);
   };
 
   // Execute import
   const handleImportSubmit = async () => {
-    if (!selectedFile) return;
+    if (!selectedFiles.length) return;
     setIsImporting(true);
     setImportError(null);
     setImportResult(null);
 
     try {
-      const res = await importEntriesFile(selectedFile, importPassword.trim() || undefined);
+      const res = await importEntriesFile(selectedFiles, importPassword.trim() || undefined);
       if (res.ok) {
         setImportResult(res);
         await onImportComplete();
@@ -466,7 +465,7 @@ export default function ImportExportModal({
                   className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all ${
                     dragActive 
                       ? 'border-amber-800 bg-amber-900/10 scale-[1.01]' 
-                      : selectedFile
+                      : selectedFiles.length
                       ? 'border-emerald-700/60 bg-emerald-700/5'
                       : 'border-amber-900/30 hover:border-amber-900/60 bg-[#fcfaf7]'
                   }`}
@@ -474,6 +473,7 @@ export default function ImportExportModal({
                   <input
                     ref={fileInputRef}
                     type="file"
+                    multiple
                     accept=".zip,.json,.md,.markdown,.txt,.vellichor"
                     onChange={handleFileChange}
                     className="hidden"
@@ -484,13 +484,13 @@ export default function ImportExportModal({
                       <Upload className="w-6 h-6" />
                     </div>
 
-                    {selectedFile ? (
+                    {selectedFiles.length ? (
                       <div>
                         <span className="font-bold text-sm text-emerald-950 block">
-                          {t('io.ready', { name: selectedFile.name })}
+                          {selectedFiles.length === 1 ? selectedFiles[0].name : t('io.filesReady', { count: selectedFiles.length })}
                         </span>
                         <span className="text-xs text-amber-900/60 font-mono mt-0.5 block">
-                          {t('io.size', { size: (selectedFile.size / 1024).toFixed(1) })}
+                          {t('io.size', { size: (selectedFiles.reduce((sum, file) => sum + file.size, 0) / 1024).toFixed(1) })}
                         </span>
                       </div>
                     ) : (
@@ -543,7 +543,7 @@ export default function ImportExportModal({
                   <button
                     type="button"
                     onClick={handleImportSubmit}
-                    disabled={!selectedFile || isImporting}
+                    disabled={!selectedFiles.length || isImporting}
                     className="flex items-center gap-2 px-5 py-2.5 bg-amber-950 hover:bg-black text-amber-50 rounded-lg text-xs font-serif uppercase tracking-wider transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
                   >
                     <Upload className="w-4 h-4" />

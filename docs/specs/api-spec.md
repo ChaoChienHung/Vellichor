@@ -282,7 +282,8 @@
 - **Response**:
   - `format=zip`: `application/zip` 二進位下載串流（若為 `encrypted` 模式，內含 `entries/*.vellichor` 獨立加密檔；若為 `plaintext` 模式，內含 `entries/*.md` 獨立檔案）
   - `format=json`: `application/json` 結構化資料或單篇 `.vellichor` 封包
-  - `format=markdown`: `text/markdown; charset=utf-8` 檔案
+  - `format=markdown`: 每篇一個 `.md`。未提供 `entry_id` 時回傳 ZIP，裡面只有 `YYYY-MM-DD-標題.md`（同日同名時加上編號）；提供時直接回傳那一篇的 `text/markdown; charset=utf-8`
+  - 下載檔名放在 `Content-Disposition` 的 `filename*`（RFC 5987），中文標題才能使用
 - **筆記**：`zip` 與 `json` 會帶上筆記本與便條紙——明文模式放在 `vellichor-backup.json` 的頂層 `notes`，加密模式放在 ZIP 內的 `notes.vellichor`（整份筆記一個信封，與隨筆同一把密碼）。給了 `entry_id` 時只帶那一篇的便條紙。`markdown` 與單篇 `.vellichor` **不帶筆記**：那兩種是給人讀的單篇格式，沒有地方放。
 
 ### 5.2 匯入隨筆 (Import)
@@ -290,7 +291,9 @@
 - **Path**: `/api/entries/import`
 - **Auth**: 需要 Session Cookie (`sid`)
 - **Request**:
-  - 支援 Multipart 檔案上傳 (`file`: `.zip`, `.vellichor`, `.json`, 或 `.md`)
+  - 支援 Multipart 檔案上傳 (`file`: `.zip`, `.vellichor`, `.json`, 或 `.md`)，`file` 可以重複，一次上傳多個檔案。全部檔案都讀得懂才開始寫入；有一個讀不懂就整批不匯入，並在訊息中指出是哪一個
+  - 一個 `.md` 可以是一篇，也可以是多篇合併。依序用這三種方式分篇：匯出檔的分隔註解、連續的 frontmatter、以日期開頭的標題（`## 2026-12-26 標題`，也接受 `2026/12/26` 與 `2026年12月26日`）。日期標題只看第一個出現的層級；第一個日期標題之前若有內文，視為一篇提到日期的文章，不拆開
+  - 只有一篇且沒有寫日期時，採用檔名開頭的 `YYYY-MM-DD`
   - 可附帶 `password` 表單欄位用於解密 `.vellichor` 或加密 ZIP 包
   - 或傳送 JSON 結構酬載 (`{"entries": [...]}`)
 - **Response** (`200 OK`):

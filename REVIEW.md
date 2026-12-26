@@ -10,6 +10,13 @@
 
 ## 待作者驗收（Awaiting review）
 
+- [ ] 2026-12-26 明文匯出改成每篇一個 `.md`，匯入接受多檔與合併檔
+  - [x] 匯出全部隨筆選 Markdown 時下載 ZIP，裡面只有每篇一個 `.md`；CLI 的 `--format markdown` 相同，`--output` 給 `.md` 檔名才會合併成一個檔案。
+  - [x] 匯入可多選檔案；合併成一個 `.md` 時依分隔註解、連續 frontmatter 或日期標題分篇。有一個檔案讀不懂就整批不匯入。
+  - [x] 順帶修正：中文標題的單篇匯出會失敗；標題含引號或 `---`、札記有換行時讀回來會變樣；匯出到資料夾時同日同名的隨筆互相覆蓋。
+  - [x] `tests/test_one_file_per_entry.py`，並以暫存資料庫在瀏覽器操作過匯出與多檔匯入。
+  - Review 重點：解開匯出的 ZIP，看檔名與內容是否符合使用習慣。
+
 - [ ] 2026-12-26 個人指南移到 Vellichor-Vault
   - [x] 日記寫作與審閱指南移到 Vault 的 `docs/guide/`，日記草稿移到 Vault 的 `docs/drafts/`。
   - [x] 新增 `GET /api/guides`（`vellichor/guides.py`、`config.resolve_guides_dir`）；筆記本打開時讀取，不再於 build 時內嵌。指南直接列在目錄底部、只供閱讀，不存進資料庫。沒有 Vault 時不顯示。

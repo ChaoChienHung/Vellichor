@@ -464,6 +464,10 @@ def cmd_export(args: argparse.Namespace) -> int:
                 print(f"Exported {len(entries_data)} entries to {args.output}")
             else:
                 print(data)
+        elif fmt in ("md", "markdown") and not args.id and not (args.output or "").endswith((".md", ".markdown")):
+            out_path = Path(args.output) if args.output else Path(f"vellichor-markdown-{user.username}.zip")
+            out_path.write_bytes(export_import.export_to_markdown_zip(entries_data))
+            print(f"Exported {len(entries_data)} entries to {out_path}, one .md file each")
         elif fmt in ("md", "markdown"):
             data = export_import.export_to_markdown(entries_data)
             if args.output:
@@ -673,7 +677,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_export = sub.add_parser("export", parents=[common])
     p_export.add_argument("--mode", choices=["encrypted", "plaintext"], default="encrypted", help="Security mode: encrypted (default) or plaintext")
-    p_export.add_argument("--format", choices=["zip", "json", "markdown"], default="zip")
+    p_export.add_argument(
+        "--format", choices=["zip", "json", "markdown"], default="zip",
+        help="markdown writes a ZIP with one .md per entry; give --output a .md name to merge them into one file",
+    )
     p_export.add_argument("--id", help="Export a specific entry by ID")
     p_export.add_argument("--dir", help="Export each entry as an individual file into this directory")
     p_export.add_argument("--output", "-o", help="Destination file path")

@@ -199,11 +199,11 @@ export function getExportUrl(
 }
 
 export async function importEntriesFile(
-  file: File,
+  files: File[],
   password?: string
 ): Promise<{ ok: boolean; total: number; imported: number; errors: string[] }> {
   const formData = new FormData();
-  formData.append('file', file);
+  files.forEach((file) => formData.append('file', file));
   if (password) {
     formData.append('password', password);
   }
