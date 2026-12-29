@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS meta (
 CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,                -- UUID (v4)
     username TEXT NOT NULL UNIQUE,       -- 登入帳號（唯一）
-    pen_name TEXT NOT NULL,             -- 執筆人顯示名稱（如 "Ludwig"）
+    pen_name TEXT NOT NULL,             -- 執筆人顯示名稱（如 "Demo"）
     kdf_salt BLOB NOT NULL,            -- 專屬 PBKDF2 鹽值（16 bytes）
     pw_check_nonce BLOB NOT NULL,      -- 密碼驗證 AES-GCM Nonce（12 bytes）
     pw_check_ciphertext BLOB NOT NULL, -- 密碼驗證用密文 Blob

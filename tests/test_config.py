@@ -89,8 +89,8 @@ def test_resolve_db_path_explicit_db_overrides_everything(monkeypatch, tmp_path)
 def test_cli_parser_db_flag_optional():
     parser = cli.build_parser()
 
-    args_omitted = parser.parse_args(["list", "--username", "ludwigchao"])
+    args_omitted = parser.parse_args(["list", "--username", "demo"])
     assert args_omitted.db is None
 
-    args_explicit = parser.parse_args(["list", "--username", "ludwigchao", "--db", "custom.db"])
+    args_explicit = parser.parse_args(["list", "--username", "demo", "--db", "custom.db"])
     assert args_explicit.db == Path("custom.db")

@@ -44,8 +44,8 @@
 ```json
 {
   "id": "e9b20b22-86ee-4b77-a7eb-6d0c9f13e711",
-  "username": "ludwigchao",
-  "pen_name": "Ludwig"
+  "username": "demo",
+  "pen_name": "Demo"
 }
 ```
 
@@ -56,15 +56,15 @@
 - **Request Body**:
 ```json
 {
-  "pen_name": "New Ludwig"
+  "pen_name": "New Demo"
 }
 ```
 - **Response** (`200 OK`):
 ```json
 {
   "id": "e9b20b22-86ee-4b77-a7eb-6d0c9f13e711",
-  "username": "ludwigchao",
-  "pen_name": "New Ludwig"
+  "username": "demo",
+  "pen_name": "New Demo"
 }
 ```
 
@@ -87,7 +87,7 @@
     "created_at": "2026-03-15T22:30:00Z",
     "updated_at": "2026-03-15T22:30:00Z",
     "is_encrypted": true,
-    "signed_by_pen_name": "Ludwig",
+    "signed_by_pen_name": "Demo",
     "signed_at": "2026-03-15T22:30:00Z"
   }
 ]
@@ -110,7 +110,7 @@
     "created_at": "2026-03-15T22:30:00Z",
     "updated_at": "2026-03-15T22:30:00Z",
     "is_encrypted": true,
-    "signed_by_pen_name": "Ludwig",
+    "signed_by_pen_name": "Demo",
     "signed_at": "2026-03-15T22:30:00Z"
   }
 ]
@@ -147,7 +147,7 @@
   "created_at": "2026-03-16T01:15:00Z",
   "updated_at": "2026-03-16T01:15:00Z",
   "is_encrypted": true,
-  "signed_by_pen_name": "Ludwig",
+  "signed_by_pen_name": "Demo",
   "signed_at": "2026-03-16T01:15:00Z"
 }
 ```

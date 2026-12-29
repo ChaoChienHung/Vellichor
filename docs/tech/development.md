@@ -59,8 +59,8 @@ export VELLICHOR_PASSWORD="YourSecurePasswordHere"
 # 初始化資料庫與使用者
 python -m vellichor cli init \
   --db vellichor.db \
-  --username ludwigchao \
-  --pen-name Ludwig
+  --username demo \
+  --pen-name Demo
 ```
 
 ### 常用 CLI 子指令

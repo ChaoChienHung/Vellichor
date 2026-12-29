@@ -56,7 +56,6 @@ Vellichor/
 │   ├── agents/                # 可攜 Agent 套組：guardrails、provenance、Evals、workflows
 │   └── README.md              # docs/ 分類、放置規則與功能導覽
 ├── tests/                     # pytest 測試（`python3 -m pytest -q`）
-├── scratch/                   # 手動匯出／備份測試資料（非核心目錄）
 ├── .env.example               # 本機設定範本（複製為 .env 掛載 Vellichor-Vault；.env 已 gitignore）
 ├── AGENTS.md                  # Agent 指引與 repo-wide 不可退化契約
 ├── HANDOFF.md                 # 交接用的空白範本
@@ -104,13 +103,13 @@ EOF
 
 ### 測試帳號（本機）
 
-- username: ludwigchao
-- 筆名: Ludwig
+- username: demo
+- 筆名: Demo
 - Password: 請放在 `secret.txt`（已被 `.gitignore` 忽略，避免被 commit）
 
 ```bash
 export VELLICHOR_PASSWORD="$(cat secret.txt)"
-python -m vellichor cli init --db vellichor.db --username ludwigchao --pen-name Ludwig
+python -m vellichor cli init --db vellichor.db --username demo --pen-name Demo
 ```
 
 ## 私有資料倉庫（Vellichor-Vault）
