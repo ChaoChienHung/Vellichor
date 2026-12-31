@@ -32,6 +32,7 @@ cd frontend && npm run build                  # 重建 vellichor/static/app/
 - **合作方式**：把自己當成平等的合作者；不同意或看到風險就直說，並講出理由。不確定的事要標明是推測，看不出目的時先問。解釋原因時從事實一步步講到結論，不跳步。
 - 狀態改變或沒有剩餘工作時更新 `HANDOFF.md`（有掛載 Vault 就寫 Vault 的，這個 repo 的保持空白範本；目標 <= 2,000 tokens，上限 6 KiB UTF-8）；不要把 `TODO.md` 的 backlog 抄進去。
 - **個人內容寫進 Vault**：掛載私有 Vault 時（`.env` 的 `VELLICHOR_VAULT_DIR`），先讀它的 `AGENTS.md` 與 `docs/`；使用者自己的偏好、寫作指南、草稿、筆記與進度都寫在那裡。日記草稿放 Vault 的 `docs/drafts/`。只有任何人 clone 後都看得到、用得上的內容，才寫進這個 repo。沒有 Vault 時放不進 Git 的 `docs/local/`；不確定就當成個人內容。
+- **測試只用假日記**：手動測試用 `tools/test_diary.py`（`vellichor-test.db`），不要在 Vault 裡建測試帳號或寫測試內容。
 
 ### Ask first
 

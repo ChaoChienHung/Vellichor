@@ -94,6 +94,7 @@ python3 cli.py search --username <USERNAME> "關鍵字"
 ```bash
 python3 cli.py status      # DB 路徑、檔案大小、待併入的 WAL、列數、integrity_check
 python3 cli.py users       # 這個資料庫裡的帳號名稱
+python3 cli.py delete-empty-user <NAME> --confirm <NAME>  # 永久刪除帳號；有日記或筆記就拒絕
 python3 cli.py checkpoint  # 把 WAL 併回主檔，提交 Vault 前用
 ```
 

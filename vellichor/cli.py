@@ -231,6 +231,21 @@ def cmd_users(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_delete_empty_user(args: argparse.Namespace) -> int:
+    """Permanently remove an account that has no entries and no notes."""
+    if args.confirm != args.name:
+        raise SystemExit("刪除後無法復原。請用 --confirm 再寫一次同樣的帳號名稱。")
+    ctx = _open_ctx(args)
+    try:
+        core.delete_empty_user(ctx, username=args.name)
+        print(f"deleted: {args.name}")
+    except ValueError as exc:
+        raise SystemExit(str(exc))
+    finally:
+        ctx.conn.close()
+    return 0
+
+
 def cmd_checkpoint(args: argparse.Namespace) -> int:
     """Fold the WAL into the main file so the Vault can commit it; needs no master password."""
     ctx = _open_ctx(args)
@@ -626,6 +641,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Account names in this database (no password needed)",
     )
     p_users.set_defaults(func=cmd_users)
+
+    p_del_user = sub.add_parser(
+        "delete-empty-user",
+        parents=[db_only],
+        help="Permanently remove an account with no entries and no notes",
+    )
+    p_del_user.add_argument("name")
+    p_del_user.add_argument("--confirm", default="", help="Repeat the account name; the deletion cannot be undone")
+    p_del_user.set_defaults(func=cmd_delete_empty_user)
 
     p_checkpoint = sub.add_parser(
         "checkpoint",

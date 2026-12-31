@@ -141,6 +141,25 @@ def create_user(*, ctx: Context, username: str, password: str, pen_name: str) ->
     return user_id
 
 
+def delete_empty_user(ctx: Context, *, username: str) -> None:
+    """Permanently remove an account that owns nothing; one with entries or notes is refused."""
+    name = username.strip()
+    ctx.conn.execute("BEGIN IMMEDIATE")  # nothing can be written to the account between the check and the delete
+    try:
+        row = ctx.conn.execute("SELECT id FROM users WHERE username = ?", (name,)).fetchone()
+        if row is None:
+            raise ValueError(f"找不到帳號「{name}」")
+        for table in ("entries", "notes"):
+            count = ctx.conn.execute(f"SELECT COUNT(*) FROM {table} WHERE user_id = ?", (row[0],)).fetchone()[0]
+            if count:
+                raise ValueError(f"帳號「{name}」還有 {count} 筆資料，不能刪除")
+        ctx.conn.execute("DELETE FROM users WHERE id = ?", (row[0],))
+        ctx.conn.commit()
+    except BaseException:
+        ctx.conn.rollback()
+        raise
+
+
 def authenticate_user(*, ctx: Context, username: str, password: str) -> AuthenticatedUser:
     r = ctx.conn.execute(
         """

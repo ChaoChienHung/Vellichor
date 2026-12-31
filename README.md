@@ -85,6 +85,7 @@ python3 cli.py list --username <USERNAME>                  # 列出 entries（�
 python3 cli.py search 日記 --db vellichor.db               # 搜尋指定 DB
 python3 cli.py status                                      # 檔案大小、待併入的 WAL、列數、integrity（免密碼）
 python3 cli.py users                                       # 這個 DB 裡的帳號（免密碼）
+python3 cli.py delete-empty-user <NAME> --confirm <NAME>   # 永久刪除沒有任何資料的帳號
 python3 cli.py checkpoint                                  # 把 WAL 併回主檔，提交 Vault 前用（免密碼）
 python3 cli.py stats --username <USERNAME>                 # 心情、標籤與日期範圍（不解密內文）
 python3 cli.py note list --username <USERNAME>             # 筆記本頁；加 --entry <ID> 看某篇的便條紙
@@ -101,16 +102,18 @@ EOF
 
 `python3 cli.py` 與 `python -m vellichor cli` 是同一份實作。讀取類指令都接受 `--json`；`--username` 可改用 `.env` 的 `VELLICHOR_USERNAME`，主密碼可放在 gitignored 的密碼檔（`--password-file`、`VELLICHOR_SECRET_FILE`，預設 `secret.txt`）讓本機自動化免互動執行。細節見 [docs/tech/development.md](docs/tech/development.md)。
 
-### 測試帳號（本機）
+### 測試用的日記
 
-- username: demo
-- 筆名: Demo
-- Password: 請放在 `secret.txt`（已被 `.gitignore` 忽略，避免被 commit）
+測試一律用假日記，不要打開真的那份：
 
 ```bash
-export VELLICHOR_PASSWORD="$(cat secret.txt)"
-python -m vellichor cli init --db vellichor.db --username demo --pen-name Demo
+.venv/bin/python tools/test_diary.py           # 打開 http://localhost:8011/app
+.venv/bin/python tools/test_diary.py --reset   # 丟掉測試資料，重新開始
 ```
+
+- 資料放在這個 repo 的 `vellichor-test.db`（已 gitignore），不讀 `.env`，也不碰 Vault。
+- 帳號 `demo` 與密碼會印在終端機；密碼是公開的，不要拿來寫真的日記。
+- 真的日記只放在 `Vellichor-Vault`，裡面不建測試帳號。
 
 ## 私有資料倉庫（Vellichor-Vault）
 
