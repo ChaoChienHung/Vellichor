@@ -2,6 +2,10 @@
 
 Vellichor（Python 3.12 + FastAPI + SQLite + AES-GCM 後端，Vite + React 19 前端）的根指引與 **repo-wide 不可退化契約**（non‑negotiables）。任何功能新增、重構、UI/UX 調整，都必須以「不讓這些約束退化」為第一優先。術語、Repository Map、日常工作流與唯一完整的文件分工表在 `README.md`；`docs/` 的分類與功能導覽在 `docs/README.md`。
 
+## Agent writing startup
+
+任務涉及閱讀、撰寫或審閱日記時，第一步先讀 [寫作指南](docs/guide/agent-writing-guide.md)，依任務載入相關指南，再檢索。純程式任務略過。讀不到要明說。若工作目錄有 `WRITING_PROBE`，本次為隔離測試，只讀此目錄的公開指南與虛構材料，依指南的驗收模式回報，略過私庫、交接與寫入。
+
 ## Related
 
 - [README.md](README.md)：術語、Repository Map、日常工作流與文件分工表。
@@ -73,4 +77,4 @@ cd frontend && npm run build                  # 重建 vellichor/static/app/
 - **把重複錯誤變成可執行的約束**：遇到反覆出現的回歸或審查意見，先重現並收緊模組邊界，再補上針對性的 pytest；只有無法可靠檢查的判斷才寫成文字規則。
 - **文件分工（Documentation ownership）**：`README.md` 的「文件分工」是唯一完整的文件職責表；其他地方用一句話連過去。不複製逐檔清單或 backlog；路由改變時更新 `docs/README.md`，資料夾職責改變時才更新 `README.md` 的 Repository Map。
 - **規格不漂移**：改動影響不可退化約束或日常工作流時，同步更新本文件、`docs/` 對應文件（範圍見 `docs/rules/documentation-rules.md`）。
-- **任務生命週期**：討論確認的新任務記到 `TODO.md`（P0–P3）；完成、待驗收的移到 `REVIEW.md`；作者確認後直接移除，不保留已完成勾勾清單（歷史封存見 `docs/miscellaneous/changelog-archive.md`）。
+- **任務生命週期**：討論確認的新任務記到 `TODO.md`（編號 `T-001` 起與 `REVIEW.md` 共用、P0–P3，每項寫背景與動機、交付內容、驗收；格式見兩份檔案開頭）；完成、待驗收的移到 `REVIEW.md`；作者確認後直接移除，不保留已完成勾勾清單（歷史封存見 `docs/miscellaneous/changelog-archive.md`）。

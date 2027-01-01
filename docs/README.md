@@ -2,6 +2,8 @@
 
 這裡按功能指出「先讀什麼」與「實作大致在哪裡」。術語、資料夾責任與各份根文件（`AGENTS.md`、`HANDOFF.md`、`TODO.md`、`REVIEW.md` 等）負責什麼，見根目錄 [README.md](../README.md) 的「專案術語」「Repository Map」與「文件分工」。本頁只管 `docs/` 內部的分類與功能導覽，不是逐檔清單。
 
+- 閱讀、撰寫或審閱日記及驗證啟動 → [Agent 寫作指南](guide/agent-writing-guide.md)。
+
 ## Related
 
 - [../README.md](../README.md)：術語、Repository Map 與唯一完整的文件分工表。
@@ -46,7 +48,7 @@
 | `specs/` | 系統精確怎麼運作：架構、schema、資料流與行為 | 描述，以它為準 | 架構與資料流、API 規格、筆記本與便條紙 |
 | `rules/` | 什麼不能退化、交付前要檢查什麼 | 必須遵守 | 不可退化守則、驗收清單、角色與模組邊界、文件規則 |
 | `workflows/` | 本 repo 的一件事從頭到尾依序怎麼做 | 照步驟執行 | 本機啟動與 build、re-key、文件同步 |
-| `guide/` | 做判斷需要的知識：原則、影響範圍、維護與排查要點 | 照原則判斷 | （尚無；個人的日記指南放私有 Vault） |
+| `guide/` | 做判斷需要的知識：原則、影響範圍、維護與排查要點 | 照原則判斷 | [Agent 寫作指南](guide/agent-writing-guide.md)，個人日記指南放私有 Vault |
 | `templates/` | 本 repo 自己用的填寫範本 | 選用，結果仍須符合契約 | （尚無） |
 | `design/` | 為什麼這樣設計：理念、取捨、決策與演進 | 解釋，不直接約束 | （尚無；選型理由目前寫在 `tech/` 各專題） |
 | `tech/` | 用了什麼技術、目前怎麼實作 | 描述現況 | 資料庫、加密、後端、前端、Session、開發與測試 |
