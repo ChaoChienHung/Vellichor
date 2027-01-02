@@ -43,6 +43,30 @@ class SqliteMetaRepo(MetaRepo):
         self.conn.commit()
 
 
+_ENTRY_SELECT = """
+    SELECT id, created_at, updated_at, entry_date, user_id, title, content_nonce, content_ciphertext, signed_by_pen_name, signed_at, tags, mood,
+           mood_note_nonce, mood_note_ciphertext
+    FROM entries
+"""
+
+
+def _entry_row(r: sqlite3.Row) -> EntryRow:
+    return EntryRow(
+        id=r["id"],
+        created_at=r["created_at"],
+        updated_at=r["updated_at"],
+        entry_date=r["entry_date"],
+        user_id=r["user_id"],
+        title=r["title"],
+        encrypted=EncryptedBlob(nonce=r["content_nonce"], ciphertext=r["content_ciphertext"]),
+        signed_by_pen_name=r["signed_by_pen_name"],
+        signed_at=r["signed_at"],
+        tags=r["tags"] if "tags" in r.keys() else None,
+        mood=r["mood"] if "mood" in r.keys() else None,
+        mood_note=_mood_note_blob(r),
+    )
+
+
 @dataclass(frozen=True)
 class SqliteEntryRepo(EntryRepo):
     conn: sqlite3.Connection
@@ -122,10 +146,7 @@ class SqliteEntryRepo(EntryRepo):
 
     def list_rows(self, *, user_id: str, limit: int = 200) -> Iterable[EntryRow]:
         rows = self.conn.execute(
-            """
-            SELECT id, created_at, updated_at, entry_date, user_id, title, content_nonce, content_ciphertext, signed_by_pen_name, signed_at, tags, mood,
-                   mood_note_nonce, mood_note_ciphertext
-            FROM entries
+            _ENTRY_SELECT + """
             WHERE user_id = ?
             ORDER BY COALESCE(entry_date, substr(created_at, 1, 10)) DESC, created_at DESC
             LIMIT ?
@@ -133,47 +154,18 @@ class SqliteEntryRepo(EntryRepo):
             (user_id, limit),
         ).fetchall()
         for r in rows:
-            yield EntryRow(
-                id=r["id"],
-                created_at=r["created_at"],
-                updated_at=r["updated_at"],
-                entry_date=r["entry_date"],
-                user_id=r["user_id"],
-                title=r["title"],
-                encrypted=EncryptedBlob(nonce=r["content_nonce"], ciphertext=r["content_ciphertext"]),
-                signed_by_pen_name=r["signed_by_pen_name"],
-                signed_at=r["signed_at"],
-                tags=r["tags"] if "tags" in r.keys() else None,
-                mood=r["mood"] if "mood" in r.keys() else None,
-                mood_note=_mood_note_blob(r),
-            )
+            yield _entry_row(r)
 
     def get_row(self, *, user_id: str, entry_id: str) -> EntryRow:
         r = self.conn.execute(
-            """
-            SELECT id, created_at, updated_at, entry_date, user_id, title, content_nonce, content_ciphertext, signed_by_pen_name, signed_at, tags, mood,
-                   mood_note_nonce, mood_note_ciphertext
-            FROM entries
+            _ENTRY_SELECT + """
             WHERE user_id = ? AND id = ?
             """,
             (user_id, entry_id),
         ).fetchone()
         if r is None:
             raise KeyError(entry_id)
-        return EntryRow(
-            id=r["id"],
-            created_at=r["created_at"],
-            updated_at=r["updated_at"],
-            entry_date=r["entry_date"],
-            user_id=r["user_id"],
-            title=r["title"],
-            encrypted=EncryptedBlob(nonce=r["content_nonce"], ciphertext=r["content_ciphertext"]),
-            signed_by_pen_name=r["signed_by_pen_name"],
-            signed_at=r["signed_at"],
-            tags=r["tags"] if "tags" in r.keys() else None,
-            mood=r["mood"] if "mood" in r.keys() else None,
-            mood_note=_mood_note_blob(r),
-        )
+        return _entry_row(r)
 
     def count(self, *, user_id: str) -> int:
         r = self.conn.execute("SELECT COUNT(1) AS c FROM entries WHERE user_id = ?", (user_id,)).fetchone()

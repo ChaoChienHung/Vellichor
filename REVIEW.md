@@ -7,38 +7,6 @@
 
 ## 待作者驗收（Awaiting review）
 
-- [ ] T-044 明文匯出改成每篇一個 `.md`，匯入接受多檔與合併檔（2026-12-26）
-  - **背景與動機：** 未記錄。
-  - **驗收：** 未記錄。
-  - **交付內容：**
-    - [x] 匯出 — 匯出全部隨筆選 Markdown 時下載 ZIP，裡面只有每篇一個 `.md`；CLI 的 `--format markdown` 相同，`--output` 給 `.md` 檔名才會合併成一個檔案。
-    - [x] 匯入 — 可多選檔案；合併成一個 `.md` 時依分隔註解、連續 frontmatter 或日期標題分篇。有一個檔案讀不懂就整批不匯入。
-    - [x] 順帶修正 — 中文標題的單篇匯出會失敗；標題含引號或 `---`、札記有換行時讀回來會變樣；匯出到資料夾時同日同名的隨筆互相覆蓋。
-  - **驗證：** `tests/test_one_file_per_entry.py`，並以暫存資料庫在瀏覽器操作過匯出與多檔匯入。
-  - **請確認：** 解開匯出的 ZIP，看檔名與內容是否符合使用習慣。
-
-- [ ] T-045 個人指南移到 Vellichor-Vault（2026-12-26）
-  - **背景與動機：** 未記錄。
-  - **驗收：** 未記錄。
-  - **交付內容：**
-    - [x] 搬移 — 日記寫作與審閱指南移到 Vault 的 `docs/guide/`，日記草稿移到 Vault 的 `docs/drafts/`。
-    - [x] `GET /api/guides` — `vellichor/guides.py`、`config.resolve_guides_dir`；筆記本打開時讀取，不再於 build 時內嵌。指南直接列在目錄底部、只供閱讀，不存進資料庫。沒有 Vault 時不顯示。
-  - **驗證：** `tests/test_guides.py`：沒有 Vault、有 Vault、改檔即時生效、改用其他資料庫時不讀 Vault、未登入 401。
-  - **請確認：** 重啟後端後，筆記本目錄裡的指南是否如預期。
-
-- [ ] T-046 心情札記改成 `entries` 自己的加密欄位（2026-12-23）
-  - **背景與動機：** 未記錄。
-  - **驗收：** 未記錄。
-  - **交付內容：**
-    - [x] Schema — 加 `mood_note_nonce`／`mood_note_ciphertext`（AES-GCM，與內文共用同一把 key），repo、service、`core.py`、`/api/entries`（`moodNote` 欄位）與 CLI 全線接上。
-    - [x] **re-key 一併重加密札記** — 在同一個交易裡；`migrate_mood_notes` 之外也加了 `python -m vellichor cli migrate-mood-notes`（選用，沒跑也能用）。
-    - [x] 讀取相容舊格式 — `mood_note_*` 為 NULL 的 row 仍以 `【心情札記】` 前綴拆出來，唯一一份實作在 `app/services/entries.read_entry_row`。存一次就會自動轉成新格式。
-    - [x] 匯出／匯入 — 不再把札記併回內文字串；CLI 匯出原本寫死的 `mood="reflective"`、`tags=[]` 改成讀真實欄位。
-    - [x] 前端 — `entryParser.ts` 的解析／打包函式移除，檔案更名為 `moods.ts`（只剩心緒與標籤工具），改用 API 的 `moodNote`。
-    - [x] 遷移真實資料 — 2026-12-23 已對 Vault 的 `vellichor.db` 跑完 `migrate-mood-notes`：57 筆全部搬進新欄位、0 筆仍為舊格式、`integrity_check` = ok，WAL 已 checkpoint 並提交（`Vellichor-Vault` 的 `79f5f0b`）。
-  - **驗證：** 新增 `tests/test_mood_note.py` 共 10 項：拆解規則、往返、舊資料相容、更新時省略即保留、搜尋命中札記、re-key 後仍可解密、遷移只動有札記的那幾筆且可重複執行。已在瀏覽器用暫存 DB 驗過新舊兩種資料。
-  - **請確認：** 寫作頁與 Ledger 的札記顯示。
-
 - [ ] T-047 桌面一頁高、文具 hover、文案與字級（2026-12-24，`docs/tech/frontend.md` §5.4、§5.6、§6）
   - **背景與動機：** 未記錄。
   - **驗收：** 未記錄。
@@ -56,17 +24,6 @@
     - [x] Markdown 排版 — 支援清單裡縮排的程式碼區塊。
   - **驗證：** 未記錄。
   - **請確認：** 刪掉的說明有沒有哪一句其實想留；器具移動的速度與距離；六種墨水字型與簽名樣式的風格。
-
-- [ ] T-048 CLI 補上免密碼指令與非互動執行（2026-12-23）
-  - **背景與動機：** 未記錄。
-  - **驗收：** 未記錄。
-  - **交付內容：**
-    - [x] 密碼來源 — `VELLICHOR_PASSWORD` > 密碼檔（`--password-file`、`VELLICHOR_SECRET_FILE`，預設 gitignored 的 `secret.txt`，取第一行非空非註解）> 互動輸入。`--username` 可改用 `.env` 的 `VELLICHOR_USERNAME`。
-    - [x] 三個不需要主密碼、也不解密任何欄位的指令 — `status`（路徑、檔案大小、待併入的 WAL、列數、`integrity_check`）、`users`、`checkpoint`（WAL TRUNCATE + 再驗一次 integrity，提交 Vault 前用）。`stats` 需登入但只讀 `mood`／`tags`／日期。
-    - [x] `--json` — `list`／`view`／`search`／`status`／`users`／`checkpoint`／`stats` 都接受。
-    - [x] 分層 — 查詢放在 `infra/sqlite/conn.py`，`core.py` 只做包裝；根目錄 `cli.py` 是轉呼叫 `vellichor.cli` 的薄殼，沒有自己的邏輯。
-  - **驗證：** `tests/test_cli_runtime.py` 共 14 項：密碼檔與帳號的解析優先序、有密碼檔時不跳互動提示、環境變數壓過密碼檔、缺帳號時的錯誤訊息、`status`／`checkpoint`／`users` 的回報。
-  - **請確認：** 要不要真的建立 `secret.txt`（等於把主密碼以明文留在磁碟上）；`status` 回報絕對路徑是否可接受。
 
 - [ ] T-049 前端十項修正（2026-12-19，見 `docs/tech/frontend.md` §6）
   - **背景與動機：** 未記錄。

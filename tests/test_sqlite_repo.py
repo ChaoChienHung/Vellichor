@@ -30,6 +30,10 @@ class TestSqliteEntryRepo(unittest.TestCase):
 
                 entry_id = repo.create(user_id="u1", title="t", entry_date="2026-05-30", encrypted=blob, signed_by_pen_name="p1")
                 row = repo.get_row(user_id="u1", entry_id=entry_id)
+                self.assertEqual(list(repo.list_rows(user_id="u1")), [row])
+                self.assertEqual(list(repo.list_rows(user_id="u2")), [])
+                with self.assertRaises(KeyError):
+                    repo.get_row(user_id="u2", entry_id=entry_id)
                 self.assertEqual(row.entry_date, "2026-05-30")
 
                 blob2 = crypto.encrypt("content2", key=key)
